@@ -80,7 +80,7 @@ Trình duyệt (React)
    ▼        ▼                                 │
 PostgreSQL  Redis (cache)      Worker (FFmpeg) ┘
    ▲                              │
-   └──── job (JobRunr), event ────┘
+   └── hàng đợi video, event ───────┘
 ```
 
 - Một codebase, một file JAR, chạy hai container với profile `api` và `worker`. Chỉ worker xử lý job.
@@ -270,7 +270,7 @@ Mỗi người phải giải thích được module mình review chéo.
 | --------------------- | -------------------------------------------------------------------------------------- |
 | Backend               | Java LTS (21 trở lên), Spring Boot, Maven, Spring Data JPA, Flyway                   |
 | Module và event      | Spring Modulith (kiểm tra ranh giới, Event Publication Registry), ArchUnit           |
-| Job nền, hẹn giờ   | JobRunr (lưu job trong PostgreSQL)                                                    |
+| Job nền, hẹn giờ   | Hàng đợi trên PostgreSQL và lịch của Spring (ADR-0007)                           |
 | Bảo mật, API        | Spring Security + JWT, Argon2 hoặc BCrypt, Jakarta Bean Validation, springdoc-openapi |
 | Dữ liệu             | PostgreSQL; Redis và Spring Cache; object storage tương thích S3                   |
 | Video                 | FFmpeg (chỉ cài trong image worker), hls.js, YouTube IFrame Player API               |
@@ -280,7 +280,7 @@ Mỗi người phải giải thích được module mình review chéo.
 | Kiểm thử            | JUnit 5, Mockito, MockMvc, Testcontainers, JaCoCo, k6                                  |
 | Hạ tầng, tài liệu | Docker Compose, GitHub Actions; PlantUML hoặc draw.io; ADR Markdown                   |
 
-- Chọn phiên bản Spring Boot còn được hỗ trợ và bản Spring Modulith, springdoc, JobRunr tương thích; ghim tag Docker image.
+- Chọn phiên bản Spring Boot còn được hỗ trợ và bản Spring Modulith, springdoc tương thích; ghim tag Docker image.
 - Object storage: MinIO, image `elestio/minio` ghim theo digest trong `infra/docker-compose.yml`. Code đi qua port `MediaStorage` nên đổi được storage khác.
 - Thư viện tạo PDF, Excel chọn khi làm chứng chỉ và báo cáo. Spring WebSocket chỉ thêm khi làm realtime.
 - Không dùng: Kubernetes, Kafka/RabbitMQ, Elasticsearch, MongoDB, API Gateway.
