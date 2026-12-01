@@ -10,3 +10,5 @@ test-results/
 playwright-report/
 build/
 infra/demo/demo.http
+test-results/
+playwright-report/

@@ -12,5 +12,6 @@ export default defineConfig(({ mode }) => ({
   server: {
     proxy: { '/api': loadEnv(mode, process.cwd()).VITE_API_PROXY_TARGET ?? 'http://localhost:8080' },
   },
-  test: { environment: 'jsdom' },
+  // e2e/ chạy bằng Playwright (pnpm e2e), không phải Vitest
+  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
 }))
