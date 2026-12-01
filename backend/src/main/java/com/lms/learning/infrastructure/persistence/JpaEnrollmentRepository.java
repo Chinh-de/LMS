@@ -26,19 +26,28 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Enrollment> findById(UUID id) {
-        return jpa.findById(id).map(EnrollmentJpaEntity::toDomain);
+        return jpa.findById(id).filter(EnrollmentJpaEntity::active).map(EnrollmentJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Enrollment> findWithdrawn(UUID studentId, UUID courseId) {
+        return jpa.findByStudentIdAndCourseId(studentId, courseId)
+                .filter(entity -> !entity.active())
+                .map(EnrollmentJpaEntity::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Enrollment> findByStudentAndCourse(UUID studentId, UUID courseId) {
-        return jpa.findByStudentIdAndCourseId(studentId, courseId).map(EnrollmentJpaEntity::toDomain);
+        return jpa.findByStudentIdAndCourseId(studentId, courseId)
+                .filter(EnrollmentJpaEntity::active).map(EnrollmentJpaEntity::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PageResult<Enrollment> findByStudent(UUID studentId, PageQuery page) {
-        var found = jpa.findByStudentIdOrderByLastActivityAtDescIdAsc(
+        var found = jpa.findByStudentIdAndWithdrawnAtIsNullOrderByLastActivityAtDescIdAsc(
                 studentId, PageRequest.of(page.page(), page.size()));
         return new PageResult<>(found.stream().map(EnrollmentJpaEntity::toDomain).toList(),
                 page.page(), page.size(), found.getTotalElements());
@@ -47,7 +56,7 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     @Override
     @Transactional(readOnly = true)
     public List<Enrollment> findUnfinished(UUID courseId) {
-        return jpa.findByCourseIdAndCompletedAtIsNull(courseId).stream()
+        return jpa.findByCourseIdAndCompletedAtIsNullAndWithdrawnAtIsNull(courseId).stream()
                 .map(EnrollmentJpaEntity::toDomain).toList();
     }
 
@@ -59,12 +68,12 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     @Override
     @Transactional(readOnly = true)
     public List<Enrollment> findByCourse(UUID courseId) {
-        return jpa.findByCourseId(courseId).stream().map(EnrollmentJpaEntity::toDomain).toList();
+        return jpa.findByCourseIdAndWithdrawnAtIsNull(courseId).stream().map(EnrollmentJpaEntity::toDomain).toList();
     }
 
     @Override
     public boolean exists(UUID studentId, UUID courseId) {
-        return jpa.existsByStudentIdAndCourseId(studentId, courseId);
+        return jpa.existsByStudentIdAndCourseIdAndWithdrawnAtIsNull(studentId, courseId);
     }
 
     @Override

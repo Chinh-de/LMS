@@ -26,6 +26,7 @@ import com.lms.learning.application.query.EnrolledStudentAudience;
 import com.lms.learning.application.usecase.CompleteLesson;
 import com.lms.learning.application.usecase.CompleteLessonUseCase;
 import com.lms.learning.application.usecase.EnrollUseCase;
+import com.lms.learning.application.usecase.WithdrawUseCase;
 import com.lms.learning.infrastructure.RetryingCompleteLesson;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
@@ -44,6 +45,11 @@ class LearningConfig {
                                 CourseMembershipQuery memberships) {
         return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
                 permissions, memberships);
+    }
+
+    @Bean
+    WithdrawUseCase withdrawUseCase(EnrollmentRepository enrollments, UnitOfWork unitOfWork, Clock clock) {
+        return new WithdrawUseCase(enrollments, unitOfWork, clock);
     }
 
     @Bean

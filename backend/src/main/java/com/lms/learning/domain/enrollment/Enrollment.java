@@ -29,6 +29,7 @@ public class Enrollment extends AggregateRoot {
     private final Long version;
     private Instant lastActivityAt;
     private Instant completedAt;
+    private Instant withdrawnAt;
 
     private Enrollment(UUID id, UUID studentId, UUID courseId, Set<UUID> completedLessons,
                        Instant lastActivityAt, Long version) {
@@ -49,11 +50,30 @@ public class Enrollment extends AggregateRoot {
 
     public static Enrollment restore(UUID id, UUID studentId, UUID courseId, Set<UUID> completedLessons,
                                      Collection<LessonWatch> watches, Instant lastActivityAt,
-                                     Instant completedAt, Long version) {
+                                     Instant completedAt, Instant withdrawnAt, Long version) {
         var enrollment = new Enrollment(id, studentId, courseId, completedLessons, lastActivityAt, version);
         watches.forEach(watch -> enrollment.watches.put(watch.lessonId(), watch));
         enrollment.completedAt = completedAt;
+        enrollment.withdrawnAt = withdrawnAt;
         return enrollment;
+    }
+
+    /** Rời khóa. Khóa đã học xong thì giữ lại để chứng chỉ luôn tải được. */
+    public void withdraw(Clock clock) {
+        if (completedAt != null) {
+            throw new DomainException("course_completed", "Bạn đã học xong khóa này nên không cần hủy đăng ký");
+        }
+        withdrawnAt = clock.instant();
+    }
+
+    /** Đăng ký lại sau khi rời khóa; tiến độ cũ còn nguyên. */
+    public void rejoin(Clock clock) {
+        withdrawnAt = null;
+        lastActivityAt = clock.instant();
+    }
+
+    public Optional<Instant> withdrawnAt() {
+        return Optional.ofNullable(withdrawnAt);
     }
 
     /**

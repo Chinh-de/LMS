@@ -21,11 +21,13 @@ export const routes: RouteObject[] = [
     element: <AppShell />,
     children: [
       { path: '/home', lazy: page(() => import('@/pages/HomePage')) },
+      { path: '/account', lazy: page(() => import('@/pages/AccountPage')) },
       { path: '/notifications', lazy: page(() => import('@/pages/NotificationsPage')) },
       {
         element: <RequirePermission anyOf={['COURSE_ENROLL']} />,
         children: [
           { path: '/my-courses', lazy: page(() => import('@/pages/MyCoursesPage')) },
+          { path: '/history', lazy: page(() => import('@/pages/QuizHistoryPage')) },
           { path: '/learn/:courseId', lazy: page(() => import('@/pages/LearnPage')) },
         ],
       },

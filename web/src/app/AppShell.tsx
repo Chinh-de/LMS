@@ -43,10 +43,11 @@ export function AppShell() {
             </NavLink>
           )}
           <span className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm sm:inline">
-              {query.data?.displayName}
-              {query.data && <span className="ml-2 rounded-md border-2 border-border-strong bg-tint-peach px-1.5 font-bold">{ROLE_LABEL[query.data.role]}</span>}
-            </span>
+            <NavLink to="/account" className={linkClass}>
+              <span className="sr-only">Tài khoản của </span>
+              <span className="max-w-40 truncate text-sm">{query.data?.displayName}</span>
+              {query.data && <span className="ml-2 rounded-md border-2 border-border-strong bg-tint-peach px-1.5 text-sm font-bold">{ROLE_LABEL[query.data.role]}</span>}
+            </NavLink>
             <Button variant="outline" size="sm" onClick={() => void signOut()}>Đăng xuất</Button>
           </span>
         </nav>

@@ -11,16 +11,16 @@ import java.util.UUID;
 
 interface EnrollmentSpringDataRepository extends JpaRepository<EnrollmentJpaEntity, UUID> {
 
-    @Query("select e.studentId from EnrollmentJpaEntity e where e.courseId = ?1")
+    @Query("select e.studentId from EnrollmentJpaEntity e where e.courseId = ?1 and e.withdrawnAt is null")
     List<UUID> findStudentIds(UUID courseId);
 
-    boolean existsByStudentIdAndCourseId(UUID studentId, UUID courseId);
+    boolean existsByStudentIdAndCourseIdAndWithdrawnAtIsNull(UUID studentId, UUID courseId);
 
     Optional<EnrollmentJpaEntity> findByStudentIdAndCourseId(UUID studentId, UUID courseId);
 
-    Page<EnrollmentJpaEntity> findByStudentIdOrderByLastActivityAtDescIdAsc(UUID studentId, Pageable page);
+    Page<EnrollmentJpaEntity> findByStudentIdAndWithdrawnAtIsNullOrderByLastActivityAtDescIdAsc(UUID studentId, Pageable page);
 
-    List<EnrollmentJpaEntity> findByCourseIdAndCompletedAtIsNull(UUID courseId);
+    List<EnrollmentJpaEntity> findByCourseIdAndCompletedAtIsNullAndWithdrawnAtIsNull(UUID courseId);
 
-    List<EnrollmentJpaEntity> findByCourseId(UUID courseId);
+    List<EnrollmentJpaEntity> findByCourseIdAndWithdrawnAtIsNull(UUID courseId);
 }

@@ -32,6 +32,9 @@ class EnrollmentJpaEntity {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    @Column(name = "withdrawn_at")
+    private Instant withdrawnAt;
+
     @ElementCollection
     @CollectionTable(name = "watch_progress", schema = "learning",
             joinColumns = @JoinColumn(name = "enrollment_id"))
@@ -55,13 +58,18 @@ class EnrollmentJpaEntity {
         entity.version = enrollment.version();
         entity.completedLessons.addAll(enrollment.completedLessons());
         entity.completedAt = enrollment.completedAt().orElse(null);
+        entity.withdrawnAt = enrollment.withdrawnAt().orElse(null);
         enrollment.watches().forEach(watch -> entity.watches.add(WatchEmbeddable.from(watch)));
         return entity;
+    }
+
+    boolean active() {
+        return withdrawnAt == null;
     }
 
     Enrollment toDomain() {
         return Enrollment.restore(id, studentId, courseId, completedLessons,
                 watches.stream().map(WatchEmbeddable::toDomain).toList(),
-                lastActivityAt, completedAt, version);
+                lastActivityAt, completedAt, withdrawnAt, version);
     }
 }

@@ -37,6 +37,10 @@ class LearningUseCaseTest {
     private static final class InMemoryEnrollments implements EnrollmentRepository {
         private final Map<UUID, Enrollment> byId = new HashMap<>();
 
+        public Optional<Enrollment> findWithdrawn(UUID studentId, UUID courseId) {
+            return Optional.empty();
+        }
+
         public Optional<Enrollment> findById(UUID id) {
             return Optional.ofNullable(byId.get(id));
         }

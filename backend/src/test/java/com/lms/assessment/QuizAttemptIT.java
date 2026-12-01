@@ -112,6 +112,14 @@ class QuizAttemptIT {
         assertThat(again.andReturn().getResponse().getContentAsString()).doesNotContain("acceptedAnswers");
         api.put(attempt + "/answers", token, answers(3, questionId, "x")).andExpect(status().isConflict());
 
+        var history = api.get("/api/v1/attempts/mine", token)
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].quizTitle").value("Giữa kỳ"))
+                .andExpect(jsonPath("$.items[0].scorePercent").value(100))
+                .andExpect(jsonPath("$.items[0].passed").value(true));
+        assertThat(history.andReturn().getResponse().getContentAsString()).doesNotContain("dap-an-bi-mat");
+        api.get("/api/v1/attempts/mine", api.newStudent().token()).andExpect(jsonPath("$.total").value(0));
+
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
                 api.get("/api/v1/courses/" + s.courseId() + "/learning", token)
                         .andExpect(jsonPath("$.completed").value(true)));

@@ -54,11 +54,11 @@ function signedInAs(role: string, permissions: string[]) {
 const menu = async () => {
   const nav = await screen.findByRole('navigation', { name: 'Chính' }, { timeout: 10_000 })
   await screen.findByText('An', {}, { timeout: 10_000 })
-  return [...nav.querySelectorAll('a')].slice(1).map((link) => link.textContent)
+  return [...nav.querySelectorAll('a:not([href="/account"])')].slice(1).map((link) => link.textContent)
 }
 
 test.each([
-  ['STUDENT', ['COURSE_ENROLL'], '/my-courses', ['Khóa của tôi', 'Khám phá', 'Thông báo']],
+  ['STUDENT', ['COURSE_ENROLL'], '/my-courses', ['Khóa của tôi', 'Khám phá', 'Lịch sử làm bài', 'Thông báo']],
   ['INSTRUCTOR', ['COURSE_CREATE'], '/teach', ['Khóa tôi dạy', 'Thông báo']],
   ['ADMIN', ['USER_MANAGE', 'CATEGORY_MANAGE'], '/admin/users', ['Người dùng', 'Danh mục']],
 ])('%s có trang đầu và menu riêng', async (role, permissions, home, links) => {

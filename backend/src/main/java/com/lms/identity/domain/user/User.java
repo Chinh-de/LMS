@@ -8,8 +8,8 @@ public class User {
 
     private final UUID id;
     private final Email email;
-    private final String displayName;
-    private final String passwordHash;
+    private String displayName;
+    private String passwordHash;
     private SystemRole role;
     private UserStatus status;
 
@@ -32,6 +32,14 @@ public class User {
     public static User restore(UUID id, Email email, String displayName, String passwordHash,
                                SystemRole role, UserStatus status) {
         return new User(id, email, displayName, passwordHash, role, status);
+    }
+
+    public void rename(String newName) {
+        displayName = newName;
+    }
+
+    public void changePasswordHash(String newHash) {
+        passwordHash = newHash;
     }
 
     public void lock() {

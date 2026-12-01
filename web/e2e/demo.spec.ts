@@ -139,6 +139,14 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   const certificate = await (await downloading).path()
   expect(readFileSync(certificate).subarray(0, 5).toString()).toBe('%PDF-')
 
+  await s.getByRole('link', { name: 'Lịch sử làm bài' }).click()
+  await expect(s.getByText('100%, đạt').first()).toBeVisible()
+  await snapshot(s, 'hoc-vien-lich-su-375')
+  await s.getByRole('link', { name: /Tài khoản của/ }).click()
+  await s.getByRole('button', { name: 'Lưu họ tên' }).click()
+  await expect(s.getByText('Đã lưu họ tên.')).toBeVisible()
+  await snapshot(s, 'hoc-vien-tai-khoan-375')
+
   await s.getByRole('link', { name: /Thông báo/ }).click()
   await expect(s.getByText('Bạn đã hoàn thành khóa học').first()).toBeVisible()
   await snapshot(s, 'hoc-vien-thong-bao-375')

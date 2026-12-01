@@ -11,6 +11,8 @@ import com.lms.assessment.application.port.AttemptRepository;
 import com.lms.assessment.application.port.QuestionRepository;
 import com.lms.assessment.application.port.QuizRepository;
 import com.lms.assessment.application.query.QuizCatalogQuery;
+import com.lms.assessment.application.query.AttemptHistoryQuery;
+import com.lms.course.contracts.CourseSummaryQuery;
 import com.lms.assessment.application.usecase.AttemptUseCases;
 import com.lms.assessment.application.usecase.QuestionBankUseCases;
 import com.lms.assessment.application.usecase.QuizAuthoringUseCases;
@@ -43,6 +45,12 @@ class AssessmentConfig {
                                     AttemptRepository attempts, QuizAccessPolicy access,
                                     UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
         return new AttemptUseCases(quizzes, questions, attempts, access, unitOfWork, publisher, clock);
+    }
+
+    @Bean
+    AttemptHistoryQuery attemptHistoryQuery(AttemptRepository attempts, QuizRepository quizzes,
+                                            CourseSummaryQuery courses) {
+        return new AttemptHistoryQuery(attempts, quizzes, courses);
     }
 
     @Bean

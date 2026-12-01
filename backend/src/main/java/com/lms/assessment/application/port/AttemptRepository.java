@@ -1,6 +1,8 @@
 package com.lms.assessment.application.port;
 
 import com.lms.assessment.domain.Attempt;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.shared.kernel.PageResult;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,6 +21,9 @@ public interface AttemptRepository {
     void add(Attempt attempt);
 
     void save(Attempt attempt);
+
+    /** Lượt đã nộp của một học viên ở mọi khóa, mới nộp đứng trước. */
+    PageResult<Attempt> findSubmittedByStudent(UUID studentId, PageQuery page);
 
     /** Lượt đã nộp của mọi học viên trong khóa, theo thứ tự lượt. */
     List<Attempt> findSubmittedInCourse(UUID courseId);

@@ -1,0 +1,48 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { api } from '@/shared/api/http'
+import type { Page } from '@/shared/api/types'
+import { formatDateTime } from '@/shared/lib/format'
+import { Pager } from '@/shared/ui/layout'
+import { Empty, QueryView } from '@/shared/ui/states'
+
+type Entry = {
+  attemptId: string
+  courseId: string
+  courseTitle: string
+  quizTitle: string
+  number: number
+  submittedAt: string
+  scorePercent: number
+  passed: boolean
+}
+
+export function QuizHistory() {
+  const [page, setPage] = useState(0)
+  const history = useQuery({ queryKey: ['attempt-history', page], queryFn: () => api<Page<Entry>>(`/attempts/mine?page=${page}&size=15`) })
+
+  return (
+    <QueryView query={history} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa nộp bài kiểm tra nào" />}>
+      {(data) => (
+        <>
+          <ul className="surface divide-y divide-border">
+            {data.items.map((item) => (
+              <li key={item.attemptId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-bold break-words">{item.quizTitle}, lượt {item.number}</p>
+                  <p><Link to={`/learn/${item.courseId}`} className="text-link underline">{item.courseTitle}</Link></p>
+                  <p className="text-sm text-muted-foreground">Nộp {formatDateTime(item.submittedAt)}</p>
+                </div>
+                <p className={`rounded-md border-2 border-border-strong px-3 py-1 font-bold ${item.passed ? 'bg-secondary' : 'bg-tint-peach'}`}>
+                  {item.scorePercent}%, {item.passed ? 'đạt' : 'chưa đạt'}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <Pager page={data.page} size={data.size} total={data.total} onPage={setPage} />
+        </>
+      )}
+    </QueryView>
+  )
+}

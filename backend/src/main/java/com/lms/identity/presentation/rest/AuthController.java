@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.lms.identity.application.usecase.CreateAccountUseCase;
+import com.lms.identity.application.usecase.ProfileUseCases;
+import org.springframework.web.bind.annotation.PutMapping;
 import jakarta.validation.constraints.Email;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,13 +37,21 @@ class AuthController {
 
     record CreatedResponse(UUID id) {}
 
+    record RenameRequest(@NotBlank @Size(max = 200) String displayName) {}
+
+    record PasswordRequest(@NotBlank @Size(max = 128) String currentPassword,
+                           @NotBlank @Size(min = 8, max = 128) String newPassword) {}
+
+    private final ProfileUseCases profiles;
+
     private final CreateAccountUseCase accounts;
     private final LoginUseCase login;
     private final GetProfileUseCase getProfile;
     private final CurrentUserProvider currentUser;
 
     AuthController(LoginUseCase login, GetProfileUseCase getProfile, CurrentUserProvider currentUser,
-                   CreateAccountUseCase accounts) {
+                   CreateAccountUseCase accounts, ProfileUseCases profiles) {
+        this.profiles = profiles;
         this.accounts = accounts;
         this.login = login;
         this.getProfile = getProfile;
@@ -59,6 +69,18 @@ class AuthController {
     CreatedResponse register(@Valid @RequestBody RegisterRequest request) {
         return new CreatedResponse(accounts.register(new CreateAccountUseCase.Account(
                 request.email(), request.displayName(), request.password())));
+    }
+
+    @PutMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void rename(@Valid @RequestBody RenameRequest request) {
+        profiles.rename(currentUser.require().id(), request.displayName());
+    }
+
+    @PutMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changePassword(@Valid @RequestBody PasswordRequest request) {
+        profiles.changePassword(currentUser.require().id(), request.currentPassword(), request.newPassword());
     }
 
     @GetMapping("/me")

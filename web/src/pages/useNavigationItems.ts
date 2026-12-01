@@ -14,7 +14,7 @@ export function useNavigationItems(profile: Profile | undefined): NavigationItem
     enabled: student,
   })
   const items: NavigationItem[] = []
-  if (student) items.push({ to: '/my-courses', label: 'Khóa của tôi' }, { to: '/courses', label: 'Khám phá' })
+  if (student) items.push({ to: '/my-courses', label: 'Khóa của tôi' }, { to: '/courses', label: 'Khám phá' }, { to: '/history', label: 'Lịch sử làm bài' })
   if (can(profile, 'COURSE_CREATE')) items.push({ to: '/teach', label: 'Khóa tôi dạy' })
   else if (student && (assisting.data?.total ?? 0) > 0) items.push({ to: '/teach', label: 'Khóa tôi hỗ trợ' })
   if (can(profile, 'USER_MANAGE')) items.push({ to: '/admin/users', label: 'Người dùng' })

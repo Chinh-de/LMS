@@ -9,7 +9,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/** Mọi thao tác đọc bỏ qua lượt đã hủy đăng ký, trừ {@link #findWithdrawn}. */
 public interface EnrollmentRepository {
+
+    Optional<Enrollment> findWithdrawn(UUID studentId, UUID courseId);
 
     Optional<Enrollment> findById(UUID id);
 

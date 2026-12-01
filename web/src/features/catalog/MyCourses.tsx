@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, downloadFile } from '@/shared/api/http'
@@ -24,11 +24,17 @@ export function MyCourses() {
     mutationFn: (id: string) => downloadFile(`/enrollments/${id}/certificate`, 'chung-chi.pdf'),
   })
 
+  const client = useQueryClient()
+  const leave = useMutation({
+    mutationFn: (id: string) => api(`/enrollments/${id}`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['enrollments'] }),
+  })
+
   return (
     <QueryView query={query} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa đăng ký khóa nào">Vào mục Khám phá để chọn khóa.</Empty>}>
       {(data) => (
         <>
-          <ErrorNote error={certificate.error} />
+          <ErrorNote error={certificate.error ?? leave.error} />
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.items.map((item) => (
               <li key={item.enrollmentId}>
@@ -44,6 +50,16 @@ export function MyCourses() {
                         </Button>
                       ) : (
                         <p className="text-muted-foreground">Khóa đang được giảng viên tạm ẩn.</p>
+                      )}
+                      {!item.completed && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={leave.isPending}
+                          onClick={() => window.confirm(`Hủy đăng ký "${item.title}"? Tiến độ được giữ lại nếu bạn đăng ký lại.`) && leave.mutate(item.enrollmentId)}
+                        >
+                          Hủy đăng ký
+                        </Button>
                       )}
                       {item.completed && (
                         <Button variant="outline" onClick={() => certificate.mutate(item.enrollmentId)} disabled={certificate.isPending}>

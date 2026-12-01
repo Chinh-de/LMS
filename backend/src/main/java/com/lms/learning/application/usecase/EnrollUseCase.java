@@ -62,6 +62,13 @@ public class EnrollUseCase {
             if (!policy.admits(command.courseId(), command.code())) {
                 throw new ForbiddenException("invalid_enrollment_code", "Mã lớp không đúng");
             }
+            var returning = enrollments.findWithdrawn(command.studentId(), command.courseId());
+            if (returning.isPresent()) {
+                // Không phát lại StudentEnrolled để số liệu không đếm một người hai lần
+                returning.get().rejoin(clock);
+                enrollments.save(returning.get());
+                return returning.get().id();
+            }
             var enrollment = Enrollment.enroll(
                     UUID.randomUUID(), command.studentId(), command.courseId(), clock);
             enrollments.add(enrollment);

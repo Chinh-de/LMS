@@ -5,6 +5,8 @@ import com.lms.assessment.domain.Answer;
 import com.lms.assessment.domain.Attempt;
 import com.lms.assessment.domain.PaperQuestion;
 import com.lms.shared.kernel.ConflictException;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.shared.kernel.PageResult;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -87,6 +89,19 @@ class JdbcAttemptRepository implements AttemptRepository {
                 set answers = ?, revision = ?, submitted_at = ?, score_percent = ? where id = ?""",
                 JSON.writeValueAsString(a.answers()), a.revision(),
                 a.submittedAt().map(Timestamp::from).orElse(null), a.scorePercent().orElse(null), a.id());
+    }
+
+    @Override
+    public PageResult<Attempt> findSubmittedByStudent(UUID studentId, PageQuery page) {
+        var items = jdbc.query("""
+                select * from assessment.attempts
+                where student_id = ? and submitted_at is not null
+                order by submitted_at desc, id limit ? offset ?""",
+                ROW, studentId, page.size(), (long) page.page() * page.size());
+        long total = jdbc.queryForObject("""
+                select count(*) from assessment.attempts
+                where student_id = ? and submitted_at is not null""", Long.class, studentId);
+        return new PageResult<>(items, page.page(), page.size(), total);
     }
 
     @Override

@@ -1,6 +1,10 @@
 package com.lms.assessment.presentation.rest;
 
 import com.lms.assessment.application.usecase.AttemptUseCases;
+import com.lms.assessment.application.query.AttemptHistoryQuery;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.shared.kernel.PageResult;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.lms.assessment.application.usecase.AttemptView;
 import com.lms.assessment.application.usecase.QuizAuthoringUseCases;
 import com.lms.assessment.domain.Answer;
@@ -35,14 +39,22 @@ class QuizController {
     record SubmitRequest(Long revision, @Size(max = 500) Map<UUID, Answer> answers) {}
 
     private final QuizAuthoringUseCases authoring;
+    private final AttemptHistoryQuery history;
     private final AttemptUseCases attempts;
     private final CurrentUserProvider currentUser;
 
     QuizController(QuizAuthoringUseCases authoring, AttemptUseCases attempts,
-                   CurrentUserProvider currentUser) {
+                   CurrentUserProvider currentUser, AttemptHistoryQuery history) {
+        this.history = history;
         this.authoring = authoring;
         this.attempts = attempts;
         this.currentUser = currentUser;
+    }
+
+    @GetMapping("/attempts/mine")
+    PageResult<AttemptHistoryQuery.Item> history(@RequestParam(defaultValue = "0") int page,
+                                                 @RequestParam(defaultValue = "20") int size) {
+        return history.execute(actor(), new PageQuery(page, size));
     }
 
     @GetMapping("/courses/{courseId}/quizzes")
