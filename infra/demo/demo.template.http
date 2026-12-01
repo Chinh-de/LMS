@@ -1,0 +1,95 @@
+@api = http://localhost:8080/api/v1
+# Điền giá trị SEED_PASSWORD trong backend/.env, đừng commit file demo.http
+@password = DIEN_SEED_PASSWORD
+
+### 1. Đăng nhập học viên
+# @name student
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email": "hocvien@lms.test", "password": "{{password}}"}
+
+### 2. Đăng nhập giảng viên
+# @name teacher
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email": "giangvien@lms.test", "password": "{{password}}"}
+
+### 3. Trang học: chỉ bài đầu mở, hai bài sau đang khóa
+GET {{api}}/courses/{{course}}/learning
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 4. Thử mở bài đang khóa (mong đợi 403 lesson_locked)
+GET {{api}}/courses/{{course}}/learning/lessons/{{video}}
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 5. Hoàn thành bài đọc, video sẽ mở
+POST {{api}}/enrollments/{{enrollment}}/lessons/{{article}}/completion
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 6. Xin link phát video
+POST {{api}}/media/{{videoAsset}}/playback
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 7. Báo đã xem 17/20 giây (trên 80%, bài tự hoàn thành)
+PUT {{api}}/enrollments/{{enrollment}}/lessons/{{video}}/watch
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"durationSeconds": 20, "positionSeconds": 17, "segments": [{"from": 0, "to": 17}]}
+
+### 8. Bắt đầu làm bài (response không có đáp án đúng)
+# @name attempt
+POST {{api}}/courses/{{course}}/quizzes/{{quiz}}/attempts
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 9. Tự lưu. Số trong "selected" là vị trí lựa chọn trong đề ở bước 8, bắt đầu từ 0
+PUT {{api}}/attempts/{{attempt.response.body.attemptId}}/answers
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"revision": 1, "answers": {"{{attempt.response.body.questions[0].questionId}}": {"selected": [0]}, "{{attempt.response.body.questions[1].questionId}}": {"selected": [0]}}}
+
+### 10. Nộp bài (gửi hai lần vẫn một kết quả; đạt từ 50% thì học xong khóa)
+POST {{api}}/attempts/{{attempt.response.body.attemptId}}/submission
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 11. Tải chứng chỉ (bấm "Save Response Body" để lưu thành .pdf)
+GET {{api}}/enrollments/{{enrollment}}/certificate
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 12. Nộp bài tự luận
+PUT {{api}}/assignments/{{assignment}}/submission
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"text": "Em chọn Modular Monolith vì nhóm nhỏ.", "files": []}
+
+### 13. Giảng viên xem bài nộp
+# @name submissions
+GET {{api}}/assignments/{{assignment}}/submissions
+Authorization: Bearer {{teacher.response.body.accessToken}}
+
+### 14. Chấm điểm
+PUT {{api}}/submissions/{{submissions.response.body.items[0].id}}/grade
+Authorization: Bearer {{teacher.response.body.accessToken}}
+Content-Type: application/json
+
+{"score": 8, "comment": "Lập luận rõ."}
+
+### 15. Thông báo của học viên (email xem ở http://localhost:8025)
+GET {{api}}/notifications
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 16. Hỏi đáp của bài đọc
+GET {{api}}/courses/{{course}}/lessons/{{article}}/questions-and-answers
+Authorization: Bearer {{teacher.response.body.accessToken}}
+
+### 17. Báo cáo giảng viên
+GET {{api}}/courses/{{course}}/report
+Authorization: Bearer {{teacher.response.body.accessToken}}
+
+### 18. Xuất Excel (đổi format=pdf để lấy PDF)
+GET {{api}}/courses/{{course}}/report/export?format=xlsx
+Authorization: Bearer {{teacher.response.body.accessToken}}
