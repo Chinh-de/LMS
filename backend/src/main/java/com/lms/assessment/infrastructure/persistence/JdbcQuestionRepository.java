@@ -45,6 +45,11 @@ class JdbcQuestionRepository implements QuestionRepository {
     }
 
     @Override
+    public List<Question> findAll(UUID courseId) {
+        return jdbc.query("select * from assessment.questions where course_id = ?", ROW, courseId);
+    }
+
+    @Override
     public void add(Question q) {
         jdbc.update("""
                 insert into assessment.questions

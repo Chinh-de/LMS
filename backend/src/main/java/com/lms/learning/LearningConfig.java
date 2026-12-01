@@ -1,5 +1,7 @@
 package com.lms.learning;
 
+import com.lms.learning.application.query.EnrolledStudentQuizAccess;
+import com.lms.learning.application.usecase.CompleteQuizLessonsUseCase;
 import com.lms.identity.contracts.UserDirectory;
 import com.lms.learning.application.query.CertificateQuery;
 import com.lms.learning.infrastructure.PdfBoxCertificateRenderer;
@@ -86,5 +88,23 @@ class LearningConfig {
     CertificateQuery certificateQuery(EnrollmentRepository enrollments, CourseSummaryQuery courses,
                                       UserDirectory users) {
         return new CertificateQuery(enrollments, courses, users, new PdfBoxCertificateRenderer());
+    }
+
+    @Bean
+    CompleteQuizLessonsUseCase completeQuizLessonsUseCase(EnrollmentRepository enrollments,
+                                                          CourseOutlineQuery outlines,
+                                                          LessonContentQuery contents,
+                                                          IdempotentConsumer consumer,
+                                                          UnitOfWork unitOfWork,
+                                                          EventPublisher publisher, Clock clock) {
+        return new CompleteQuizLessonsUseCase(enrollments, outlines, contents, consumer, unitOfWork,
+                publisher, clock);
+    }
+
+    @Bean
+    EnrolledStudentQuizAccess enrolledStudentQuizAccess(EnrollmentRepository enrollments,
+                                                        CourseOutlineQuery outlines,
+                                                        LessonContentQuery contents, Clock clock) {
+        return new EnrolledStudentQuizAccess(enrollments, outlines, contents, clock);
     }
 }

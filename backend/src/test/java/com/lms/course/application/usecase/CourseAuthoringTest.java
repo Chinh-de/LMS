@@ -57,8 +57,10 @@ class CourseAuthoringTest {
     private final List<IntegrationEvent> published = new ArrayList<>();
     private final OutlineChanges changes = new OutlineChanges(published::addAll, Clock.systemUTC());
     private final Map<UUID, MediaAssetQuery.AssetInfo> assets = new HashMap<>();
+    private final Map<UUID, UUID> quizOwners = new HashMap<>();
     private final CourseContentUseCases content = new CourseContentUseCases(courses, unitOfWork,
-            LessonTypes.standard(), changes, new LessonAssets(courses, id -> Optional.ofNullable(assets.get(id))));
+            LessonTypes.standard(), changes, new LessonAssets(courses, id -> Optional.ofNullable(assets.get(id)),
+                    id -> Optional.ofNullable(quizOwners.get(id))));
     private final CourseVisibilityUseCases visibility =
             new CourseVisibilityUseCases(courses, unitOfWork, changes);
     private final CourseQueries queries = new CourseQueries(courses);
@@ -161,7 +163,14 @@ class CourseAuthoringTest {
         content.addLesson(teacher, courseId, sectionId, "Video tải lên", "VIDEO",
                 Map.of("source", "UPLOAD", "assetId", videoId.toString()));
         content.addLesson(teacher, courseId, sectionId, "Tài liệu", "DOCUMENT", Map.of("assetId", documentId.toString()));
-        content.addLesson(teacher, courseId, sectionId, "Kiểm tra", "QUIZ", Map.of("quizId", UUID.randomUUID().toString()));
+        var foreignQuiz = UUID.randomUUID();
+        quizOwners.put(foreignQuiz, UUID.randomUUID());
+        assertThatThrownBy(() -> content.addLesson(teacher, courseId, sectionId, "Của người khác", "QUIZ",
+                Map.of("quizId", foreignQuiz.toString())))
+                .hasMessageContaining("bài kiểm tra");
+        var quiz = UUID.randomUUID();
+        quizOwners.put(quiz, courseId);
+        content.addLesson(teacher, courseId, sectionId, "Kiểm tra", "QUIZ", Map.of("quizId", quiz.toString()));
         publish(courseId);
 
         assertThat(queries.findPublished(courseId).orElseThrow().lessons()).hasSize(4);

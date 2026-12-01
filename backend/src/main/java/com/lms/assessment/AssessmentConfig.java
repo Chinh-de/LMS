@@ -1,10 +1,20 @@
 package com.lms.assessment;
 
+import com.lms.assessment.application.port.AttemptRepository;
 import com.lms.assessment.application.port.QuestionRepository;
+import com.lms.assessment.application.port.QuizRepository;
+import com.lms.assessment.application.query.QuizCatalogQuery;
+import com.lms.assessment.application.usecase.AttemptUseCases;
 import com.lms.assessment.application.usecase.QuestionBankUseCases;
+import com.lms.assessment.application.usecase.QuizAuthoringUseCases;
+import com.lms.assessment.contracts.QuizAccessPolicy;
 import com.lms.course.contracts.CourseMembershipQuery;
+import com.lms.shared.application.EventPublisher;
+import com.lms.shared.application.UnitOfWork;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 class AssessmentConfig {
@@ -13,5 +23,23 @@ class AssessmentConfig {
     QuestionBankUseCases questionBankUseCases(QuestionRepository questions,
                                               CourseMembershipQuery memberships) {
         return new QuestionBankUseCases(questions, memberships);
+    }
+
+    @Bean
+    QuizAuthoringUseCases quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
+                                                CourseMembershipQuery memberships) {
+        return new QuizAuthoringUseCases(quizzes, questions, memberships);
+    }
+
+    @Bean
+    AttemptUseCases attemptUseCases(QuizRepository quizzes, QuestionRepository questions,
+                                    AttemptRepository attempts, QuizAccessPolicy access,
+                                    UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+        return new AttemptUseCases(quizzes, questions, attempts, access, unitOfWork, publisher, clock);
+    }
+
+    @Bean
+    QuizCatalogQuery quizCatalogQuery(QuizRepository quizzes) {
+        return new QuizCatalogQuery(quizzes);
     }
 }

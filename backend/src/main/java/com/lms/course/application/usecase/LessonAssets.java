@@ -1,6 +1,7 @@
 package com.lms.course.application.usecase;
 
 import com.lms.course.application.port.CourseRepository;
+import com.lms.course.contracts.QuizCatalog;
 import com.lms.course.domain.Attachment;
 import com.lms.course.domain.Course;
 import com.lms.course.domain.MemberRole;
@@ -12,15 +13,18 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Gắn file vào bài học cấp quyền xem cho người học, nên người gắn phải làm giảng viên của khóa
- * đang sở hữu file. Nếu không, ai biết mã file cũng lấy được nội dung của người khác.
+ * Gắn file hay bài kiểm tra vào bài học cấp quyền cho người học, nên người gắn phải làm giảng viên
+ * của khóa đang sở hữu nó. Nếu không, ai biết mã cũng lấy được nội dung của người khác.
  */
 public class LessonAssets {
 
     private final CourseRepository courses;
     private final MediaAssetQuery assets;
 
-    public LessonAssets(CourseRepository courses, MediaAssetQuery assets) {
+    private final QuizCatalog quizzes;
+
+    public LessonAssets(CourseRepository courses, MediaAssetQuery assets, QuizCatalog quizzes) {
+        this.quizzes = quizzes;
         this.courses = courses;
         this.assets = assets;
     }
@@ -29,6 +33,12 @@ public class LessonAssets {
         var assetId = content.data().get("assetId");
         if (assetId != null) {
             require(actorId, course, UUID.fromString(assetId), content.type().equals("VIDEO"));
+        }
+        var quizId = content.data().get("quizId");
+        if (quizId != null && quizzes.courseOfQuiz(UUID.fromString(quizId))
+                .filter(owner -> mayUseFrom(actorId, course, owner))
+                .isEmpty()) {
+            throw new DomainException("quiz_not_usable", "Không dùng được bài kiểm tra này cho bài học");
         }
     }
 
@@ -39,15 +49,19 @@ public class LessonAssets {
     private void require(UUID actorId, Course course, UUID assetId, boolean video) {
         var usable = assets.find(assetId)
                 .filter(asset -> asset.usable() && asset.video() == video)
-                .filter(asset -> asset.courseId().equals(course.id())
-                        || courses.findById(asset.courseId())
-                        .flatMap(owner -> owner.roleOf(actorId))
-                        .filter(role -> role == MemberRole.INSTRUCTOR)
-                        .isPresent())
+                .filter(asset -> mayUseFrom(actorId, course, asset.courseId()))
                 .isPresent();
         if (!usable) {
             // Cùng một lỗi cho "không có" và "không có quyền", để không dò được mã file
             throw new DomainException("asset_not_usable", "Không dùng được file này cho bài học");
         }
+    }
+
+    private boolean mayUseFrom(UUID actorId, Course course, UUID ownerCourseId) {
+        return ownerCourseId.equals(course.id())
+                || courses.findById(ownerCourseId)
+                .flatMap(owner -> owner.roleOf(actorId))
+                .filter(role -> role == MemberRole.INSTRUCTOR)
+                .isPresent();
     }
 }

@@ -39,6 +39,10 @@ public class CompleteLessonUseCase implements CompleteLesson {
             if ("VIDEO".equals(open.lesson().type()) && !enrollment.hasCompleted(command.lessonId())) {
                 throw new DomainException("video_not_watched", "Hãy xem đủ video để hoàn thành bài này");
             }
+            // Bài kiểm tra chỉ hoàn thành khi được chấm đạt (CompleteQuizLessons)
+            if ("QUIZ".equals(open.lesson().type()) && !enrollment.hasCompleted(command.lessonId())) {
+                throw new DomainException("quiz_not_passed", "Hãy làm bài kiểm tra đạt để hoàn thành bài này");
+            }
             var lessonIds = CoursePath.lessonIds(open.outline());
             boolean wasCompleted = enrollment.hasCompleted(command.lessonId());
             enrollment.completeLesson(command.lessonId(), lessonIds, clock);

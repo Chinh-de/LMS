@@ -1,6 +1,7 @@
 package com.lms.course;
 
 import com.lms.course.application.port.AssetUsage;
+import com.lms.course.contracts.QuizCatalog;
 import com.lms.course.application.port.CategoryStore;
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
@@ -40,9 +41,9 @@ class CourseConfig {
     @Bean
     CourseContentUseCases courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                                 LessonTypes lessonTypes, OutlineChanges changes,
-                                                MediaAssetQuery assets) {
+                                                MediaAssetQuery assets, QuizCatalog quizzes) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
-                new LessonAssets(courses, assets));
+                new LessonAssets(courses, assets, quizzes));
     }
 
     @Bean

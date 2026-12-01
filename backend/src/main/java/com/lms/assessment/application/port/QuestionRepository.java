@@ -5,12 +5,16 @@ import com.lms.assessment.domain.Question;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface QuestionRepository {
 
     Optional<Question> findById(UUID id);
+
+    /** Toàn bộ ngân hàng của khóa, dùng để sinh đề. */
+    List<Question> findAll(UUID courseId);
 
     void add(Question question);
 

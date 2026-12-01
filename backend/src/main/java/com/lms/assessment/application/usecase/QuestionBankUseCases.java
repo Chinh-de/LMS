@@ -6,8 +6,6 @@ import com.lms.assessment.domain.Option;
 import com.lms.assessment.domain.Question;
 import com.lms.assessment.domain.QuestionType;
 import com.lms.course.contracts.CourseMembershipQuery;
-import com.lms.course.contracts.CourseRole;
-import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
@@ -22,44 +20,36 @@ public class QuestionBankUseCases {
                         List<Option> options, List<String> acceptedAnswers) {}
 
     private final QuestionRepository questions;
-    private final CourseMembershipQuery memberships;
+    private final CourseStaff staff;
 
     public QuestionBankUseCases(QuestionRepository questions, CourseMembershipQuery memberships) {
         this.questions = questions;
-        this.memberships = memberships;
+        this.staff = new CourseStaff(memberships);
     }
 
     public UUID add(UUID actorId, UUID courseId, Draft draft) {
-        requireInstructor(actorId, courseId);
+        staff.requireInstructor(actorId, courseId);
         var question = build(UUID.randomUUID(), courseId, draft);
         questions.add(question);
         return question.id();
     }
 
     public void update(UUID actorId, UUID courseId, UUID questionId, Draft draft) {
-        requireInstructor(actorId, courseId);
+        staff.requireInstructor(actorId, courseId);
         requireInCourse(courseId, questionId);
         questions.update(build(questionId, courseId, draft));
     }
 
     public void delete(UUID actorId, UUID courseId, UUID questionId) {
-        requireInstructor(actorId, courseId);
+        staff.requireInstructor(actorId, courseId);
         requireInCourse(courseId, questionId);
         questions.delete(questionId);
     }
 
     public PageResult<Question> list(UUID actorId, UUID courseId, String topic, Difficulty difficulty,
                                      PageQuery page) {
-        if (memberships.roleOf(actorId, courseId).isEmpty()) {
-            throw new ForbiddenException("not_course_staff", "Chỉ giảng viên và trợ giảng của khóa được xem");
-        }
+        staff.requireStaff(actorId, courseId);
         return questions.find(courseId, topic, difficulty, page);
-    }
-
-    private void requireInstructor(UUID actorId, UUID courseId) {
-        if (memberships.roleOf(actorId, courseId).filter(r -> r == CourseRole.INSTRUCTOR).isEmpty()) {
-            throw new ForbiddenException("not_instructor", "Chỉ giảng viên của khóa được thực hiện");
-        }
     }
 
     private void requireInCourse(UUID courseId, UUID questionId) {
