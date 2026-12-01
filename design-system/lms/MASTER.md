@@ -29,15 +29,17 @@ Nguồn sự thật cho giao diện. Phong cách tham chiếu: https://www.uupm.
 
 Giá trị nằm ở `web/src/shared/styles/tokens.css`; component không viết mã hex.
 
-| Token | Giá trị | Dùng cho |
+| Token (tên theo shadcn) | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `background` / `surface` | `#ffffff` / `#fff9f5` | Nền trang, nền vùng |
+| `background` / `muted`, `accent` | `#ffffff` / `#fff9f5` | Nền trang; nền vùng và nền hover |
 | `foreground` / `muted-foreground` | `#2d3748` / `#556275` | Chữ chính, chữ phụ |
-| `primary` / `on-primary` | `#22c55e` / `#2d3748` | Hành động chính (accent duy nhất) |
+| `primary` / `primary-foreground` | `#22c55e` / `#2d3748` | Hành động chính (màu nhấn duy nhất; `accent` của shadcn chỉ là nền hover) |
 | `link` | `#15803d` | Liên kết, chữ xanh trên nền sáng (5,02:1) |
-| `tint-peach`, `tint-sky` | `#fdbcb4`, `#add8e6` | Chỉ làm nền khối |
-| `border` / `border-subtle` / `input` | `#2d3748` / `#e2e8f0` / `#64748b` | Viền đậm, đường chia, viền ô nhập |
+| `secondary`, `tint-peach` | `#add8e6`, `#fdbcb4` | Chỉ làm nền khối |
+| `border-strong` / `border` / `input` | `#2d3748` / `#e2e8f0` / `#64748b` | Viền đậm, đường chia, viền ô nhập |
 | `destructive` | `#b91c1c` | Lỗi, xóa (chữ trắng) |
+
+Component dùng **shadcn/ui** (nền Radix) trong `web/src/shared/ui/`, style bằng Tailwind v4. Thêm component bằng `pnpm dlx shadcn@4.23.1 add <tên>`, sau đó chỉnh theo tài liệu này; không để nguyên giao diện mặc định. `Button`: `default`, `secondary` là kiểu Clay; `outline`, `ghost` là kiểu Gọn. `Card`: `variant="clay" | "compact"`.
 
 Trạng thái (đúng, sai, đang khóa) luôn có chữ hoặc icon kèm theo, không chỉ dựa vào màu.
 

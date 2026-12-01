@@ -2,6 +2,7 @@
 
 Đặc tả: `Đặc tả đề tài Nền tảng học trực tuyến.md`. Plan: `docs/superpowers/plans/`. Quyết định: `docs/adr/`.
 Trọng tâm kiến trúc là backend; frontend cần gọn, tách code khi cần.
+Frontend: Tailwind v4 và shadcn/ui, theo `design-system/lms/MASTER.md`; không emoji.
 
 ## Tổ chức một module backend (`backend/src/main/java/com/lms/<module>/`)
 
