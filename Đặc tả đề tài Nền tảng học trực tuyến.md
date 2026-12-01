@@ -4,7 +4,7 @@ Nov 30, 2026 · @chinhde · Cập nhật 01/12/2026 (bản nháp chờ review)
 
 ## 1. Tổng quan
 
-Nhóm 5 người xây dựng nền tảng học trực tuyến kiểu Coursera hoặc Udemy thu nhỏ: giảng viên tạo khóa học gồm video, bài đọc, tài liệu và bài kiểm tra; học viên đăng ký, học theo lộ trình, làm bài, nhận chứng chỉ. Kiến trúc là Modular Monolith kết hợp Clean Architecture, áp dụng đủ 22 design pattern GoF.
+Nhóm 5 người xây dựng nền tảng học trực tuyến kiểu Coursera hoặc Udemy thu nhỏ: giảng viên tạo khóa học gồm video, bài đọc, tài liệu và bài kiểm tra; học viên đăng ký, học theo lộ trình, làm bài, nhận chứng chỉ. Kiến trúc là Modular Monolith kết hợp Clean Architecture, áp dụng design pattern GoF ở nơi phù hợp.
 
 **Mục tiêu môn học:** chứng minh được việc chọn kiến trúc có lý do, và mỗi pattern giải quyết một vấn đề cụ thể của nghiệp vụ.
 
@@ -193,7 +193,31 @@ Hai lớp: **vai trò hệ thống** (Admin, người dùng thường) và **tư
 
 ## 4. Design pattern
 
-Đề tài áp dụng đủ 22 pattern. Pattern là quyết định thiết kế bên trong module, trình bày tách khỏi quyết định kiến trúc. Cột “Nếu không dùng” trả lời câu hỏi vấn đáp: vì sao cần pattern này.
+**Nguyên tắc pattern:** chỉ áp dụng pattern GoF khi nghiệp vụ thật sự cần và phù hợp. Mỗi pattern phải chỉ ra được vấn đề đang có và vì sao cách đơn giản hơn không đủ. Không thêm tính năng chỉ để có chỗ đặt pattern; số lượng pattern là kết quả, không phải mục tiêu.
+
+### Mức áp dụng
+
+| Mức | Pattern | Điều kiện |
+| --- | --- | --- |
+| Nên dùng | Observer, Strategy, Adapter, State, Factory Method, Composite, Template Method, Chain of Responsibility | Vấn đề đã có trong MVP. Vẫn phải kiểm tra lại khi thiết kế module |
+| Chỉ khi đạt điều kiện | Builder | Dựng nhiều bước và phải kiểm tra tính đầy đủ (ví dụ sinh đề theo ma trận) |
+| | Facade | Một thao tác phải phối hợp từ ba thành phần trở lên theo thứ tự |
+| | Command | Cần hoàn tác hoặc lưu lại thao tác để truy vết |
+| | Proxy | Cần chen kiểm soát truy cập hoặc cache mà giữ nguyên interface |
+| | Memento | Phải khôi phục trạng thái mà không lộ nội bộ; nếu một DTO là đủ thì không dùng |
+| | Bridge | Hai trục đều có từ hai biến thể có hành vi khác nhau |
+| | Abstract Factory | Từ hai họ, mỗi họ từ hai sản phẩm phải đi cùng nhau |
+| | Decorator | Hành vi tùy chọn được ghép tự do; nếu chỉ thêm trường dữ liệu thì không dùng |
+| | Prototype | Có tính năng nhân bản và đối tượng tự sao chép đơn giản hơn dựng lại |
+| | Visitor | Cấu trúc node ổn định và có nhiều phép tính phải thêm |
+| | Iterator | Quy tắc duyệt đủ phức tạp để tách khỏi cấu trúc |
+| | Mediator | Nhiều đối tượng thật sự tương tác chéo |
+| | Flyweight | Đo được áp lực bộ nhớ do dữ liệu lặp lại |
+| Không tự viết | Singleton | Dùng bean do Spring quản lý, không viết `getInstance()` |
+
+Pattern không đạt điều kiện thì không áp dụng; ghi lý do vào `docs/patterns/` để trả lời khi vấn đáp. Bảng bên dưới là danh sách **ứng viên**.
+
+Pattern là quyết định thiết kế bên trong module, trình bày tách khỏi quyết định kiến trúc. Cột “Nếu không dùng” trả lời câu hỏi vấn đáp: vì sao cần pattern này.
 
 | #  | Pattern                 | Nhóm      | Module | Dùng ở đâu                                                                                                                                               | Nếu không dùng                                                              |
 | -- | ----------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
@@ -226,9 +250,9 @@ Các cặp hay bị hỏi so sánh: **State vs Strategy**, **Decorator vs Proxy*
 
 ## 5. Phân công
 
-Mỗi người sở hữu trọn một module nghiệp vụ từ Domain tới API (gồm schema của module), kèm 4–5 pattern và việc chung.
+Mỗi người sở hữu trọn một module nghiệp vụ từ Domain tới API (gồm schema của module), kèm các pattern ứng viên (mục 4) và việc chung. Số pattern mỗi người có thể giảm sau khi thiết kế.
 
-| Thành viên         | Module                                   | Pattern phụ trách                                                               | Việc chung                                                              | Review chéo |
+| Thành viên         | Module                                   | Pattern ứng viên                                                                | Việc chung                                                              | Review chéo |
 | -------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
 | TV1 (nhóm trưởng) | M3. Học tập và tiến độ             | State, Chain of Responsibility, Iterator, Memento, Visitor                        | Kiến trúc tổng thể, khung module, cơ chế event, ADR, tích hợp    | M1           |
 | TV2                  | M1. Khóa học và nội dung             | Factory Method, Builder, Prototype, Composite, Decorator                          | Quy ước CSDL, Flyway, `UnitOfWork`                                   | M3           |
@@ -309,7 +333,7 @@ Giả định nhóm có 10 tuần. Mốc quan trọng nhất là có bản chạ
 | 7–8  | Hoàn thiện (video bậc 4, nhân bản khóa, báo cáo, chứng chỉ); thử tắt worker, event trùng, cập nhật đồng thời                                                                                                              | MVP hoàn chỉnh                    |
 | 9–10 | Load test, hoàn thiện tài liệu, tập vấn đáp                                                                                                                                                                                         | Sẵn sàng bảo vệ                 |
 
-Họp ngắn mỗi tuần để review PR chéo và cập nhật ADR. Nếu tuần 6 chưa demo được: bỏ mục Mở rộng, rồi video bậc 4 (cần giảng viên đồng ý), nhưng giữ đủ pattern.
+Họp ngắn mỗi tuần để review PR chéo và cập nhật ADR. Nếu tuần 6 chưa demo được: bỏ mục Mở rộng, rồi video bậc 4 (cần giảng viên đồng ý). Không giữ tính năng chỉ để giữ pattern.
 
 **Không được cắt:** ranh giới module và test kiến trúc; event có gửi lại và xử lý trùng; worker video chạy lại không tạo trùng; link xem có hạn; phân quyền theo khóa; optimistic locking; tự lưu và tự nộp bài; unit test, load test, ADR, sơ đồ.
 
@@ -356,7 +380,7 @@ Nguyên tắc: nhóm tự thiết kế, Claude Code viết code theo thiết k�
 | # | Câu hỏi                                                                        | Bản này đang giả định                               |
 | - | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1 | Dùng Spring Boot hay NestJS? Mấy người đã làm Spring Boot?                | Spring Boot                                               |
-| 2 | Giảng viên có bắt buộc đủ 22 pattern?                                     | Có (nếu không, giữ khoảng 8–10 pattern chắc chắn) |
+| 2 | Giảng viên có bắt buộc số lượng pattern tối thiểu? | Không; nhóm chỉ dùng pattern phù hợp. **Cần xác nhận với giảng viên** |
 | 3 | Giảng viên có bắt buộc realtime?                                            | Không; realtime ở mức Mở rộng                        |
 | 4 | Giảng viên có yêu cầu microservices hay mẫu tài liệu kiến trúc riêng? | Không                                                    |
 | 5 | Máy demo có CPU, RAM thế nào?                                                | Chưa biết; cần đo FFmpeg và k6 trên máy thật      |
