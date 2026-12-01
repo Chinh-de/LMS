@@ -38,7 +38,7 @@ public class RecordWatchUseCase implements RecordWatch {
             enrollment.recordWatch(command.lessonId(), command.durationSeconds(),
                     command.positionSeconds(), command.segments(), lessonIds, clock);
             enrollments.save(enrollment);
-            open.publishCompletions(publisher);
+            ProgressEvents.publish(enrollment, publisher);
 
             var watch = enrollment.watch(command.lessonId()).orElseThrow();
             return new Result(watch.watchedPercent(), watch.positionSeconds(),

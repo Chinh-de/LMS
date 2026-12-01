@@ -2,6 +2,7 @@ package com.lms.learning.application.usecase;
 
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.IdempotentConsumer;
 import com.lms.shared.application.UnitOfWork;
 
@@ -15,10 +16,13 @@ public class RefreshCompletionsUseCase {
     private final CourseOutlineQuery outlines;
     private final IdempotentConsumer consumer;
     private final UnitOfWork unitOfWork;
+    private final EventPublisher publisher;
     private final Clock clock;
 
     public RefreshCompletionsUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
-                                     IdempotentConsumer consumer, UnitOfWork unitOfWork, Clock clock) {
+                                     IdempotentConsumer consumer, UnitOfWork unitOfWork,
+                                     EventPublisher publisher, Clock clock) {
+        this.publisher = publisher;
         this.enrollments = enrollments;
         this.outlines = outlines;
         this.consumer = consumer;
@@ -39,6 +43,7 @@ public class RefreshCompletionsUseCase {
             for (var enrollment : enrollments.findUnfinished(courseId)) {
                 if (enrollment.refreshCompletion(lessonIds, clock)) {
                     enrollments.save(enrollment);
+                    ProgressEvents.publish(enrollment, publisher);
                 }
             }
         });

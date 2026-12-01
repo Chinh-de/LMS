@@ -14,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.Duration;
 
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -116,5 +117,23 @@ class LearningPathIT {
                 api.get("/api/v1/courses/" + course.courseId() + "/learning", student.token())
                         .andExpect(jsonPath("$.completed").value(true))
                         .andExpect(jsonPath("$.progressPercent").value(100)));
+    }
+
+    @Test
+    void theCertificateIsAvailableOnlyAfterFinishingTheCourse() throws Exception {
+        var api = new ApiTestClient(context);
+        var course = CourseFixture.published(api, api.newUser(false), 1);
+        var student = api.newUser(false);
+        var enrollmentId = enroll(api, student, course);
+        var certificate = "/api/v1/enrollments/" + enrollmentId + "/certificate";
+
+        api.get(certificate, student.token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("course_not_completed"));
+        api.post(completion(enrollmentId, course.lessonIds().getFirst()), student.token(), null)
+                .andExpect(status().isOk());
+
+        api.get(certificate, student.token()).andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"));
+        api.get(certificate, api.newUser(false).token()).andExpect(status().isForbidden());
     }
 }

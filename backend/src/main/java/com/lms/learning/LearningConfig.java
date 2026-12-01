@@ -1,5 +1,8 @@
 package com.lms.learning;
 
+import com.lms.identity.contracts.UserDirectory;
+import com.lms.learning.application.query.CertificateQuery;
+import com.lms.learning.infrastructure.PdfBoxCertificateRenderer;
 import com.lms.course.contracts.CourseSummaryQuery;
 import com.lms.course.contracts.LessonContentQuery;
 import com.lms.learning.application.query.LearningPageQuery;
@@ -60,8 +63,10 @@ class LearningConfig {
     RefreshCompletionsUseCase refreshCompletionsUseCase(EnrollmentRepository enrollments,
                                                         CourseOutlineQuery outlines,
                                                         IdempotentConsumer consumer,
-                                                        UnitOfWork unitOfWork, Clock clock) {
-        return new RefreshCompletionsUseCase(enrollments, outlines, consumer, unitOfWork, clock);
+                                                        UnitOfWork unitOfWork,
+                                                        EventPublisher publisher, Clock clock) {
+        return new RefreshCompletionsUseCase(enrollments, outlines, consumer, unitOfWork,
+                publisher, clock);
     }
 
     @Bean
@@ -75,5 +80,11 @@ class LearningConfig {
                                         CourseSummaryQuery courses, LessonContentQuery contents,
                                         Clock clock) {
         return new LearningPageQuery(enrollments, outlines, courses, contents, clock);
+    }
+
+    @Bean
+    CertificateQuery certificateQuery(EnrollmentRepository enrollments, CourseSummaryQuery courses,
+                                      UserDirectory users) {
+        return new CertificateQuery(enrollments, courses, users, new PdfBoxCertificateRenderer());
     }
 }

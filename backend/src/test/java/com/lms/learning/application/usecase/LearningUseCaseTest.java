@@ -5,6 +5,7 @@ import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.course.contracts.LessonRef;
 import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.contracts.CourseCompleted;
 import com.lms.learning.contracts.LessonCompleted;
 import com.lms.learning.contracts.StudentEnrolled;
 import com.lms.learning.domain.enrollment.Enrollment;
@@ -187,5 +188,20 @@ class LearningUseCaseTest {
                 new CompleteLesson.Command(student, enrollmentId, lessonId)))
                 .isInstanceOfSatisfying(DomainException.class,
                         e -> assertThat(e.code()).isEqualTo("video_not_watched"));
+    }
+
+    @Test
+    void finishingTheLastLessonPublishesCourseCompletedOnce() {
+        var enrollmentId = enrolled();
+        published.clear();
+
+        complete.execute(new CompleteLesson.Command(student, enrollmentId, lessonId));
+        assertThat(published).noneMatch(CourseCompleted.class::isInstance);
+        complete.execute(new CompleteLesson.Command(student, enrollmentId, secondLessonId));
+        complete.execute(new CompleteLesson.Command(student, enrollmentId, secondLessonId));
+
+        assertThat(published).filteredOn(CourseCompleted.class::isInstance).singleElement()
+                .isInstanceOfSatisfying(CourseCompleted.class,
+                        event -> assertThat(event.studentId()).isEqualTo(student));
     }
 }

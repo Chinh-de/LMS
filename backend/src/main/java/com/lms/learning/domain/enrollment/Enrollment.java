@@ -88,8 +88,9 @@ public class Enrollment extends AggregateRoot {
         }
         // Đổi root để phiên bản luôn tăng khi tập bài hoàn thành thay đổi
         lastActivityAt = clock.instant();
+        var done = completedLessons.containsAll(courseLessons) ? 100 : progressPercent(courseLessons);
+        registerEvent(new LessonCompletedInEnrollment(lessonId, done, lastActivityAt));
         refreshCompletion(courseLessons, clock);
-        registerEvent(new LessonCompletedInEnrollment(lessonId, progressPercent(courseLessons), lastActivityAt));
     }
 
     /**
@@ -123,6 +124,7 @@ public class Enrollment extends AggregateRoot {
             return false;
         }
         completedAt = clock.instant();
+        registerEvent(new CourseCompletedInEnrollment(completedAt));
         return true;
     }
 

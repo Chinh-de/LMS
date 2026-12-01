@@ -4,10 +4,7 @@ import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.course.contracts.LessonRef;
 import com.lms.learning.application.port.EnrollmentRepository;
-import com.lms.learning.contracts.LessonCompleted;
 import com.lms.learning.domain.enrollment.Enrollment;
-import com.lms.learning.domain.enrollment.LessonCompletedInEnrollment;
-import com.lms.shared.application.EventPublisher;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 
@@ -30,19 +27,5 @@ record OpenLesson(Enrollment enrollment, CourseOutline outline, LessonRef lesson
         var lesson = outline.lessons().stream()
                 .filter(l -> l.lessonId().equals(lessonId)).findFirst().orElseThrow();
         return new OpenLesson(enrollment, outline, lesson);
-    }
-
-    /** Gọi trong transaction đã lưu lượt học. */
-    void publishCompletions(EventPublisher publisher) {
-        var events = enrollment.pullEvents().stream()
-                .filter(LessonCompletedInEnrollment.class::isInstance)
-                .map(LessonCompletedInEnrollment.class::cast)
-                .map(event -> new LessonCompleted(UUID.randomUUID(), event.occurredAt(), enrollment.id(),
-                        enrollment.studentId(), enrollment.courseId(), event.lessonId(),
-                        event.progressPercent()))
-                .toList();
-        if (!events.isEmpty()) {
-            publisher.publish(events);
-        }
     }
 }

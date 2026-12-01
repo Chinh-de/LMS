@@ -44,7 +44,7 @@ public class CompleteLessonUseCase implements CompleteLesson {
             enrollment.completeLesson(command.lessonId(), lessonIds, clock);
             if (!wasCompleted) {
                 enrollments.save(enrollment);
-                open.publishCompletions(publisher);
+                ProgressEvents.publish(enrollment, publisher);
             }
             return new Result(enrollment.progressPercent(lessonIds));
         });
