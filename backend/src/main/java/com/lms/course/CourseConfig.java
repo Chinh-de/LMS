@@ -1,9 +1,12 @@
 package com.lms.course;
 
+import com.lms.course.application.port.CategoryStore;
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
 import com.lms.course.application.query.GetCourseTreeQuery;
+import com.lms.course.application.usecase.CategoryUseCases;
 import com.lms.course.application.usecase.CourseContentUseCases;
+import com.lms.course.application.usecase.CourseSettingsUseCases;
 import com.lms.course.application.usecase.CourseMemberUseCases;
 import com.lms.course.application.usecase.CreateCourseUseCase;
 import com.lms.course.application.usecase.CourseVisibilityUseCases;
@@ -40,6 +43,17 @@ class CourseConfig {
     CourseMemberUseCases courseMemberUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                               UserDirectory directory) {
         return new CourseMemberUseCases(courses, unitOfWork, directory);
+    }
+
+    @Bean
+    CategoryUseCases categoryUseCases(CategoryStore categories) {
+        return new CategoryUseCases(categories);
+    }
+
+    @Bean
+    CourseSettingsUseCases courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
+                                                  UnitOfWork unitOfWork) {
+        return new CourseSettingsUseCases(courses, categories, unitOfWork);
     }
 
     @Bean

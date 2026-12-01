@@ -32,6 +32,10 @@ class CourseJpaEntity {
     private CourseStatus status;
     @Version
     private Long version;
+    @Column(name = "category_id")
+    private UUID categoryId;
+    @Column(name = "enrollment_code")
+    private String enrollmentCode;
 
     @ElementCollection
     @CollectionTable(name = "sections", schema = "course", joinColumns = @JoinColumn(name = "course_id"))
@@ -58,6 +62,8 @@ class CourseJpaEntity {
         entity.title = course.title();
         entity.status = course.status();
         entity.version = course.version();
+        entity.categoryId = course.categoryId();
+        entity.enrollmentCode = course.enrollmentCode().orElse(null);
         course.allSections().forEach(section -> entity.sections.add(SectionEmbeddable.from(section)));
         course.allLessons().forEach(lesson -> entity.lessons.add(LessonEmbeddable.from(lesson)));
         entity.members.putAll(course.members());
@@ -68,6 +74,6 @@ class CourseJpaEntity {
         return Course.restore(id, title, status,
                 sections.stream().map(SectionEmbeddable::toDomain).toList(),
                 lessons.stream().map(LessonEmbeddable::toDomain).toList(),
-                members, version);
+                members, categoryId, enrollmentCode, version);
     }
 }

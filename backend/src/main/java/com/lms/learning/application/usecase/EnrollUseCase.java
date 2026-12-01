@@ -1,5 +1,6 @@
 package com.lms.learning.application.usecase;
 
+import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.contracts.StudentEnrolled;
@@ -8,6 +9,7 @@ import com.lms.learning.domain.enrollment.Enrollment;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.ConflictException;
+import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 
 import java.time.Clock;
@@ -15,16 +17,19 @@ import java.util.UUID;
 
 public class EnrollUseCase {
 
-    public record Command(UUID studentId, UUID courseId) {}
+    public record Command(UUID studentId, UUID courseId, String code) {}
 
     private final EnrollmentRepository enrollments;
     private final CourseOutlineQuery outlines;
+    private final CourseEnrollmentPolicy policy;
     private final UnitOfWork unitOfWork;
     private final EventPublisher publisher;
     private final Clock clock;
 
     public EnrollUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
-                         UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+                         CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
+                         EventPublisher publisher, Clock clock) {
+        this.policy = policy;
         this.enrollments = enrollments;
         this.outlines = outlines;
         this.unitOfWork = unitOfWork;
@@ -39,6 +44,9 @@ public class EnrollUseCase {
             }
             if (enrollments.exists(command.studentId(), command.courseId())) {
                 throw new ConflictException("already_enrolled", "Bạn đã đăng ký khóa này");
+            }
+            if (!policy.admits(command.courseId(), command.code())) {
+                throw new ForbiddenException("invalid_enrollment_code", "Mã lớp không đúng");
             }
             var enrollment = Enrollment.enroll(
                     UUID.randomUUID(), command.studentId(), command.courseId(), clock);

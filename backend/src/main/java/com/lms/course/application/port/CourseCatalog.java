@@ -10,7 +10,8 @@ public interface CourseCatalog {
 
     record CourseSummary(UUID id, String title, CourseStatus status) {}
 
-    PageResult<CourseSummary> published(PageQuery query);
+    /** {@code categoryId} bằng null nghĩa là mọi danh mục. */
+    PageResult<CourseSummary> published(UUID categoryId, PageQuery query);
 
     PageResult<CourseSummary> managedBy(UUID userId, PageQuery query);
 }

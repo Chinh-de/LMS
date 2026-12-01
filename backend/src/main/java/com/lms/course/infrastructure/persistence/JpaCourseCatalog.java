@@ -21,8 +21,11 @@ class JpaCourseCatalog implements CourseCatalog {
     }
 
     @Override
-    public PageResult<CourseSummary> published(PageQuery query) {
-        return result(jpa.summariesByStatus(CourseStatus.PUBLISHED, pageable(query)), query);
+    public PageResult<CourseSummary> published(UUID categoryId, PageQuery query) {
+        var page = categoryId == null
+                ? jpa.summariesByStatus(CourseStatus.PUBLISHED, pageable(query))
+                : jpa.summariesByStatusAndCategory(CourseStatus.PUBLISHED, categoryId, pageable(query));
+        return result(page, query);
     }
 
     @Override

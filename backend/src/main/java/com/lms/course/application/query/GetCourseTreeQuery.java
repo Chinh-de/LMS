@@ -17,7 +17,8 @@ public class GetCourseTreeQuery {
 
     public record SectionView(UUID id, String title, List<LessonView> lessons) {}
 
-    public record CourseTree(UUID id, String title, String status, List<SectionView> sections) {}
+    public record CourseTree(UUID id, String title, String status, UUID categoryId,
+                             String enrollmentCode, List<SectionView> sections) {}
 
     private final CourseRepository courses;
 
@@ -37,6 +38,7 @@ public class GetCourseTreeQuery {
                                 l.availableFrom(), l.attachments()))
                         .toList()))
                 .toList();
-        return new CourseTree(course.id(), course.title(), course.status().name(), sections);
+        return new CourseTree(course.id(), course.title(), course.status().name(), course.categoryId(),
+                course.enrollmentCode().orElse(null), sections);
     }
 }

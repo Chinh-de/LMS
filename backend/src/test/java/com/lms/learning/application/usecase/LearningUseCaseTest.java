@@ -1,5 +1,6 @@
 package com.lms.learning.application.usecase;
 
+import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.course.contracts.LessonRef;
@@ -68,8 +69,9 @@ class LearningUseCaseTest {
         }
     };
     private final Clock clock = Clock.systemUTC();
+    private final CourseEnrollmentPolicy policy = (id, code) -> !"wrong".equals(code);
     private final EnrollUseCase enroll =
-            new EnrollUseCase(enrollments, outlines, unitOfWork, publisher, clock);
+            new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock);
     private final CompleteLessonUseCase complete =
             new CompleteLessonUseCase(enrollments, outlines, unitOfWork, publisher, clock);
 
@@ -78,7 +80,7 @@ class LearningUseCaseTest {
     }
 
     private UUID enrolled() {
-        return enroll.execute(new EnrollUseCase.Command(student, courseId));
+        return enroll.execute(new EnrollUseCase.Command(student, courseId, null));
     }
 
     @Test
@@ -100,8 +102,15 @@ class LearningUseCaseTest {
 
     @Test
     void cannotEnrollInAnUnpublishedCourse() {
-        assertThatThrownBy(() -> enroll.execute(new EnrollUseCase.Command(student, UUID.randomUUID())))
+        assertThatThrownBy(() -> enroll.execute(new EnrollUseCase.Command(student, UUID.randomUUID(), null)))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void rejectedEnrollmentCodeCreatesNothing() {
+        assertThatThrownBy(() -> enroll.execute(new EnrollUseCase.Command(student, courseId, "wrong")))
+                .isInstanceOf(ForbiddenException.class);
+        assertThat(published).isEmpty();
     }
 
     @Test

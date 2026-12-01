@@ -1,5 +1,6 @@
 package com.lms.learning;
 
+import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.usecase.CompleteLesson;
@@ -18,8 +19,9 @@ class LearningConfig {
 
     @Bean
     EnrollUseCase enrollUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
-                                UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
-        return new EnrollUseCase(enrollments, outlines, unitOfWork, publisher, clock);
+                                CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
+                                EventPublisher publisher, Clock clock) {
+        return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock);
     }
 
     @Bean

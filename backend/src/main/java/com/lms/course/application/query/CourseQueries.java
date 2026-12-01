@@ -1,6 +1,7 @@
 package com.lms.course.application.query;
 
 import com.lms.course.application.port.CourseRepository;
+import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
@@ -16,7 +17,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** Cài đặt các câu hỏi chỉ đọc mà module course công bố cho module khác. */
-public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery {
+public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
+        CourseEnrollmentPolicy {
 
     private final CourseRepository courses;
 
@@ -42,6 +44,11 @@ public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery 
                             sectionTitles.get(l.sectionId()), l.content().type(), l.availableFrom());
                 })
                 .toList());
+    }
+
+    @Override
+    public boolean admits(UUID courseId, String code) {
+        return courses.findById(courseId).map(course -> course.admits(code)).orElse(false);
     }
 
     @Override

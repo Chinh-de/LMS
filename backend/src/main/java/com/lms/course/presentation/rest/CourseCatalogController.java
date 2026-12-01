@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/v1/courses")
 class CourseCatalogController {
@@ -22,9 +24,10 @@ class CourseCatalogController {
     }
 
     @GetMapping
-    PageResult<CourseCatalog.CourseSummary> published(@RequestParam(defaultValue = "0") int page,
+    PageResult<CourseCatalog.CourseSummary> published(@RequestParam(required = false) UUID categoryId,
+                                                      @RequestParam(defaultValue = "0") int page,
                                                       @RequestParam(defaultValue = "20") int size) {
-        return catalog.published(new PageQuery(page, size));
+        return catalog.published(categoryId, new PageQuery(page, size));
     }
 
     @GetMapping("/mine")

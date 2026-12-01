@@ -30,6 +30,8 @@ public class Course {
     private final Map<UUID, MemberRole> members;
     private final Long version;
     private CourseStatus status;
+    private UUID categoryId;
+    private String enrollmentCode;
 
     private Course(UUID id, String title, CourseStatus status, List<Section> sections,
                    List<Lesson> lessons, Map<UUID, MemberRole> members, Long version) {
@@ -48,8 +50,56 @@ public class Course {
     }
 
     public static Course restore(UUID id, String title, CourseStatus status, List<Section> sections,
-                                 List<Lesson> lessons, Map<UUID, MemberRole> members, Long version) {
-        return new Course(id, title, status, sections, lessons, members, version);
+                                 List<Lesson> lessons, Map<UUID, MemberRole> members,
+                                 UUID categoryId, String enrollmentCode, Long version) {
+        var course = new Course(id, title, status, sections, lessons, members, version);
+        course.categoryId = categoryId;
+        course.enrollmentCode = enrollmentCode;
+        return course;
+    }
+
+    /**
+     * Nhân bản cho học kỳ mới: bản nháp, ID mới cho mọi chương và bài, dùng lại file đã tải lên.
+     * Không chép thành viên, mã lớp và mục đã xóa.
+     */
+    public Course copy(UUID newCourseId, UUID ownerId) {
+        var result = create(newCourseId, title + " (bản sao)", ownerId);
+        result.categoryId = categoryId;
+        var sectionIds = new HashMap<UUID, UUID>();
+        for (var section : activeSections()) {
+            var newId = UUID.randomUUID();
+            sectionIds.put(section.id(), newId);
+            result.sections.add(new Section(newId, section.title(), section.position(), false));
+        }
+        for (var l : activeLessons()) {
+            result.lessons.add(new Lesson(UUID.randomUUID(), sectionIds.get(l.sectionId()), l.title(),
+                    l.position(), l.content(), l.availableFrom(), l.attachments(), false));
+        }
+        return result;
+    }
+
+    public void categorize(UUID newCategoryId) {
+        categoryId = newCategoryId;
+    }
+
+    public void requireEnrollmentCode(String code) {
+        enrollmentCode = code;
+    }
+
+    public void openEnrollment() {
+        enrollmentCode = null;
+    }
+
+    public boolean admits(String code) {
+        return enrollmentCode == null || (code != null && enrollmentCode.equalsIgnoreCase(code.strip()));
+    }
+
+    public Optional<String> enrollmentCode() {
+        return Optional.ofNullable(enrollmentCode);
+    }
+
+    public UUID categoryId() {
+        return categoryId;
     }
 
     public void requireInstructor(UUID userId) {

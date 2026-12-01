@@ -1,0 +1,76 @@
+package com.lms.course.application.usecase;
+
+import com.lms.course.application.port.CategoryStore;
+import com.lms.course.application.port.CourseRepository;
+import com.lms.course.domain.Course;
+import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.kernel.NotFoundException;
+
+import java.security.SecureRandom;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Danh mục, mã lớp và nhân bản khóa. */
+public class CourseSettingsUseCases {
+
+    // Bỏ các ký tự dễ nhầm khi đọc cho lớp: 0, O, 1, I, L
+    private static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final int CODE_LENGTH = 8;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final CourseRepository courses;
+    private final CategoryStore categories;
+    private final UnitOfWork unitOfWork;
+
+    public CourseSettingsUseCases(CourseRepository courses, CategoryStore categories, UnitOfWork unitOfWork) {
+        this.courses = courses;
+        this.categories = categories;
+        this.unitOfWork = unitOfWork;
+    }
+
+    public void categorize(UUID actorId, UUID courseId, UUID categoryId) {
+        change(actorId, courseId, course -> {
+            if (categoryId != null && !categories.exists(categoryId)) {
+                throw new NotFoundException("category_not_found", "Không tìm thấy danh mục");
+            }
+            course.categorize(categoryId);
+        });
+    }
+
+    /** Tạo mã mới; mã cũ hết hiệu lực. */
+    public String generateEnrollmentCode(UUID actorId, UUID courseId) {
+        var code = newCode();
+        change(actorId, courseId, course -> course.requireEnrollmentCode(code));
+        return code;
+    }
+
+    public void removeEnrollmentCode(UUID actorId, UUID courseId) {
+        change(actorId, courseId, Course::openEnrollment);
+    }
+
+    public UUID copy(UUID actorId, UUID courseId) {
+        return unitOfWork.execute(() -> {
+            var copy = Courses.loadForInstructor(courses, courseId, actorId)
+                    .copy(UUID.randomUUID(), actorId);
+            courses.save(copy);
+            return copy.id();
+        });
+    }
+
+    private void change(UUID actorId, UUID courseId, Consumer<Course> modification) {
+        unitOfWork.execute(() -> {
+            var course = Courses.loadForInstructor(courses, courseId, actorId);
+            modification.accept(course);
+            courses.save(course);
+            return null;
+        });
+    }
+
+    private static String newCode() {
+        var code = new StringBuilder(CODE_LENGTH);
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+        }
+        return code.toString();
+    }
+}
