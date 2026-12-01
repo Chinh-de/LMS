@@ -1,5 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { api, downloadFile } from '@/shared/api/http'
+import { TextField } from '@/shared/ui/form'
 import { Button } from '@/shared/ui/button'
 import { Panel, ProgressBar } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
@@ -13,7 +15,11 @@ type Report = {
   rows: { studentName: string; email: string; progressPercent: number; completed: boolean; averageScore: number | null }[]
 }
 
+// Bỏ dấu để gõ "nguyen" vẫn ra "Nguyễn"
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
+
 export function CourseReport({ courseId }: { courseId: string }) {
+  const [search, setSearch] = useState('')
   const report = useQuery({ queryKey: ['report', courseId], queryFn: () => api<Report>(`/courses/${courseId}/report`) })
   const exporting = useMutation({
     mutationFn: (format: 'pdf' | 'xlsx') => downloadFile(`/courses/${courseId}/report/export?format=${format}`, `bao-cao.${format}`),
@@ -22,6 +28,8 @@ export function CourseReport({ courseId }: { courseId: string }) {
   return (
     <QueryView query={report}>
       {(data) => {
+        const needle = plain(search.trim())
+        const shown = data.rows.filter((row) => plain(`${row.studentName} ${row.email}`).includes(needle))
         const most = Math.max(1, ...data.scoreBands.map((b) => b.students))
         return (
           <div className="space-y-4">
@@ -54,12 +62,17 @@ export function CourseReport({ courseId }: { courseId: string }) {
               </ul>
             </Panel>
             <Panel title="Học viên">
-              {data.rows.length === 0 ? <Empty title="Chưa có học viên" /> : (
+              {data.rows.length > 0 && (
+                <div className="mb-3 max-w-md">
+                  <TextField label="Tìm theo tên hoặc email" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+                </div>
+              )}
+              {shown.length === 0 ? <Empty title={search ? 'Không tìm thấy học viên' : 'Chưa có học viên'} /> : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-xl text-left">
                     <thead><tr className="border-b-2 border-border-strong"><th className="py-2">Họ tên</th><th>Email</th><th className="w-48">Tiến độ</th><th className="text-right">Điểm</th></tr></thead>
                     <tbody>
-                      {data.rows.map((row) => (
+                      {shown.map((row) => (
                         <tr key={row.email} className="border-b border-border">
                           <td className="py-2 pr-3">{row.studentName}</td>
                           <td className="pr-3">{row.email}</td>

@@ -6,7 +6,7 @@ export const can = (profile: Profile | undefined, permission: Permission) =>
 
 /** Trang đầu sau khi đăng nhập, theo việc chính của từng người. */
 export function homeFor(profile: Profile): string {
-  if (can(profile, 'USER_MANAGE')) return '/admin/users'
+  if (can(profile, 'USER_MANAGE')) return '/admin/overview'
   if (can(profile, 'COURSE_CREATE')) return '/teach'
   return '/my-courses'
 }

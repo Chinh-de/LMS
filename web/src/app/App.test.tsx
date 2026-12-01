@@ -47,7 +47,7 @@ function signedInAs(role: string, permissions: string[]) {
   vi.stubGlobal('fetch', (url: string) =>
     url.endsWith('/auth/me')
       ? reply(200, { id: '1', email: 'a@lms.test', displayName: 'An', role, permissions })
-      : reply(200, { items: [], page: 0, size: 20, total: 0, unread: 0 }),
+      : reply(200, { items: [], page: 0, size: 20, total: 0, unread: 0, usersByRole: {}, courseCount: 0 }),
   )
 }
 
@@ -60,7 +60,7 @@ const menu = async () => {
 test.each([
   ['STUDENT', ['COURSE_ENROLL'], '/my-courses', ['Khóa của tôi', 'Khám phá', 'Lịch sử làm bài', 'Thông báo']],
   ['INSTRUCTOR', ['COURSE_CREATE'], '/teach', ['Khóa tôi dạy', 'Thông báo']],
-  ['ADMIN', ['USER_MANAGE', 'CATEGORY_MANAGE'], '/admin/users', ['Người dùng', 'Danh mục']],
+  ['ADMIN', ['USER_MANAGE', 'CATEGORY_MANAGE'], '/admin/overview', ['Tổng quan', 'Người dùng', 'Danh mục', 'Nhật ký']],
 ])('%s có trang đầu và menu riêng', async (role, permissions, home, links) => {
   signedInAs(role, permissions)
   window.history.pushState({}, '', '/home')

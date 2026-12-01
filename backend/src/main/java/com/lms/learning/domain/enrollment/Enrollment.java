@@ -30,6 +30,7 @@ public class Enrollment extends AggregateRoot {
     private Instant lastActivityAt;
     private Instant completedAt;
     private Instant withdrawnAt;
+    private Instant enrolledAt;
 
     private Enrollment(UUID id, UUID studentId, UUID courseId, Set<UUID> completedLessons,
                        Instant lastActivityAt, Long version) {
@@ -44,17 +45,20 @@ public class Enrollment extends AggregateRoot {
     public static Enrollment enroll(UUID id, UUID studentId, UUID courseId, Clock clock) {
         var now = clock.instant();
         var enrollment = new Enrollment(id, studentId, courseId, Set.of(), now, null);
+        enrollment.enrolledAt = now;
         enrollment.registerEvent(new EnrolledInCourse(now));
         return enrollment;
     }
 
     public static Enrollment restore(UUID id, UUID studentId, UUID courseId, Set<UUID> completedLessons,
                                      Collection<LessonWatch> watches, Instant lastActivityAt,
-                                     Instant completedAt, Instant withdrawnAt, Long version) {
+                                     Instant completedAt, Instant withdrawnAt, Instant enrolledAt,
+                                     Long version) {
         var enrollment = new Enrollment(id, studentId, courseId, completedLessons, lastActivityAt, version);
         watches.forEach(watch -> enrollment.watches.put(watch.lessonId(), watch));
         enrollment.completedAt = completedAt;
         enrollment.withdrawnAt = withdrawnAt;
+        enrollment.enrolledAt = enrolledAt;
         return enrollment;
     }
 
@@ -70,6 +74,10 @@ public class Enrollment extends AggregateRoot {
     public void rejoin(Clock clock) {
         withdrawnAt = null;
         lastActivityAt = clock.instant();
+    }
+
+    public Instant enrolledAt() {
+        return enrolledAt;
     }
 
     public Optional<Instant> withdrawnAt() {

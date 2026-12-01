@@ -154,6 +154,10 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   // Báo cáo của giảng viên
   await t.getByRole('button', { name: 'Báo cáo' }).click()
   await expect(t.getByRole('cell', { name: 'hocvien@lms.test' })).toBeVisible()
+  await t.getByLabel('Tìm theo tên hoặc email').fill('khong-co-ai')
+  await expect(t.getByText('Không tìm thấy học viên')).toBeVisible()
+  await t.getByLabel('Tìm theo tên hoặc email').fill('hoc vien')
+  await expect(t.getByRole('cell', { name: 'hocvien@lms.test' })).toBeVisible()
   await snapshot(t, 'giang-vien-bao-cao')
 
   // Giảng viên trả lời câu hỏi ngay trong trang khóa, không cần đăng ký học
@@ -181,8 +185,30 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await expect(a.getByRole('button', { name: 'Tạm ẩn khóa' })).toHaveCount(0)
   await snapshot(a, 'tro-giang')
 
-  const admin = await signIn(browser, 'admin@lms.test', 'Người dùng')
+  const admin = await signIn(browser, 'admin@lms.test', 'Tổng quan hệ thống')
+  await expect(admin.page.getByText('Tài khoản theo vai trò')).toBeVisible()
+  await snapshot(admin.page, 'quan-tri-tong-quan')
+  // Tạo rồi xóa danh mục, cả hai phải hiện trong nhật ký
+  const category = `Danh mục E2E ${Date.now()}`
+  await admin.page.getByRole('link', { name: 'Danh mục' }).click()
+  await admin.page.getByLabel('Tên danh mục mới').fill(category)
+  await admin.page.getByRole('button', { name: 'Thêm' }).click()
+  admin.page.on('dialog', (dialog) => void dialog.accept())
+  await admin.page.getByRole('listitem').filter({ hasText: category }).getByRole('button', { name: 'Xóa' }).click()
+  await expect(admin.page.getByText(category)).toHaveCount(0)
+  await expect(async () => {
+    await admin.page.goto('/admin/audit-log')
+    await expect(admin.page.getByText(`Xóa danh mục ${category}`)).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 30_000 })
+  await snapshot(admin.page, 'quan-tri-nhat-ky')
+  await admin.page.getByRole('link', { name: 'Người dùng' }).click()
+  await expect(admin.page.getByText('Danh sách tài khoản')).toBeVisible()
   await snapshot(admin.page, 'quan-tri-nguoi-dung')
+
+  await t.goto('/teach')
+  await expect(t.getByText('Đăng ký mới theo tháng')).toBeVisible()
+  await snapshot(t, 'giang-vien-tong-quan')
+  await t.goto(`/teach/${courseId}`)
 
   // Khách: landing page, tìm khóa và xem giới thiệu mà không đăng nhập
   for (const width of [375, 768, 1440]) {

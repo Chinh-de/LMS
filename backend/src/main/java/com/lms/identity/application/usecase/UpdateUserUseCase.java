@@ -5,6 +5,13 @@ import com.lms.identity.domain.user.SystemRole;
 import com.lms.identity.domain.user.User;
 import com.lms.identity.domain.user.UserStatus;
 import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.application.EventPublisher;
+import com.lms.shared.kernel.IntegrationEvent;
+import com.lms.identity.contracts.AccountLockChanged;
+import com.lms.identity.contracts.AccountRoleChanged;
+
+import java.time.Clock;
+import java.util.ArrayList;
 import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
@@ -21,7 +28,12 @@ public class UpdateUserUseCase {
     private final UserRepository users;
     private final UnitOfWork unitOfWork;
 
-    public UpdateUserUseCase(UserRepository users, UnitOfWork unitOfWork) {
+    private final EventPublisher publisher;
+    private final Clock clock;
+
+    public UpdateUserUseCase(UserRepository users, UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+        this.publisher = publisher;
+        this.clock = clock;
         this.users = users;
         this.unitOfWork = unitOfWork;
     }
@@ -37,15 +49,25 @@ public class UpdateUserUseCase {
             }
             var user = users.findById(command.userId())
                     .orElseThrow(() -> new NotFoundException("user_not_found", "Không tìm thấy người dùng"));
-            if (command.status() == UserStatus.LOCKED) {
-                user.lock();
-            } else if (command.status() == UserStatus.ACTIVE) {
-                user.unlock();
+            var events = new ArrayList<IntegrationEvent>();
+            var email = user.email().value();
+            if (command.status() != null && command.status() != user.status()) {
+                boolean locked = command.status() == UserStatus.LOCKED;
+                if (locked) {
+                    user.lock();
+                } else {
+                    user.unlock();
+                }
+                events.add(new AccountLockChanged(UUID.randomUUID(), clock.instant(), command.actorId(),
+                        email, locked));
             }
-            if (command.role() != null) {
+            if (command.role() != null && command.role() != user.role()) {
+                events.add(new AccountRoleChanged(UUID.randomUUID(), clock.instant(), command.actorId(),
+                        email, user.role().name(), command.role().name()));
                 user.assignRole(command.role());
             }
             users.save(user);
+            publisher.publish(events);
             return null;
         });
     }

@@ -41,7 +41,11 @@ export const routes: RouteObject[] = [
       },
       {
         element: <RequirePermission anyOf={['USER_MANAGE']} />,
-        children: [{ path: '/admin/users', lazy: page(() => import('@/pages/AdminUsersPage')) }],
+        children: [
+          { path: '/admin/overview', lazy: page(() => import('@/pages/AdminOverviewPage')) },
+          { path: '/admin/users', lazy: page(() => import('@/pages/AdminUsersPage')) },
+          { path: '/admin/audit-log', lazy: page(() => import('@/pages/AdminAuditPage')) },
+        ],
       },
       {
         element: <RequirePermission anyOf={['CATEGORY_MANAGE']} />,

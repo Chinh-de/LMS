@@ -12,6 +12,9 @@ import com.lms.identity.application.usecase.GetProfileUseCase;
 import com.lms.identity.application.usecase.LoginUseCase;
 import com.lms.identity.application.usecase.UpdateUserUseCase;
 import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.application.EventPublisher;
+
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -36,14 +39,16 @@ class IdentityConfig {
     }
 
     @Bean
-    UpdateUserUseCase updateUserUseCase(UserRepository users, UnitOfWork unitOfWork) {
-        return new UpdateUserUseCase(users, unitOfWork);
+    UpdateUserUseCase updateUserUseCase(UserRepository users, UnitOfWork unitOfWork,
+                                        EventPublisher publisher, Clock clock) {
+        return new UpdateUserUseCase(users, unitOfWork, publisher, clock);
     }
 
     @Bean
     CreateAccountUseCase createAccountUseCase(UserRepository users, PasswordHasher hasher,
-                                              UnitOfWork unitOfWork) {
-        return new CreateAccountUseCase(users, hasher, unitOfWork);
+                                              UnitOfWork unitOfWork, EventPublisher publisher,
+                                              Clock clock) {
+        return new CreateAccountUseCase(users, hasher, unitOfWork, publisher, clock);
     }
 
     @Bean

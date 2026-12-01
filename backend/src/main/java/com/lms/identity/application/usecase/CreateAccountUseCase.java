@@ -10,6 +10,11 @@ import com.lms.shared.kernel.ConflictException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.Permission;
 
+import com.lms.identity.contracts.AccountCreatedByAdmin;
+import com.lms.shared.application.EventPublisher;
+
+import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 
 /** Hai đường tạo tài khoản: tự đăng ký (luôn là học viên) và quản trị viên tạo với vai trò bất kỳ. */
@@ -21,7 +26,13 @@ public class CreateAccountUseCase {
     private final PasswordHasher hasher;
     private final UnitOfWork unitOfWork;
 
-    public CreateAccountUseCase(UserRepository users, PasswordHasher hasher, UnitOfWork unitOfWork) {
+    private final EventPublisher publisher;
+    private final Clock clock;
+
+    public CreateAccountUseCase(UserRepository users, PasswordHasher hasher, UnitOfWork unitOfWork,
+                                EventPublisher publisher, Clock clock) {
+        this.publisher = publisher;
+        this.clock = clock;
         this.users = users;
         this.hasher = hasher;
         this.unitOfWork = unitOfWork;
@@ -36,7 +47,10 @@ public class CreateAccountUseCase {
             if (users.findById(actorId).filter(u -> u.allows(Permission.USER_MANAGE)).isEmpty()) {
                 throw new ForbiddenException("admin_required", "Chỉ admin được thực hiện");
             }
-            return create(account, role);
+            var id = create(account, role);
+            publisher.publish(List.of(new AccountCreatedByAdmin(UUID.randomUUID(), clock.instant(), actorId,
+                    new Email(account.email()).value(), role.name())));
+            return id;
         });
     }
 

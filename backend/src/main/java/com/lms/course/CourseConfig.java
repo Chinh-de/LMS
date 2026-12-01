@@ -65,8 +65,9 @@ class CourseConfig {
     }
 
     @Bean
-    CategoryUseCases categoryUseCases(CategoryStore categories, UserPermissions permissions) {
-        return new CategoryUseCases(categories, permissions);
+    CategoryUseCases categoryUseCases(CategoryStore categories, UserPermissions permissions,
+                                      UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+        return new CategoryUseCases(categories, permissions, unitOfWork, publisher, clock);
     }
 
     @Bean

@@ -27,6 +27,35 @@ export function Panel({ title, actions, children }: { title?: string; actions?: 
   )
 }
 
+export function Stats({ items }: { items: [label: string, value: ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="surface p-4">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="font-heading text-3xl font-bold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Thanh ngang so sánh vài giá trị; số luôn hiện bằng chữ, thanh chỉ để nhìn nhanh. */
+export function BarList({ items }: { items: { key: string; label: ReactNode; value: number }[] }) {
+  const most = Math.max(1, ...items.map((item) => item.value))
+  return (
+    <ul className="space-y-2">
+      {items.map((item) => (
+        <li key={item.key} className="grid grid-cols-[minmax(0,12rem)_1fr_3rem] items-center gap-2">
+          <span className="break-words">{item.label}</span>
+          <span aria-hidden className="h-5 rounded-sm bg-foreground" style={{ width: `${(item.value / most) * 100}%` }} />
+          <span className="text-right font-bold">{item.value}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function Pager({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (page: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / size))
   if (pages === 1) return null

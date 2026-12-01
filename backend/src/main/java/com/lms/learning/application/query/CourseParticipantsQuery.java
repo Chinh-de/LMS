@@ -7,6 +7,7 @@ import com.lms.learning.application.usecase.CoursePath;
 import com.lms.learning.contracts.CourseParticipants;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,6 +35,11 @@ public class CourseParticipantsQuery implements CourseParticipants {
                 .map(e -> new StudentProgress(e.studentId(), e.progressPercent(lessonIds),
                         e.completedAt().isPresent()))
                 .toList();
+    }
+
+    @Override
+    public List<Instant> enrollmentDates(UUID courseId) {
+        return enrollments.findByCourse(courseId).stream().map(e -> e.enrolledAt()).toList();
     }
 
     @Override

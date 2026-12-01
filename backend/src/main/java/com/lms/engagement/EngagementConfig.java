@@ -3,6 +3,14 @@ package com.lms.engagement;
 import com.lms.engagement.infrastructure.report.PdfReportRenderer;
 import com.lms.engagement.infrastructure.report.ExcelReportRenderer;
 import com.lms.engagement.application.usecase.CourseReportQuery;
+import com.lms.engagement.application.usecase.AuditUseCases;
+import com.lms.engagement.application.usecase.OverviewQueries;
+import com.lms.engagement.application.port.AuditLog;
+import com.lms.course.contracts.CourseStatistics;
+import com.lms.course.contracts.TaughtCourses;
+import com.lms.identity.contracts.UserPermissions;
+import com.lms.identity.contracts.UserStatistics;
+import com.lms.learning.contracts.EnrollmentStatistics;
 import com.lms.course.contracts.CourseSummaryQuery;
 import com.lms.assessment.contracts.CourseScores;
 import java.util.List;
@@ -80,6 +88,21 @@ class EngagementConfig {
     SendPendingEmailsUseCase sendPendingEmailsUseCase(EmailOutbox outbox, EmailSender sender,
                                                       UnitOfWork unitOfWork) {
         return new SendPendingEmailsUseCase(outbox, sender, unitOfWork);
+    }
+
+    @Bean
+    AuditUseCases auditUseCases(AuditLog log, UserDirectory users, UserPermissions permissions,
+                                IdempotentConsumer consumer, UnitOfWork unitOfWork) {
+        return new AuditUseCases(log, users, permissions, consumer, unitOfWork);
+    }
+
+    @Bean
+    OverviewQueries overviewQueries(UserPermissions permissions, TaughtCourses taught, CourseSummaryQuery courses,
+                                    CourseParticipants participants, UserStatistics users,
+                                    CourseStatistics courseNumbers, EnrollmentStatistics enrollments,
+                                    Clock clock) {
+        return new OverviewQueries(permissions, taught, courses, participants, users, courseNumbers,
+                enrollments, clock);
     }
 
     @Bean
