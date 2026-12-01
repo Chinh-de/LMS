@@ -13,6 +13,7 @@ export type Profile = { id: string; email: string; displayName: string; role: Ro
 export type ManagedCourse = CourseSummary & { myRole: CourseRole }
 export type CourseSummary = { id: string; title: string; status: 'DRAFT' | 'PUBLISHED' }
 export type Category = { id: string; name: string }
+export type CourseCardData = { id: string; title: string; summary: string; categoryName: string | null; coverUrl: string | null }
 
 export type CourseTree = {
   id: string
@@ -22,6 +23,9 @@ export type CourseTree = {
   enrollmentCode: string | null
   myRole: CourseRole
   permissions: CoursePermission[]
+  summary: string
+  description: string
+  coverAssetId: string | null
   sections: {
     id: string
     title: string

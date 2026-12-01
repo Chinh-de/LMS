@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { AppShell } from './AppShell'
+import { PublicShell } from './PublicShell'
 import { RequirePermission } from './RequirePermission'
 
 // Mỗi trang là một gói riêng, chỉ tải khi mở tới
@@ -10,6 +11,13 @@ export const routes: RouteObject[] = [
   { path: '/login', lazy: page(() => import('@/pages/LoginPage')) },
   { path: '/register', lazy: page(() => import('@/pages/RegisterPage')) },
   {
+    element: <PublicShell />,
+    children: [
+      { path: '/courses', lazy: page(() => import('@/pages/CoursesPage')) },
+      { path: '/courses/:courseId', lazy: page(() => import('@/pages/CourseIntroPage')) },
+    ],
+  },
+  {
     element: <AppShell />,
     children: [
       { path: '/home', lazy: page(() => import('@/pages/HomePage')) },
@@ -18,7 +26,6 @@ export const routes: RouteObject[] = [
         element: <RequirePermission anyOf={['COURSE_ENROLL']} />,
         children: [
           { path: '/my-courses', lazy: page(() => import('@/pages/MyCoursesPage')) },
-          { path: '/courses', lazy: page(() => import('@/pages/CoursesPage')) },
           { path: '/learn/:courseId', lazy: page(() => import('@/pages/LearnPage')) },
         ],
       },

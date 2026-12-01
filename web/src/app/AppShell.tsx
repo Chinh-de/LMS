@@ -34,7 +34,7 @@ export function AppShell() {
         <nav aria-label="Chính" className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2">
           <NavLink to="/" className="mr-3 inline-flex min-h-11 items-center rounded-lg border-2 border-border-strong bg-primary px-3 font-heading text-xl font-bold shadow-soft">LMS</NavLink>
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/courses'} className={linkClass}>{item.label}</NavLink>
+            <NavLink key={item.to} to={item.to} className={linkClass}>{item.label}</NavLink>
           ))}
           {getsNotices && (
             <NavLink to="/notifications" className={linkClass}>

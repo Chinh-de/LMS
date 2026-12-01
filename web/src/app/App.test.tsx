@@ -8,7 +8,7 @@ const reply = (status: number, body: unknown) => Promise.resolve(new Response(JS
 
 beforeEach(() => {
   sessionStorage.clear()
-  window.history.pushState({}, '', '/courses')
+  window.history.pushState({}, '', '/my-courses')
 })
 afterEach(() => {
   cleanup()
@@ -19,7 +19,7 @@ test('chưa đăng nhập thì về trang đăng nhập và nhớ trang đang m�
   render(<App />)
 
   await screen.findByRole('heading', { name: 'Đăng nhập' })
-  expect(window.location.search).toBe('?returnTo=%2Fcourses')
+  expect(window.location.search).toBe('?returnTo=%2Fmy-courses')
 })
 
 test('đăng nhập sai hiện thông báo của server', async () => {
@@ -76,6 +76,17 @@ test('gõ thẳng địa chỉ không đúng quyền thì bị chặn', async ()
   render(<App />)
 
   await screen.findByText('403: Tài khoản của bạn không dùng được trang này', {}, { timeout: 10_000 })
+}, 30_000)
+
+test('khách xem được danh mục khóa học mà không phải đăng nhập', async () => {
+  vi.stubGlobal('fetch', (url: string) =>
+    reply(200, url.includes('/categories') ? [] : { items: [], page: 0, size: 9, total: 0 }),
+  )
+  window.history.pushState({}, '', '/courses')
+  render(<App />)
+
+  await screen.findByText('Chưa có khóa học nào được xuất bản', {}, { timeout: 10_000 })
+  expect(window.location.pathname).toBe('/courses')
 }, 30_000)
 
 test('chỉ quay lại đường dẫn nội bộ sau khi đăng nhập', () => {

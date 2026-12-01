@@ -91,13 +91,13 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await snapshot(s, 'hoc-vien-khoa-cua-toi-375')
   await s.getByRole('link', { name: 'Khám phá' }).click()
   await snapshot(s, 'hoc-vien-kham-pha-375')
-  await expect(async () => {
-    const card = s.getByRole('listitem').filter({ has: s.getByRole('heading', { name: title }) })
-    if (!(await card.count())) {
-      await s.getByRole('button', { name: 'Trang sau' }).last().click({ timeout: 2000 })
-    }
-    await card.getByRole('button', { name: 'Đăng ký học' }).click({ timeout: 2000 })
-  }).toPass({ timeout: 60_000 })
+  await s.getByLabel('Tìm khóa học').fill(title)
+  await s.getByRole('button', { name: 'Tìm', exact: true }).click()
+  const card = s.getByRole('listitem').filter({ has: s.getByRole('heading', { name: title }) })
+  await card.getByRole('link', { name: 'Xem khóa học' }).click()
+  await expect(s.getByText('Nội dung khóa học (3 bài)')).toBeVisible()
+  await snapshot(s, 'hoc-vien-gioi-thieu-khoa-375')
+  await s.getByRole('button', { name: 'Đăng ký học' }).click()
   await expect(s).toHaveURL(new RegExp(`/learn/${courseId}`))
 
   await expect(s.getByRole('heading', { level: 2, name: 'Chào bạn' })).toBeVisible()
@@ -148,9 +148,6 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await expect(t.getByRole('cell', { name: 'hocvien@lms.test' })).toBeVisible()
   await snapshot(t, 'giang-vien-bao-cao')
 
-  await t.goto('/')
-  await expect(t.getByRole('heading', { level: 1 })).toBeVisible()
-  await snapshot(t, 'trang-gioi-thieu')
   // Giảng viên trả lời câu hỏi ngay trong trang khóa, không cần đăng ký học
   await t.goto(`/teach/${courseId}?tab=discussion`)
   await t.getByLabel('Bài học').selectOption({ label: 'Làm bài kiểm tra' })
@@ -160,7 +157,7 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await t.getByRole('button', { name: 'Gửi' }).last().click()
   await expect(t.getByText('Em cứ hỏi nhé.')).toBeVisible()
   await snapshot(t, 'giang-vien-hoi-dap')
-  await t.goto('/courses')
+  await t.goto('/my-courses')
   await expect(t.getByText('403: Tài khoản của bạn không dùng được trang này')).toBeVisible()
 
   // Trợ giảng: phân công rồi chỉ thấy chấm bài và hỏi đáp
@@ -178,6 +175,26 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
 
   const admin = await signIn(browser, 'admin@lms.test', 'Người dùng')
   await snapshot(admin.page, 'quan-tri-nguoi-dung')
+
+  // Khách: landing page, tìm khóa và xem giới thiệu mà không đăng nhập
+  for (const width of [375, 768, 1440]) {
+    const guest = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage()
+    await guest.goto('/')
+    await expect(guest.getByRole('heading', { name: 'Khóa đang mở' })).toBeVisible()
+    await snapshot(guest, `landing-${width}`)
+    await guest.getByRole('link', { name: 'Xem khóa học' }).first().click()
+    await guest.getByLabel('Tìm khóa học').fill(title)
+    await guest.getByRole('button', { name: 'Tìm', exact: true }).click()
+    await guest.getByRole('link', { name: title }).click()
+    await expect(guest.getByRole('link', { name: 'Đăng nhập để đăng ký' })).toBeVisible()
+    await snapshot(guest, `khach-gioi-thieu-khoa-${width}`)
+    await guest.context().close()
+  }
+
+  // Ẩn khóa vừa tạo để danh mục công khai không đầy khóa thử
+  await t.goto(`/teach/${courseId}`)
+  await t.getByRole('button', { name: 'Tạm ẩn khóa' }).click()
+  await expect(t.getByRole('button', { name: 'Xuất bản' })).toBeVisible()
 
   expect([...teacher.problems, ...student.problems, ...assistant.problems, ...admin.problems], 'lỗi JavaScript trên trang').toEqual([])
 })

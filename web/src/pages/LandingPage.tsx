@@ -1,56 +1,73 @@
+import { CheckCircle, CloudArrowUp, LockOpen, PlayCircle } from '@phosphor-icons/react'
 import { Link } from 'react-router'
+import { OpenCourses } from '@/features/catalog'
 import { Button } from '@/shared/ui/button'
+import { PublicHeader } from './PublicHeader'
 
 // Chỉ mô tả chức năng có thật, không số liệu hay lời chứng thực
-const ROLES = [
-  {
-    title: 'Học viên',
-    tone: 'bg-tint-peach',
-    points: ['Học lần lượt từng bài, video nhớ chỗ đang xem.', 'Làm bài kiểm tra có tự lưu, nộp bài tập bằng file.', 'Hỏi ngay dưới bài học và tải chứng chỉ khi học xong.'],
-  },
-  {
-    title: 'Giảng viên',
-    tone: 'bg-secondary',
-    points: ['Soạn khóa gồm video, bài đọc, tài liệu và bài kiểm tra.', 'Sinh đề từ ngân hàng câu hỏi theo chủ đề và độ khó.', 'Chấm bài, theo dõi tiến độ, xuất báo cáo PDF hoặc Excel.'],
-  },
+const FEATURES = [
+  { icon: LockOpen, title: 'Mở bài theo lộ trình', text: 'Học xong bài trước thì bài sau mở. Giảng viên có thể hẹn ngày mở từng bài.', tone: 'bg-tint-peach', span: 'md:col-span-3' },
+  { icon: PlayCircle, title: 'Video nhớ chỗ đang xem', text: 'Quay lại là xem tiếp. Xem đủ 80% thì bài được tính hoàn thành.', tone: 'bg-background', span: 'md:col-span-2' },
+  { icon: CloudArrowUp, title: 'Bài kiểm tra tự lưu', text: 'Câu trả lời được lưu trong lúc làm. Hết giờ hệ thống tự nộp.', tone: 'bg-background', span: 'md:col-span-2' },
+  { icon: CheckCircle, title: 'Chứng chỉ khi học xong', text: 'Hoàn thành đủ bài thì tải chứng chỉ PDF có tên của bạn.', tone: 'bg-secondary', span: 'md:col-span-3' },
 ]
 
 export default function LandingPage() {
   return (
     <>
-      <div aria-hidden className="stripes h-3 border-b-2 border-border-strong" />
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-        <span className="rounded-lg border-2 border-border-strong bg-primary px-3 py-1 font-heading text-xl font-bold shadow-soft">LMS</span>
-        <div className="flex gap-2">
-          <Button asChild variant="ghost">
-            <Link to="/register">Đăng ký</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/login">Đăng nhập</Link>
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 pb-16">
-        <section className="banner my-8 px-6 py-10 sm:my-10 sm:px-10 sm:py-14">
-          <h1 className="max-w-3xl text-4xl font-bold text-balance sm:text-5xl">Học theo lộ trình, biết rõ mình đang ở đâu</h1>
-          <p className="mt-4 max-w-[60ch] text-lg">
-            Nền tảng khóa học trực tuyến cho lớp học: bài sau mở khi xong bài trước, tiến độ và điểm số hiện ngay.
-          </p>
-          <Button asChild size="lg" className="mt-7">
-            <Link to="/home">Vào lớp học</Link>
-          </Button>
+      <PublicHeader />
+      <main className="mx-auto max-w-7xl space-y-16 px-4 pb-16">
+        <section className="banner mt-6 grid items-center gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[5fr_6fr]">
+          <div>
+            <h1 className="text-4xl font-bold text-balance sm:text-5xl">Học theo lộ trình, biết mình đang ở đâu</h1>
+            <p className="mt-4 max-w-[45ch] text-lg">Khóa học trực tuyến cho lớp học, với tiến độ và điểm số hiện ngay.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button asChild size="lg"><Link to="/courses">Xem khóa học</Link></Button>
+              <Button asChild size="lg" variant="outline"><Link to="/home">Vào lớp của tôi</Link></Button>
+            </div>
+          </div>
+          <img src="/landing/hoc-bai.png" width={1280} height={800} alt="Trang học: mục lục khóa và tiến độ bên trái, nội dung bài bên phải"
+            className="h-auto w-full rounded-xl border-[3px] border-border-strong bg-background shadow-clay-lg" />
         </section>
-        <div className="grid gap-6 md:grid-cols-2">
-          {ROLES.map((role) => (
-            <section key={role.title} className={`rounded-xl border-[3px] border-border-strong p-6 shadow-clay-lg ${role.tone}`}>
-              <h2 className="mb-3 text-2xl font-bold">{role.title}</h2>
-              <ul className="list-disc space-y-2 pl-5">
-                {role.points.map((point) => <li key={point}>{point}</li>)}
-              </ul>
-            </section>
-          ))}
-        </div>
+
+        <OpenCourses />
+
+        <section aria-labelledby="how" className="space-y-5">
+          <h2 id="how" className="surface w-fit px-4 py-1 text-2xl font-bold sm:text-3xl">Bạn học như thế nào</h2>
+          <ul className="grid gap-5 md:grid-cols-5">
+            {FEATURES.map(({ icon: Icon, title, text, tone, span }) => (
+              <li key={title} className={`rounded-xl border-[3px] border-border-strong p-6 shadow-clay ${tone} ${span}`}>
+                <Icon aria-hidden size={36} weight="duotone" />
+                <h3 className="mt-3 text-xl font-bold">{title}</h3>
+                <p className="mt-2 max-w-[48ch]">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="teach" className="surface grid items-center gap-8 p-5 sm:p-8 lg:grid-cols-[6fr_5fr]">
+          <img src="/landing/soan-khoa.png" width={1280} height={800} loading="lazy" alt="Trang soạn khóa: các chương, bài học và các tab quản lý"
+            className="order-last h-auto w-full rounded-xl border-[3px] border-border-strong lg:order-first" />
+          <div>
+            <h2 id="teach" className="text-3xl font-bold">Dành cho giảng viên</h2>
+            <ul className="mt-4 list-disc space-y-2 pl-5">
+              <li>Soạn khóa gồm video, bài đọc, tài liệu và bài kiểm tra.</li>
+              <li>Sinh đề từ ngân hàng câu hỏi theo chủ đề và độ khó.</li>
+              <li>Chấm bài cùng trợ giảng, xuất báo cáo PDF hoặc Excel.</li>
+            </ul>
+            <p className="mt-4 text-muted-foreground">Tài khoản giảng viên do quản trị viên cấp.</p>
+          </div>
+        </section>
       </main>
+      <footer className="border-t-[3px] border-border-strong bg-background">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-4 py-5">
+          <p>LMS, đồ án môn Kiến trúc phần mềm.</p>
+          <nav aria-label="Chân trang" className="flex gap-4">
+            <Link to="/courses" className="text-link underline">Khóa học</Link>
+            <Link to="/login" className="text-link underline">Đăng nhập</Link>
+          </nav>
+        </div>
+      </footer>
     </>
   )
 }

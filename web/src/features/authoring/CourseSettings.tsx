@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Field, Select } from '@/shared/ui/form'
 import { Panel } from '@/shared/ui/layout'
 import { ErrorNote } from '@/shared/ui/states'
+import { CourseIntroForm } from './CourseIntroForm'
 import { Members } from './Members'
 import { useCourseChange } from './useCourseTree'
 
@@ -21,6 +22,7 @@ export function CourseSettings({ course }: { course: CourseTree }) {
   return (
     <div className="space-y-4">
       <ErrorNote error={change.error ?? copy.error} />
+      <CourseIntroForm course={course} change={change} />
       <Panel title="Phân loại">
         <Field label="Danh mục">
           {(id) => (
