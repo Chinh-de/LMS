@@ -1,0 +1,22 @@
+@startuml
+title C4 mức 2 - Container (gồm phần dự kiến, ghi rõ trong mô tả)
+!include <C4/C4_Container>
+Person(user, "Người dùng")
+System_Boundary(lms, "LMS") {
+  Container(web, "Web", "React", "Giao diện")
+  Container(api, "API", "Spring Boot, profile api", "REST, listener event")
+  Container(worker, "Worker", "Spring Boot, profile worker", "Gửi lại event; dự kiến: FFmpeg")
+  ContainerDb(db, "PostgreSQL", "", "Schema theo module, event publication")
+  ContainerDb(redis, "Redis", "", "Dự kiến: cache")
+  Container(nginx, "Nginx", "", "Dự kiến: phát HLS có token")
+  ContainerDb(storage, "Object storage", "S3", "Dự kiến: video, file")
+}
+Rel(user, web, "HTTPS")
+Rel(web, api, "REST/JSON")
+Rel(api, db, "JDBC")
+Rel(worker, db, "JDBC")
+Rel(api, redis, "Cache")
+Rel(web, nginx, "HLS")
+Rel(nginx, storage, "Đọc file")
+Rel(worker, storage, "Đọc, ghi file")
+@enduml

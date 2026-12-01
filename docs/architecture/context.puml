@@ -1,0 +1,15 @@
+@startuml
+title C4 mức 1 - Context
+!include <C4/C4_Context>
+Person(student, "Học viên")
+Person(staff, "Giảng viên / Trợ giảng")
+Person(admin, "Admin")
+System(lms, "Nền tảng học trực tuyến")
+System_Ext(youtube, "YouTube", "Nguồn video nhúng")
+System_Ext(mail, "Máy chủ email")
+Rel(student, lms, "Học, làm bài")
+Rel(staff, lms, "Soạn khóa, chấm bài")
+Rel(admin, lms, "Quản trị người dùng")
+Rel(lms, youtube, "Nhúng video")
+Rel(lms, mail, "Gửi thông báo")
+@enduml

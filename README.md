@@ -14,6 +14,7 @@ Tạo `backend/.env` từ `backend/.env.example` và điền các giá trị bí
 
 - API: http://localhost:8080/actuator/health
 - Web: http://localhost:5173
+- MinIO console: http://localhost:9001 (tài khoản trong `backend/.env`)
 
 ## Kiểm tra
     (cd backend && ./mvnw verify)    # cần Docker (Testcontainers)

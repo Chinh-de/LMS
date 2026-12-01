@@ -1,8 +1,28 @@
 name: lms
 
+# api và worker dùng chung một image, khác profile
+x-backend: &backend
+  build: ../backend
+  image: lms-backend:local
+  profiles: [app]
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+x-backend-env: &backend-env
+  DB_URL: jdbc:postgresql://postgres:5432/lms
+  DB_USER: ${DB_USER:-lms}
+  DB_PASSWORD: ${DB_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  JWT_SECRET: ${JWT_SECRET}
+
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17.11-alpine
     environment:
       POSTGRES_DB: lms
       POSTGRES_USER: ${DB_USER:-lms}
@@ -18,7 +38,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.10-alpine
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
@@ -27,5 +47,40 @@ services:
       timeout: 3s
       retries: 20
 
+  # Object storage tương thích S3, dùng cho module media (plan 04)
+  minio:
+    image: elestio/minio@sha256:25348a257f1ece1b192f25f6cd9854618fa86422ac87b494b5d4e629c556d4bd
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in backend/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in backend/.env}
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: api
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  worker:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: worker
+    # Chừa CPU cho API khi worker chuyển mã video
+    cpus: 2
+
 volumes:
   postgres-data:
+  minio-data:

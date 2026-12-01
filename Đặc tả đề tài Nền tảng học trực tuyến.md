@@ -281,7 +281,7 @@ Mỗi người phải giải thích được module mình review chéo.
 | Hạ tầng, tài liệu | Docker Compose, GitHub Actions; PlantUML hoặc draw.io; ADR Markdown                   |
 
 - Chọn phiên bản Spring Boot còn được hỗ trợ và bản Spring Modulith, springdoc, JobRunr tương thích; ghim tag Docker image.
-- MinIO: cần kiểm tra tình trạng hỗ trợ bản cộng đồng trước khi chốt; có thể thay bằng storage tương thích S3 khác (ví dụ SeaweedFS).
+- Object storage: MinIO, image `elestio/minio` ghim theo digest trong `infra/docker-compose.yml`. Code đi qua port `MediaStorage` nên đổi được storage khác.
 - Thư viện tạo PDF, Excel chọn khi làm chứng chỉ và báo cáo. Spring WebSocket chỉ thêm khi làm realtime.
 - Không dùng: Kubernetes, Kafka/RabbitMQ, Elasticsearch, MongoDB, API Gateway.
 - Dịch vụ video làm sẵn (Mux, Cloudflare Stream…) chỉ nêu là hướng mở rộng.
