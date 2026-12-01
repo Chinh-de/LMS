@@ -15,8 +15,8 @@
 ## Global Constraints
 
 - Node 24, pnpm 9; lấy phiên bản thư viện ổn định, khóa bằng lockfile. TypeScript `strict`, không `any`.
-- Giao diện tiếng Việt; font **Be Vietnam Pro** tự host.
-- Một accent (teal), nền trung tính, một thang bo góc; chỉ dùng token ngữ nghĩa, không hex trong component. Light mode trước; token sẵn sàng cho dark mode.
+- Giao diện tiếng Việt. Phong cách, màu, font theo `design-system/lms/MASTER.md` (tham chiếu uupm.cc/demo/educational-platform): Baloo 2 + Nunito, tự host. **Không emoji.**
+- Một accent (xanh lá), nền trắng và kem, thang bo góc theo MASTER; chỉ dùng token ngữ nghĩa, không hex trong component. Light mode trước; token sẵn sàng cho dark mode.
 - Icon: chỉ Phosphor (đổi icon Lucide mà shadcn sinh ra). Không emoji làm icon.
 - Tương phản chữ ≥ 4.5:1; focus nhìn thấy được; vùng chạm ≥ 44px; tôn trọng `prefers-reduced-motion`.
 - Kiểm tra ở 375, 768, 1024, 1440px, không cuộn ngang.
@@ -64,7 +64,7 @@ web/src/
 **Interfaces:** Produces: token `--color-{primary,on-primary,background,foreground,card,muted,muted-foreground,border,input,ring,destructive,success,warning}`, thang spacing, radius, chữ.
 
 - [ ] Gọi skill `ui-ux-pro-max`; chạy `--design-system` (`--variance 3 --motion 2 --density 6`), thêm tìm kiếm `ux` cho form, bảng, trạng thái tải và `--stack shadcn`.
-- [ ] Viết `MASTER.md`. Điểm xuất phát đã quyết: phong cách Minimalism & Swiss; primary `#0F766E`, chữ trắng; nền trung tính slate; Be Vietnam Pro. Lần chạy thử ngày 01/12/2026 gợi ý font Baloo 2 + Comic Neue (dành cho trẻ em) và accent cam: **không dùng**. Không lấy các gợi ý chưa kiểm tra.
+- [x] `MASTER.md` và `tokens.css` đã viết theo phong cách người dùng chọn; thay cho gợi ý teal và Be Vietnam Pro trước đó.
 - [ ] Dùng Claude Design làm mockup 6 màn hình: đăng nhập, danh sách khóa, trang học (video + mục lục), làm bài kiểm tra, soạn khóa, báo cáo giảng viên; gồm bản 375px cho trang học và làm bài.
 - [ ] **Dừng: người dùng duyệt mockup.** Sửa theo góp ý, cập nhật `MASTER.md`.
 - [ ] Viết `tokens.css`; kiểm tra tương phản mọi cặp chữ/nền. Commit `feat(web): add design tokens`.

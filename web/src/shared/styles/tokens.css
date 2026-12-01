@@ -1,0 +1,28 @@
+/* Token giao diện. Quy tắc dùng: design-system/lms/MASTER.md */
+@theme {
+  --color-background: #ffffff;
+  --color-surface: #fff9f5;
+  --color-foreground: #2d3748;
+  --color-muted-foreground: #556275;
+  --color-primary: #22c55e;
+  --color-on-primary: #2d3748;
+  --color-link: #15803d;
+  --color-tint-peach: #fdbcb4;
+  --color-tint-sky: #add8e6;
+  --color-border: #2d3748;
+  --color-border-subtle: #e2e8f0;
+  --color-input: #64748b;
+  --color-destructive: #b91c1c;
+  --color-on-destructive: #ffffff;
+
+  --font-heading: 'Baloo 2', system-ui, sans-serif;
+  --font-sans: 'Nunito', system-ui, sans-serif;
+
+  --radius-compact: 0.75rem;
+  --radius-control: 1rem;
+  --radius-card: 1.5rem;
+
+  --shadow-clay: 4px 4px 0 var(--color-foreground);
+  --shadow-clay-lg: 6px 6px 0 var(--color-foreground);
+  --shadow-clay-pressed: 2px 2px 0 var(--color-foreground);
+}
