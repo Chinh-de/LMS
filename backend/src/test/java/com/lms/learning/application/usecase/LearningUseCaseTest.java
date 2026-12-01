@@ -1,0 +1,136 @@
+package com.lms.learning.application.usecase;
+
+import com.lms.course.contracts.CourseOutline;
+import com.lms.course.contracts.CourseOutlineQuery;
+import com.lms.course.contracts.LessonRef;
+import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.contracts.LessonCompleted;
+import com.lms.learning.contracts.StudentEnrolled;
+import com.lms.learning.domain.enrollment.Enrollment;
+import com.lms.shared.application.EventPublisher;
+import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.kernel.ConflictException;
+import com.lms.shared.kernel.DomainException;
+import com.lms.shared.kernel.ForbiddenException;
+import com.lms.shared.kernel.IntegrationEvent;
+import com.lms.shared.kernel.NotFoundException;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class LearningUseCaseTest {
+
+    private static final class InMemoryEnrollments implements EnrollmentRepository {
+        private final Map<UUID, Enrollment> byId = new HashMap<>();
+
+        public Optional<Enrollment> findById(UUID id) {
+            return Optional.ofNullable(byId.get(id));
+        }
+
+        public boolean exists(UUID studentId, UUID courseId) {
+            return byId.values().stream()
+                    .anyMatch(e -> e.studentId().equals(studentId) && e.courseId().equals(courseId));
+        }
+
+        public void add(Enrollment enrollment) {
+            byId.put(enrollment.id(), enrollment);
+        }
+
+        public void save(Enrollment enrollment) {
+            byId.put(enrollment.id(), enrollment);
+        }
+    }
+
+    private final UUID courseId = UUID.randomUUID();
+    private final UUID lessonId = UUID.randomUUID();
+    private final UUID student = UUID.randomUUID();
+
+    private final CourseOutlineQuery outlines = id -> id.equals(courseId)
+            ? Optional.of(new CourseOutline(courseId, List.of(
+                    new LessonRef(lessonId, 1, "Bài 1"), new LessonRef(UUID.randomUUID(), 2, "Bài 2"))))
+            : Optional.empty();
+    private final EnrollmentRepository enrollments = new InMemoryEnrollments();
+    private final List<IntegrationEvent> published = new ArrayList<>();
+    private final EventPublisher publisher = published::addAll;
+    private final UnitOfWork unitOfWork = new UnitOfWork() {
+        public <T> T execute(Supplier<T> work) {
+            return work.get();
+        }
+    };
+    private final Clock clock = Clock.systemUTC();
+    private final EnrollUseCase enroll =
+            new EnrollUseCase(enrollments, outlines, unitOfWork, publisher, clock);
+    private final CompleteLessonUseCase complete =
+            new CompleteLessonUseCase(enrollments, outlines, unitOfWork, publisher, clock);
+
+    private UUID enrolled() {
+        return enroll.execute(new EnrollUseCase.Command(student, courseId));
+    }
+
+    @Test
+    void enrollingPublishesStudentEnrolled() {
+        enrolled();
+
+        assertThat(published).singleElement().isInstanceOfSatisfying(StudentEnrolled.class, event -> {
+            assertThat(event.studentId()).isEqualTo(student);
+            assertThat(event.courseId()).isEqualTo(courseId);
+        });
+    }
+
+    @Test
+    void duplicateEnrollmentIsConflict() {
+        enrolled();
+
+        assertThatThrownBy(this::enrolled).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void cannotEnrollInAnUnpublishedCourse() {
+        assertThatThrownBy(() -> enroll.execute(new EnrollUseCase.Command(student, UUID.randomUUID())))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void completingPublishesLessonCompletedOnce() {
+        var enrollmentId = enrolled();
+        published.clear();
+        var command = new CompleteLesson.Command(student, enrollmentId, lessonId);
+
+        assertThat(complete.execute(command).progressPercent()).isEqualTo(50);
+        assertThat(complete.execute(command).progressPercent()).isEqualTo(50);
+
+        assertThat(published).singleElement().isInstanceOfSatisfying(LessonCompleted.class, event -> {
+            assertThat(event.lessonId()).isEqualTo(lessonId);
+            assertThat(event.progressPercent()).isEqualTo(50);
+        });
+    }
+
+    @Test
+    void rejectsOtherStudentsEnrollment() {
+        var enrollmentId = enrolled();
+
+        assertThatThrownBy(() -> complete.execute(
+                new CompleteLesson.Command(UUID.randomUUID(), enrollmentId, lessonId)))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void rejectsLessonOutsideCourse() {
+        var enrollmentId = enrolled();
+
+        assertThatThrownBy(() -> complete.execute(
+                new CompleteLesson.Command(student, enrollmentId, UUID.randomUUID())))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo("lesson_not_in_course"));
+    }
+}
