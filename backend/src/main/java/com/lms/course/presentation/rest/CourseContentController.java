@@ -2,6 +2,7 @@ package com.lms.course.presentation.rest;
 
 import com.lms.course.application.query.GetCourseTreeQuery;
 import com.lms.course.application.usecase.CourseContentUseCases;
+import com.lms.course.domain.Attachment;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,6 +34,12 @@ class CourseContentController {
                             @NotNull Map<String, String> data) {}
 
     record LessonRequest(@NotBlank @Size(max = 200) String title, @NotNull Map<String, String> data) {}
+
+    record OrderRequest(@NotNull List<@NotNull UUID> ids) {}
+
+    record AttachmentRequest(@NotNull UUID assetId, @NotBlank @Size(max = 200) String name) {}
+
+    record SettingsRequest(Instant availableFrom, @NotNull List<@Valid AttachmentRequest> attachments) {}
 
     record CreatedResponse(UUID id) {}
 
@@ -88,6 +97,27 @@ class CourseContentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void removeLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId) {
         content.removeLesson(actor(), courseId, lessonId);
+    }
+
+    @PutMapping("/sections/order")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reorderSections(@PathVariable UUID courseId, @Valid @RequestBody OrderRequest request) {
+        content.reorderSections(actor(), courseId, request.ids());
+    }
+
+    @PutMapping("/sections/{sectionId}/lessons/order")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reorderLessons(@PathVariable UUID courseId, @PathVariable UUID sectionId,
+                        @Valid @RequestBody OrderRequest request) {
+        content.reorderLessons(actor(), courseId, sectionId, request.ids());
+    }
+
+    @PutMapping("/lessons/{lessonId}/settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void configureLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId,
+                         @Valid @RequestBody SettingsRequest request) {
+        content.configureLesson(actor(), courseId, lessonId, request.availableFrom(),
+                request.attachments().stream().map(a -> new Attachment(a.assetId(), a.name())).toList());
     }
 
     private UUID actor() {

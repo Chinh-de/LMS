@@ -1,7 +1,7 @@
 package com.lms.course.presentation.rest;
 
 import com.lms.course.application.usecase.CreateCourseUseCase;
-import com.lms.course.application.usecase.PublishCourseUseCase;
+import com.lms.course.application.usecase.CourseVisibilityUseCases;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -25,13 +25,13 @@ class CourseController {
     record CreatedResponse(UUID id) {}
 
     private final CreateCourseUseCase createCourse;
-    private final PublishCourseUseCase publishCourse;
+    private final CourseVisibilityUseCases visibility;
     private final CurrentUserProvider currentUser;
 
-    CourseController(CreateCourseUseCase createCourse, PublishCourseUseCase publishCourse,
+    CourseController(CreateCourseUseCase createCourse, CourseVisibilityUseCases visibility,
                      CurrentUserProvider currentUser) {
         this.createCourse = createCourse;
-        this.publishCourse = publishCourse;
+        this.visibility = visibility;
         this.currentUser = currentUser;
     }
 
@@ -45,6 +45,12 @@ class CourseController {
     @PostMapping("/{courseId}/publish")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void publish(@PathVariable UUID courseId) {
-        publishCourse.execute(new PublishCourseUseCase.Command(currentUser.require().id(), courseId));
+        visibility.publish(currentUser.require().id(), courseId);
+    }
+
+    @PostMapping("/{courseId}/unpublish")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unpublish(@PathVariable UUID courseId) {
+        visibility.unpublish(currentUser.require().id(), courseId);
     }
 }

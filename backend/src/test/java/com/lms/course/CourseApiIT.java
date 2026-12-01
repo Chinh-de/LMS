@@ -42,6 +42,32 @@ class CourseApiIT {
     }
 
     @Test
+    void orderSettingsAndVisibilityArePersisted() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newUser(false);
+        var course = CourseFixture.published(api, teacher, 2);
+        var base = "/api/v1/courses/" + course.courseId();
+        var first = course.lessonIds().get(0);
+        var second = course.lessonIds().get(1);
+        String sectionId = ApiTestClient.read(api.get(base, teacher.token()), "$.sections[0].id");
+
+        api.put(base + "/sections/" + sectionId + "/lessons/order", teacher.token(),
+                        "{\"ids\":[\"" + second + "\",\"" + first + "\"]}")
+                .andExpect(status().isNoContent());
+        api.put(base + "/lessons/" + second + "/settings", teacher.token(),
+                        "{\"availableFrom\":\"2027-01-01T00:00:00Z\",\"attachments\":"
+                                + "[{\"assetId\":\"" + first + "\",\"name\":\"Bài giảng.pdf\"}]}")
+                .andExpect(status().isNoContent());
+        api.post(base + "/unpublish", teacher.token(), null).andExpect(status().isNoContent());
+
+        api.get(base, teacher.token())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.sections[0].lessons[0].id").value(second))
+                .andExpect(jsonPath("$.sections[0].lessons[0].availableFrom").value("2027-01-01T00:00:00Z"))
+                .andExpect(jsonPath("$.sections[0].lessons[0].attachments[0].name").value("Bài giảng.pdf"));
+    }
+
+    @Test
     void blankTitleIsRejected() throws Exception {
         var api = new ApiTestClient(context);
 

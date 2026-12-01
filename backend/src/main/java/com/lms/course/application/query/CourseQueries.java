@@ -39,7 +39,7 @@ public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery 
                 .mapToObj(index -> {
                     var l = lessons.get(index);
                     return new LessonRef(l.id(), index + 1, l.title(), l.sectionId(),
-                            sectionTitles.get(l.sectionId()), l.content().type());
+                            sectionTitles.get(l.sectionId()), l.content().type(), l.availableFrom());
                 })
                 .toList());
     }

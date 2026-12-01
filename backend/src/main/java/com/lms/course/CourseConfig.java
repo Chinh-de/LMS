@@ -5,11 +5,15 @@ import com.lms.course.application.query.CourseQueries;
 import com.lms.course.application.query.GetCourseTreeQuery;
 import com.lms.course.application.usecase.CourseContentUseCases;
 import com.lms.course.application.usecase.CreateCourseUseCase;
-import com.lms.course.application.usecase.PublishCourseUseCase;
+import com.lms.course.application.usecase.CourseVisibilityUseCases;
+import com.lms.course.application.usecase.OutlineChanges;
 import com.lms.course.domain.content.LessonTypes;
+import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 class CourseConfig {
@@ -26,8 +30,8 @@ class CourseConfig {
 
     @Bean
     CourseContentUseCases courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                                LessonTypes lessonTypes) {
-        return new CourseContentUseCases(courses, unitOfWork, lessonTypes);
+                                                LessonTypes lessonTypes, OutlineChanges changes) {
+        return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes);
     }
 
     @Bean
@@ -36,8 +40,14 @@ class CourseConfig {
     }
 
     @Bean
-    PublishCourseUseCase publishCourseUseCase(CourseRepository courses, UnitOfWork unitOfWork) {
-        return new PublishCourseUseCase(courses, unitOfWork);
+    CourseVisibilityUseCases courseVisibilityUseCases(CourseRepository courses, UnitOfWork unitOfWork,
+                                                      OutlineChanges changes) {
+        return new CourseVisibilityUseCases(courses, unitOfWork, changes);
+    }
+
+    @Bean
+    OutlineChanges outlineChanges(EventPublisher publisher, Clock clock) {
+        return new OutlineChanges(publisher, clock);
     }
 
     @Bean

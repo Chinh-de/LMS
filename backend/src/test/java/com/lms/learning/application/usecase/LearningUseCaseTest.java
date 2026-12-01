@@ -74,7 +74,7 @@ class LearningUseCaseTest {
             new CompleteLessonUseCase(enrollments, outlines, unitOfWork, publisher, clock);
 
     private static LessonRef lesson(UUID id, int position) {
-        return new LessonRef(id, position, "Bài " + position, UUID.randomUUID(), "Chương", "ARTICLE");
+        return new LessonRef(id, position, "Bài " + position, UUID.randomUUID(), "Chương", "ARTICLE", null);
     }
 
     private UUID enrolled() {

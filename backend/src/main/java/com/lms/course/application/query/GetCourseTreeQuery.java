@@ -1,8 +1,10 @@
 package com.lms.course.application.query;
 
 import com.lms.course.application.port.CourseRepository;
+import com.lms.course.domain.Attachment;
 import com.lms.shared.kernel.NotFoundException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,7 +12,8 @@ import java.util.UUID;
 /** Cây khóa đầy đủ cho người soạn. Chỉ giảng viên, trợ giảng được xem vì có nội dung bài nháp. */
 public class GetCourseTreeQuery {
 
-    public record LessonView(UUID id, String title, String type, Map<String, String> data) {}
+    public record LessonView(UUID id, String title, String type, Map<String, String> data,
+                             Instant availableFrom, List<Attachment> attachments) {}
 
     public record SectionView(UUID id, String title, List<LessonView> lessons) {}
 
@@ -30,7 +33,8 @@ public class GetCourseTreeQuery {
         var sections = course.activeSections().stream()
                 .map(section -> new SectionView(section.id(), section.title(), lessons.stream()
                         .filter(l -> l.sectionId().equals(section.id()))
-                        .map(l -> new LessonView(l.id(), l.title(), l.content().type(), l.content().data()))
+                        .map(l -> new LessonView(l.id(), l.title(), l.content().type(), l.content().data(),
+                                l.availableFrom(), l.attachments()))
                         .toList()))
                 .toList();
         return new CourseTree(course.id(), course.title(), course.status().name(), sections);

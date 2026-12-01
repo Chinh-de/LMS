@@ -5,9 +5,11 @@ import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +20,8 @@ import java.util.UUID;
  * không cần Composite.
  */
 public class Course {
+
+    private static final int MAX_ATTACHMENTS = 10;
 
     private final UUID id;
     private final String title;
@@ -79,7 +83,34 @@ public class Course {
     public void addLesson(UUID lessonId, UUID sectionId, String lessonTitle, LessonContent content) {
         activeSection(sectionId);
         int position = (int) lessons.stream().filter(l -> l.sectionId().equals(sectionId)).count() + 1;
-        lessons.add(new Lesson(lessonId, sectionId, lessonTitle, position, content, false));
+        lessons.add(new Lesson(lessonId, sectionId, lessonTitle, position, content, null, List.of(), false));
+    }
+
+    public void reorderSections(List<UUID> orderedIds) {
+        requireSameItems(orderedIds, activeSections().stream().map(Section::id).toList());
+        sections.replaceAll(s -> s.deleted() ? s : s.movedTo(orderedIds.indexOf(s.id()) + 1));
+    }
+
+    public void reorderLessons(UUID sectionId, List<UUID> orderedIds) {
+        activeSection(sectionId);
+        requireSameItems(orderedIds, activeLessons().stream()
+                .filter(l -> l.sectionId().equals(sectionId)).map(Lesson::id).toList());
+        lessons.replaceAll(l -> orderedIds.contains(l.id()) ? l.movedTo(orderedIds.indexOf(l.id()) + 1) : l);
+    }
+
+    public void configureLesson(UUID lessonId, Instant availableFrom, List<Attachment> attachments) {
+        if (attachments.size() > MAX_ATTACHMENTS) {
+            throw new DomainException("too_many_attachments",
+                    "Mỗi bài tối đa " + MAX_ATTACHMENTS + " tài liệu đính kèm");
+        }
+        var lesson = activeLesson(lessonId);
+        lessons.set(lessons.indexOf(lesson), lesson.configured(availableFrom, attachments));
+    }
+
+    private static void requireSameItems(List<UUID> requested, List<UUID> current) {
+        if (requested.size() != current.size() || !new HashSet<>(requested).equals(new HashSet<>(current))) {
+            throw new DomainException("invalid_order", "Danh sách sắp xếp phải gồm đúng các mục hiện có");
+        }
     }
 
     public void updateLesson(UUID lessonId, String newTitle, LessonContent content) {
@@ -105,6 +136,11 @@ public class Course {
             throw empty();
         }
         status = CourseStatus.PUBLISHED;
+    }
+
+    /** Ẩn khóa khỏi người học; nội dung được giữ nguyên. */
+    public void unpublish() {
+        status = CourseStatus.DRAFT;
     }
 
     public List<Section> activeSections() {

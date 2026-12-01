@@ -1,11 +1,14 @@
 package com.lms.course.infrastructure.persistence;
 
+import com.lms.course.domain.Attachment;
 import com.lms.course.domain.Lesson;
 import com.lms.course.domain.content.LessonContent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,14 +20,19 @@ record LessonEmbeddable(
         @Column(name = "position") int position,
         @Column(name = "type") String type,
         @Column(name = "content") @Convert(converter = LessonDataConverter.class) Map<String, String> data,
+        @Column(name = "available_from") Instant availableFrom,
+        @Column(name = "attachments") @Convert(converter = AttachmentsConverter.class)
+        List<Attachment> attachments,
         @Column(name = "deleted") boolean deleted) {
 
     static LessonEmbeddable from(Lesson lesson) {
         return new LessonEmbeddable(lesson.id(), lesson.sectionId(), lesson.title(), lesson.position(),
-                lesson.content().type(), lesson.content().data(), lesson.deleted());
+                lesson.content().type(), lesson.content().data(), lesson.availableFrom(),
+                lesson.attachments(), lesson.deleted());
     }
 
     Lesson toDomain() {
-        return new Lesson(lessonId, sectionId, title, position, new LessonContent(type, data), deleted);
+        return new Lesson(lessonId, sectionId, title, position, new LessonContent(type, data),
+                availableFrom, attachments, deleted);
     }
 }

@@ -2,17 +2,26 @@ package com.lms.course.application.usecase;
 
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
+import com.lms.course.contracts.CourseOutlineChanged;
 import com.lms.course.contracts.CourseRole;
+import com.lms.course.contracts.LessonRef;
+import com.lms.course.domain.Attachment;
 import com.lms.course.domain.Course;
 import com.lms.course.domain.content.LessonTypes;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
+import com.lms.shared.kernel.IntegrationEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,9 +53,12 @@ class CourseAuthoringTest {
         }
     };
     private final CreateCourseUseCase create = new CreateCourseUseCase(courses, unitOfWork);
+    private final List<IntegrationEvent> published = new ArrayList<>();
+    private final OutlineChanges changes = new OutlineChanges(published::addAll, Clock.systemUTC());
     private final CourseContentUseCases content =
-            new CourseContentUseCases(courses, unitOfWork, LessonTypes.standard());
-    private final PublishCourseUseCase publish = new PublishCourseUseCase(courses, unitOfWork);
+            new CourseContentUseCases(courses, unitOfWork, LessonTypes.standard(), changes);
+    private final CourseVisibilityUseCases visibility =
+            new CourseVisibilityUseCases(courses, unitOfWork, changes);
     private final CourseQueries queries = new CourseQueries(courses);
 
     private final UUID teacher = UUID.randomUUID();
@@ -64,7 +76,12 @@ class CourseAuthoringTest {
     }
 
     private void publish(UUID courseId) {
-        publish.execute(new PublishCourseUseCase.Command(teacher, courseId));
+        visibility.publish(teacher, courseId);
+    }
+
+    private List<UUID> outlineIds(UUID courseId) {
+        return queries.findPublished(courseId).orElseThrow().lessons().stream()
+                .map(LessonRef::lessonId).toList();
     }
 
     private static void assertCode(Runnable action, String code) {
@@ -177,5 +194,90 @@ class CourseAuthoringTest {
 
         assertCode(() -> content.removeLesson(teacher, courseId, only), "course_empty");
         assertCode(() -> content.removeSection(teacher, courseId, sectionId), "course_empty");
+    }
+
+    @Test
+    void sectionsAndLessonsCanBeReordered() {
+        var courseId = newCourse();
+        var one = section(courseId, "Chương 1");
+        var two = section(courseId, "Chương 2");
+        var a = article(courseId, one, "A");
+        var b = article(courseId, one, "B");
+        var c = article(courseId, two, "C");
+        publish(courseId);
+
+        content.reorderLessons(teacher, courseId, one, List.of(b, a));
+        content.reorderSections(teacher, courseId, List.of(two, one));
+        var d = article(courseId, one, "D");
+
+        assertThat(outlineIds(courseId)).containsExactly(c, b, a, d);
+    }
+
+    @Test
+    void reorderMustListExactlyTheCurrentItems() {
+        var courseId = newCourse();
+        var one = section(courseId, "Chương 1");
+        var a = article(courseId, one, "A");
+        var b = article(courseId, one, "B");
+
+        assertCode(() -> content.reorderLessons(teacher, courseId, one, List.of(a)), "invalid_order");
+        assertCode(() -> content.reorderLessons(teacher, courseId, one, List.of(a, a)), "invalid_order");
+        assertCode(() -> content.reorderLessons(teacher, courseId, one, List.of(a, b, UUID.randomUUID())),
+                "invalid_order");
+        assertCode(() -> content.reorderSections(teacher, courseId, List.of()), "invalid_order");
+    }
+
+    @Test
+    void hiddenCourseHasNoPublicOutline() {
+        var courseId = newCourse();
+        article(courseId, section(courseId, "Chương 1"), "A");
+        publish(courseId);
+
+        visibility.unpublish(teacher, courseId);
+
+        assertThat(queries.findPublished(courseId)).isEmpty();
+        assertThatThrownBy(() -> visibility.unpublish(UUID.randomUUID(), courseId))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void lessonSettingsAppearInTheOutline() {
+        var courseId = newCourse();
+        var lessonId = article(courseId, section(courseId, "Chương 1"), "A");
+        var opensAt = Instant.parse("2027-01-01T00:00:00Z");
+
+        content.configureLesson(teacher, courseId, lessonId, opensAt,
+                List.of(new Attachment(UUID.randomUUID(), "Slide.pdf")));
+        publish(courseId);
+
+        assertThat(queries.findPublished(courseId).orElseThrow().lessons().getFirst().availableFrom())
+                .isEqualTo(opensAt);
+    }
+
+    @Test
+    void attachmentsNeedANameAndAreLimited() {
+        var courseId = newCourse();
+        var lessonId = article(courseId, section(courseId, "Chương 1"), "A");
+        var tooMany = Collections.nCopies(11, new Attachment(UUID.randomUUID(), "a"));
+
+        assertCode(() -> content.configureLesson(teacher, courseId, lessonId, null, tooMany),
+                "too_many_attachments");
+        assertCode(() -> new Attachment(UUID.randomUUID(), " "), "invalid_attachment");
+    }
+
+    @Test
+    void outlineChangesAreAnnouncedOnlyWhenLearnersCanSeeThem() {
+        var courseId = newCourse();
+        var one = section(courseId, "Chương 1");
+        article(courseId, one, "A");
+        assertThat(published).isEmpty();
+
+        publish(courseId);
+        article(courseId, one, "B");
+        visibility.unpublish(teacher, courseId);
+        article(courseId, one, "C");
+
+        assertThat(published).hasSize(3).allSatisfy(event ->
+                assertThat(((CourseOutlineChanged) event).courseId()).isEqualTo(courseId));
     }
 }
