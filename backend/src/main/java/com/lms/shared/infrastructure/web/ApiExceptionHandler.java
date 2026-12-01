@@ -4,6 +4,7 @@ import com.lms.shared.kernel.ConflictException;
 import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
+import com.lms.shared.kernel.TooManyRequestsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -34,6 +35,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case NotFoundException e -> HttpStatus.NOT_FOUND;
             case ForbiddenException e -> HttpStatus.FORBIDDEN;
             case ConflictException e -> HttpStatus.CONFLICT;
+            case TooManyRequestsException e -> HttpStatus.TOO_MANY_REQUESTS;
             default -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
         return problem(status, exception.code(), exception.getMessage());

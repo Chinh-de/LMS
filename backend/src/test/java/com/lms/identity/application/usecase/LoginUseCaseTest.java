@@ -1,5 +1,6 @@
 package com.lms.identity.application.usecase;
 
+import com.lms.identity.application.port.LoginAttempts;
 import com.lms.identity.application.port.PasswordHasher;
 import com.lms.identity.application.port.TokenIssuer;
 import com.lms.identity.domain.user.Email;
@@ -30,7 +31,15 @@ class LoginUseCaseTest {
     };
     private final TokenIssuer tokens =
             user -> new TokenIssuer.IssuedToken("token-for-" + user.id(), Instant.EPOCH);
-    private final LoginUseCase login = new LoginUseCase(users, hasher, tokens);
+    private final LoginAttempts attempts = new LoginAttempts() {
+        public long register(String key) {
+            return 1;
+        }
+
+        public void reset(String key) {
+        }
+    };
+    private final LoginUseCase login = new LoginUseCase(users, hasher, tokens, attempts);
 
     private User existing() {
         var user = User.register(

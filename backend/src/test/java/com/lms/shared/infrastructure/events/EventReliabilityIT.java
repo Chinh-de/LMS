@@ -78,6 +78,7 @@ class EventReliabilityIT {
     @Autowired IdempotentConsumer consumer;
     @Autowired IncompleteEventPublications incompletePublications;
     @Autowired ProbeListener listener;
+    @Autowired org.springframework.modulith.events.CompletedEventPublications completedPublications;
     @Autowired JdbcTemplate jdbc;
 
     @BeforeEach
@@ -163,6 +164,35 @@ class EventReliabilityIT {
         await().untilAsserted(() -> assertThat(incomplete()).isZero());
         assertThat(listener.attempts()).hasValue(2);
         assertThat(count("select count(*) from event_probe")).isEqualTo(1);
+    }
+
+    @Test
+    void publicationThatKeepsFailingStopsBeingResubmitted() {
+        listener.failing().set(true);
+        publishWithProducerData();
+        await().untilAsserted(() -> assertThat(count(
+                "select count(*) from event_publication where status = 'FAILED'")).isEqualTo(1));
+        jdbc.update("update event_publication set completion_attempts = 10");
+
+        new IncompletePublicationResubmitter(incompletePublications).resubmitOlderThan(Duration.ZERO);
+
+        await().during(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(3))
+                .untilAsserted(() -> assertThat(listener.attempts()).hasValue(1));
+        assertThat(incomplete()).isEqualTo(1);
+    }
+
+    @Test
+    void purgeRemovesOnlyOldCompletedPublications() {
+        publishWithProducerData();
+        publishWithProducerData();
+        await().untilAsserted(() -> assertThat(incomplete()).isZero());
+        jdbc.update("""
+                update event_publication set completion_date = now() - interval '8 days'
+                where id = (select id from event_publication limit 1)""");
+
+        new EventResubmissionSchedule(incompletePublications, completedPublications).purgeCompleted();
+
+        assertThat(count("select count(*) from event_publication")).isEqualTo(1);
     }
 
     private void publishWithProducerData() {

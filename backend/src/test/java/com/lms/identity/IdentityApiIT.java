@@ -81,6 +81,33 @@ class IdentityApiIT {
     }
 
     @Test
+    void repeatedFailuresBlockFurtherLoginAttempts() throws Exception {
+        var user = api.newUser(false);
+        var wrong = "{\"email\":\"" + user.email() + "\",\"password\":\"nope\"}";
+        var right = "{\"email\":\"" + user.email() + "\",\"password\":\"test-password\"}";
+        for (int i = 0; i < 5; i++) {
+            api.post("/api/v1/auth/login", null, wrong).andExpect(status().isUnprocessableContent());
+        }
+
+        api.post("/api/v1/auth/login", null, right)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("too_many_attempts"));
+    }
+
+    @Test
+    void successfulLoginResetsTheFailureCount() throws Exception {
+        var user = api.newUser(false);
+        var wrong = "{\"email\":\"" + user.email() + "\",\"password\":\"nope\"}";
+        var right = "{\"email\":\"" + user.email() + "\",\"password\":\"test-password\"}";
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < 4; i++) {
+                api.post("/api/v1/auth/login", null, wrong).andExpect(status().isUnprocessableContent());
+            }
+            api.post("/api/v1/auth/login", null, right).andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void wrongPasswordIsRejected() throws Exception {
         var user = api.newUser(false);
 

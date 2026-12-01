@@ -1,7 +1,6 @@
 package com.lms.identity.presentation.rest;
 
-import com.lms.identity.application.usecase.AssignRoleUseCase;
-import com.lms.identity.application.usecase.ChangeUserStatusUseCase;
+import com.lms.identity.application.usecase.UpdateUserUseCase;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.identity.domain.user.SystemRole;
 import com.lms.identity.domain.user.UserStatus;
@@ -21,26 +20,18 @@ class AdminUserController {
 
     record UpdateUserRequest(UserStatus status, SystemRole role) {}
 
-    private final ChangeUserStatusUseCase changeStatus;
-    private final AssignRoleUseCase assignRole;
+    private final UpdateUserUseCase updateUser;
     private final CurrentUserProvider currentUser;
 
-    AdminUserController(ChangeUserStatusUseCase changeStatus, AssignRoleUseCase assignRole,
-                        CurrentUserProvider currentUser) {
-        this.changeStatus = changeStatus;
-        this.assignRole = assignRole;
+    AdminUserController(UpdateUserUseCase updateUser, CurrentUserProvider currentUser) {
+        this.updateUser = updateUser;
         this.currentUser = currentUser;
     }
 
     @PatchMapping("/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@PathVariable UUID userId, @RequestBody UpdateUserRequest request) {
-        var actorId = currentUser.require().id();
-        if (request.status() != null) {
-            changeStatus.execute(new ChangeUserStatusUseCase.Command(actorId, userId, request.status()));
-        }
-        if (request.role() != null) {
-            assignRole.execute(new AssignRoleUseCase.Command(actorId, userId, request.role()));
-        }
+        updateUser.execute(new UpdateUserUseCase.Command(
+                currentUser.require().id(), userId, request.status(), request.role()));
     }
 }
