@@ -1,0 +1,80 @@
+package com.lms.media.application.usecase;
+
+import com.lms.media.application.port.MediaAssetRepository;
+import com.lms.media.application.port.MediaStorage;
+import com.lms.media.contracts.MediaReady;
+import com.lms.media.contracts.MediaUploadPolicy;
+import com.lms.media.domain.FileKind;
+import com.lms.media.domain.MediaAsset;
+import com.lms.media.domain.MediaStatus;
+import com.lms.shared.application.EventPublisher;
+import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.kernel.DomainException;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
+
+/** Xác nhận client đã tải xong: chuyển file ra khỏi vùng upload rồi kiểm tra chính bản đã chuyển. */
+public class CompleteUploadUseCase {
+
+    private final MediaAssetRepository assets;
+    private final MediaStorage storage;
+    private final MediaUploadPolicy policy;
+    private final UnitOfWork unitOfWork;
+    private final EventPublisher publisher;
+    private final Clock clock;
+
+    public CompleteUploadUseCase(MediaAssetRepository assets, MediaStorage storage, MediaUploadPolicy policy,
+                                 UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+        this.assets = assets;
+        this.storage = storage;
+        this.policy = policy;
+        this.unitOfWork = unitOfWork;
+        this.publisher = publisher;
+        this.clock = clock;
+    }
+
+    public MediaStatus execute(UUID actorId, UUID assetId) {
+        var asset = UploadAccess.load(assets, policy, actorId, assetId);
+        if (!asset.awaitsUpload()) {
+            return asset.status();
+        }
+        if (storage.size(asset.uploadKey()).isEmpty()) {
+            throw new DomainException("file_not_uploaded", "Chưa nhận được file");
+        }
+        // Thao tác storage nằm ngoài transaction để không giữ kết nối CSDL trong lúc chép file lớn
+        storage.copy(asset.uploadKey(), asset.storageKey());
+        boolean valid = matchesDeclaration(asset);
+        var status = unitOfWork.execute(() -> record(assetId, valid));
+        storage.delete(asset.uploadKey());
+        if (status == MediaStatus.FAILED) {
+            storage.delete(asset.storageKey());
+        }
+        return status;
+    }
+
+    private boolean matchesDeclaration(MediaAsset asset) {
+        return storage.size(asset.storageKey()).orElse(-1) == asset.size()
+                && asset.kind().matches(storage.readHead(asset.storageKey(), FileKind.HEADER_LENGTH));
+    }
+
+    private MediaStatus record(UUID assetId, boolean valid) {
+        // Đọc lại trong transaction: nếu request khác vừa xác nhận thì giữ kết quả của họ
+        var asset = assets.findById(assetId).orElseThrow();
+        if (!asset.awaitsUpload()) {
+            return asset.status();
+        }
+        if (valid) {
+            asset.accept();
+        } else {
+            asset.reject();
+        }
+        assets.save(asset);
+        if (asset.status() == MediaStatus.READY) {
+            publisher.publish(List.of(new MediaReady(
+                    UUID.randomUUID(), clock.instant(), asset.id(), asset.courseId())));
+        }
+        return asset.status();
+    }
+}

@@ -11,6 +11,8 @@ x-backend: &backend
       condition: service_healthy
     redis:
       condition: service_healthy
+    minio:
+      condition: service_healthy
 
 x-backend-env: &backend-env
   DB_URL: jdbc:postgresql://postgres:5432/lms
@@ -18,6 +20,10 @@ x-backend-env: &backend-env
   DB_PASSWORD: ${DB_PASSWORD}
   REDIS_HOST: redis
   REDIS_PORT: 6379
+  STORAGE_ENDPOINT: http://minio:9000
+  STORAGE_PUBLIC_ENDPOINT: http://localhost:${MINIO_PORT:-9000}
+  MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+  MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
   JWT_SECRET: ${JWT_SECRET}
 
 services:

@@ -10,6 +10,7 @@ import com.lms.course.contracts.LessonRef;
 import com.lms.course.domain.Course;
 import com.lms.course.domain.MemberRole;
 import com.lms.course.domain.Section;
+import com.lms.media.contracts.MediaUploadPolicy;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -18,7 +19,7 @@ import java.util.stream.IntStream;
 
 /** Cài đặt các câu hỏi chỉ đọc mà module course công bố cho module khác. */
 public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
-        CourseEnrollmentPolicy {
+        CourseEnrollmentPolicy, MediaUploadPolicy {
 
     private final CourseRepository courses;
 
@@ -44,6 +45,11 @@ public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
                             sectionTitles.get(l.sectionId()), l.content().type(), l.availableFrom());
                 })
                 .toList());
+    }
+
+    @Override
+    public boolean canUpload(UUID userId, UUID courseId) {
+        return roleOf(userId, courseId).filter(role -> role == CourseRole.INSTRUCTOR).isPresent();
     }
 
     @Override
