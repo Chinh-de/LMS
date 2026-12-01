@@ -1,5 +1,7 @@
 package com.lms.media.domain;
 
+import com.lms.shared.kernel.DomainException;
+
 import java.util.UUID;
 
 /**
@@ -52,6 +54,39 @@ public class MediaAsset {
     public void reject() {
         requireAwaitingUpload();
         status = MediaStatus.FAILED;
+    }
+
+    public boolean isProcessing() {
+        return status == MediaStatus.PROCESSING;
+    }
+
+    public void processingSucceeded() {
+        requireStatus(MediaStatus.PROCESSING);
+        status = MediaStatus.READY;
+    }
+
+    public void processingFailed() {
+        requireStatus(MediaStatus.PROCESSING);
+        status = MediaStatus.FAILED;
+    }
+
+    /** Chỉ video đã qua kiểm tra upload mới xử lý lại được. */
+    public void retryProcessing() {
+        if (status != MediaStatus.FAILED || !kind.needsProcessing()) {
+            throw new DomainException("asset_not_retryable", "Chỉ xử lý lại được video bị lỗi");
+        }
+        status = MediaStatus.PROCESSING;
+    }
+
+    private void requireStatus(MediaStatus expected) {
+        if (status != expected) {
+            throw new IllegalStateException("Asset " + id + " is " + status + ", expected " + expected);
+        }
+    }
+
+    /** Đường dẫn cố định theo asset và phiên bản định dạng, nên chạy lại chỉ ghi đè, không sinh file mới. */
+    public String hlsPrefix() {
+        return "hls/" + id + "/v1/";
     }
 
     private void requireAwaitingUpload() {

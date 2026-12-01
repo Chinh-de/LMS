@@ -3,6 +3,7 @@ package com.lms.media.presentation.rest;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.media.application.query.GetAssetQuery;
 import com.lms.media.application.usecase.CompleteUploadUseCase;
+import com.lms.media.application.usecase.RetryProcessingUseCase;
 import com.lms.media.application.usecase.StartUploadUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -29,10 +30,13 @@ class MediaController {
     private final StartUploadUseCase startUpload;
     private final CompleteUploadUseCase completeUpload;
     private final GetAssetQuery getAsset;
+    private final RetryProcessingUseCase retryProcessing;
     private final CurrentUserProvider currentUser;
 
     MediaController(StartUploadUseCase startUpload, CompleteUploadUseCase completeUpload,
-                    GetAssetQuery getAsset, CurrentUserProvider currentUser) {
+                    GetAssetQuery getAsset, RetryProcessingUseCase retryProcessing,
+                    CurrentUserProvider currentUser) {
+        this.retryProcessing = retryProcessing;
         this.startUpload = startUpload;
         this.completeUpload = completeUpload;
         this.getAsset = getAsset;
@@ -49,6 +53,12 @@ class MediaController {
     @PostMapping("/media/{assetId}/complete")
     StatusResponse complete(@PathVariable UUID assetId) {
         return new StatusResponse(completeUpload.execute(currentUser.require().id(), assetId).name());
+    }
+
+    @PostMapping("/media/{assetId}/retry")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void retry(@PathVariable UUID assetId) {
+        retryProcessing.execute(currentUser.require().id(), assetId);
     }
 
     @GetMapping("/media/{assetId}")

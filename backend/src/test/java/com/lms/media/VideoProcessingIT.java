@@ -1,0 +1,108 @@
+package com.lms.media;
+
+import com.lms.TestcontainersConfiguration;
+import com.lms.media.application.port.MediaStorage;
+import com.lms.media.application.port.ProcessingQueue;
+import com.lms.media.application.usecase.ProcessVideoUseCase;
+import com.lms.support.ApiTestClient;
+import com.lms.support.CourseFixture;
+import com.lms.support.TestVideos;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Luồng thật: upload MP4 vào MinIO, FFmpeg chuyển sang HLS, đưa kết quả lên MinIO. */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class VideoProcessingIT {
+
+    @Autowired WebApplicationContext context;
+    @Autowired ProcessVideoUseCase processVideo;
+    @Autowired ProcessingQueue queue;
+    @Autowired MediaStorage storage;
+    @Autowired JdbcTemplate jdbc;
+    @TempDir Path dir;
+
+    @BeforeEach
+    void emptyQueue() {
+        jdbc.update("update media.assets set status = 'FAILED' where status = 'PROCESSING'");
+    }
+
+    private record Uploaded(ApiTestClient api, ApiTestClient.TestUser teacher, String assetId) {}
+
+    private Uploaded upload(byte[] bytes) throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newUser(false);
+        var course = CourseFixture.published(api, teacher, 1);
+        var started = api.post("/api/v1/courses/" + course.courseId() + "/media", teacher.token(),
+                "{\"fileName\":\"v.mp4\",\"contentType\":\"video/mp4\",\"size\":" + bytes.length + "}");
+        try (var http = HttpClient.newHttpClient()) {
+            var put = HttpRequest.newBuilder(URI.create(ApiTestClient.read(started, "$.uploadUrl")))
+                    .header("Content-Type", "video/mp4")
+                    .PUT(HttpRequest.BodyPublishers.ofByteArray(bytes)).build();
+            assertThat(http.send(put, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+        }
+        String assetId = ApiTestClient.read(started, "$.assetId");
+        api.post("/api/v1/media/" + assetId + "/complete", teacher.token(), null)
+                .andExpect(jsonPath("$.status").value("PROCESSING"));
+        return new Uploaded(api, teacher, assetId);
+    }
+
+    @Test
+    void uploadedVideoBecomesPlayableHls() throws Exception {
+        var video = upload(Files.readAllBytes(TestVideos.mp4(dir, "640x360", 3)));
+
+        assertThat(processVideo.processNext()).isTrue();
+
+        video.api().get("/api/v1/media/" + video.assetId(), video.teacher().token())
+                .andExpect(jsonPath("$.status").value("READY"));
+        assertThat(storage.size("hls/" + video.assetId() + "/v1/index.m3u8")).isPresent();
+        assertThat(storage.size("hls/" + video.assetId() + "/v1/seg_00000.ts")).isPresent();
+        assertThat(processVideo.processNext()).isFalse();
+    }
+
+    @Test
+    void brokenVideoFailsAfterThreeAttemptsAndCanBeRetried() throws Exception {
+        var video = upload(new byte[]{0, 0, 0, 24, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 1, 2, 3});
+        var path = "/api/v1/media/" + video.assetId();
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            jdbc.update("update media.assets set claimed_until = null where id = ?",
+                    UUID.fromString(video.assetId()));
+            assertThat(processVideo.processNext()).isTrue();
+        }
+        video.api().get(path, video.teacher().token()).andExpect(jsonPath("$.status").value("FAILED"));
+
+        video.api().post(path + "/retry", video.teacher().token(), null).andExpect(status().isNoContent());
+        video.api().get(path, video.teacher().token()).andExpect(jsonPath("$.status").value("PROCESSING"));
+        assertThat(processVideo.processNext()).isTrue();
+        video.api().post(path + "/retry", video.teacher().token(), null)
+                .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void aClaimedVideoIsNotHandedToASecondWorker() throws Exception {
+        upload(Files.readAllBytes(TestVideos.mp4(dir, "320x240", 1)));
+
+        assertThat(queue.claimNext(Duration.ofMinutes(5), 3)).isPresent();
+        assertThat(queue.claimNext(Duration.ofMinutes(5), 3)).isEmpty();
+    }
+}

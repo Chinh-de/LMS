@@ -1,7 +1,6 @@
 package com.lms.media.application.usecase;
 
 import com.lms.media.application.port.MediaAssetRepository;
-import com.lms.media.application.port.MediaStorage;
 import com.lms.media.contracts.MediaReady;
 import com.lms.media.contracts.MediaUploadPolicy;
 import com.lms.media.domain.MediaAsset;
@@ -14,17 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -34,32 +29,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class UploadUseCasesTest {
 
     private static final byte[] PDF = "%PDF-1.7 content".getBytes(StandardCharsets.US_ASCII);
-
-    private static final class FakeStorage implements MediaStorage {
-        final Map<String, byte[]> objects = new HashMap<>();
-
-        public URI presignUpload(String key, String contentType, long size, Duration ttl) {
-            return URI.create("http://storage.test/" + key);
-        }
-
-        public OptionalLong size(String key) {
-            var bytes = objects.get(key);
-            return bytes == null ? OptionalLong.empty() : OptionalLong.of(bytes.length);
-        }
-
-        public byte[] readHead(String key, int length) {
-            var bytes = objects.get(key);
-            return Arrays.copyOf(bytes, Math.min(length, bytes.length));
-        }
-
-        public void copy(String fromKey, String toKey) {
-            objects.put(toKey, objects.get(fromKey));
-        }
-
-        public void delete(String key) {
-            objects.remove(key);
-        }
-    }
 
     private final UUID teacher = UUID.randomUUID();
     private final UUID courseId = UUID.randomUUID();
@@ -73,7 +42,7 @@ class UploadUseCasesTest {
             saved.put(asset.id(), asset);
         }
     };
-    private final FakeStorage storage = new FakeStorage();
+    private final InMemoryStorage storage = new InMemoryStorage();
     private final MediaUploadPolicy policy = (user, course) -> user.equals(teacher) && course.equals(courseId);
     private final List<IntegrationEvent> published = new ArrayList<>();
     private final UnitOfWork unitOfWork = new UnitOfWork() {

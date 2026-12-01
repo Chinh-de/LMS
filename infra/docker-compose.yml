@@ -1,9 +1,7 @@
 name: lms
 
-# api và worker dùng chung một image, khác profile
+# api và worker chung mã nguồn, khác profile; chỉ image worker có FFmpeg
 x-backend: &backend
-  build: ../backend
-  image: lms-backend:local
   profiles: [app]
   restart: unless-stopped
   depends_on:
@@ -73,6 +71,10 @@ services:
 
   api:
     <<: *backend
+    build:
+      context: ../backend
+      target: api
+    image: lms-backend:local
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: api
@@ -81,6 +83,10 @@ services:
 
   worker:
     <<: *backend
+    build:
+      context: ../backend
+      target: worker
+    image: lms-worker:local
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: worker

@@ -1,11 +1,14 @@
 package com.lms.media.infrastructure.storage;
 
 import com.lms.media.application.port.MediaStorage;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.OptionalLong;
 
@@ -49,6 +52,17 @@ class S3MediaStorage implements MediaStorage {
     public void copy(String fromKey, String toKey) {
         client.copyObject(r -> r.sourceBucket(bucket).sourceKey(fromKey)
                 .destinationBucket(bucket).destinationKey(toKey));
+    }
+
+    @Override
+    public void download(String key, Path target) {
+        client.getObject(r -> r.bucket(bucket).key(key), ResponseTransformer.toFile(target));
+    }
+
+    @Override
+    public void upload(String key, Path source, String contentType) {
+        client.putObject(r -> r.bucket(bucket).key(key).contentType(contentType),
+                RequestBody.fromFile(source));
     }
 
     @Override

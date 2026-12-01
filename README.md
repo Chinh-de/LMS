@@ -3,7 +3,7 @@
 Đặc tả: `Đặc tả đề tài Nền tảng học trực tuyến.md`. Kế hoạch: `docs/superpowers/plans/`.
 
 ## Cần cài
-Java 21, Node 24, pnpm 9, Docker Desktop (đang chạy). Maven dùng wrapper có sẵn. FFmpeg dùng cho phần video.
+Java 21, Node 24, pnpm 9, Docker Desktop (đang chạy). Maven dùng wrapper có sẵn. FFmpeg (gồm ffprobe) phải có trong PATH để chạy test và worker trên máy.
 
 ## Chạy lần đầu
 Tạo `backend/.env` từ `backend/.env.example` và điền các giá trị bí mật; tạo `web/.env` từ `web/.env.example`. Các lệnh dưới dùng Git Bash, chạy ở thư mục gốc.

@@ -1,6 +1,7 @@
 package com.lms.media.application.port;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.OptionalLong;
 
@@ -16,6 +17,11 @@ public interface MediaStorage {
     byte[] readHead(String key, int length);
 
     void copy(String fromKey, String toKey);
+
+    /** {@code target} chưa được tồn tại. */
+    void download(String key, Path target);
+
+    void upload(String key, Path source, String contentType);
 
     /** Xóa file không tồn tại không phải là lỗi. */
     void delete(String key);

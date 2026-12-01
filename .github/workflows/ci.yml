@@ -18,6 +18,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       # Gồm test kiến trúc, unit, tích hợp (Testcontainers) và ngưỡng độ phủ
       - run: ./mvnw -B -ntp verify
 
