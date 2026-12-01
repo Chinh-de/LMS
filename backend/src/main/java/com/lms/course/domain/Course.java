@@ -64,6 +64,30 @@ public class Course {
         }
     }
 
+    /** Thêm thành viên hoặc đổi vai trò của thành viên đã có. */
+    public void assignMember(UUID userId, MemberRole role) {
+        if (role != MemberRole.INSTRUCTOR) {
+            requireAnotherInstructor(userId);
+        }
+        members.put(userId, role);
+    }
+
+    public void removeMember(UUID userId) {
+        if (!members.containsKey(userId)) {
+            throw new NotFoundException("member_not_found", "Người này không phải thành viên của khóa");
+        }
+        requireAnotherInstructor(userId);
+        members.remove(userId);
+    }
+
+    private void requireAnotherInstructor(UUID leaving) {
+        boolean isInstructor = members.get(leaving) == MemberRole.INSTRUCTOR;
+        long instructors = members.values().stream().filter(r -> r == MemberRole.INSTRUCTOR).count();
+        if (isInstructor && instructors == 1) {
+            throw new DomainException("last_instructor", "Khóa học phải còn ít nhất một giảng viên");
+        }
+    }
+
     public void addSection(UUID sectionId, String sectionTitle) {
         // Đếm cả mục đã xóa để vị trí không bao giờ bị dùng lại
         sections.add(new Section(sectionId, sectionTitle, sections.size() + 1, false));

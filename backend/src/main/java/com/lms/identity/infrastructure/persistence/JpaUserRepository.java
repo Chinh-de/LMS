@@ -5,6 +5,8 @@ import com.lms.identity.domain.user.Email;
 import com.lms.identity.domain.user.User;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,11 @@ class JpaUserRepository implements UserRepository {
     @Override
     public Optional<User> findByEmail(Email email) {
         return jpa.findByEmail(email.value()).map(UserJpaEntity::toDomain);
+    }
+
+    @Override
+    public List<User> findAllById(Collection<UUID> ids) {
+        return jpa.findAllById(ids).stream().map(UserJpaEntity::toDomain).toList();
     }
 
     @Override

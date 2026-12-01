@@ -4,7 +4,10 @@ import com.lms.identity.application.port.UserRepository;
 import com.lms.identity.domain.user.Email;
 import com.lms.identity.domain.user.User;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +22,10 @@ class InMemoryUsers implements UserRepository {
 
     public Optional<User> findByEmail(Email email) {
         return byId.values().stream().filter(user -> user.email().equals(email)).findFirst();
+    }
+
+    public List<User> findAllById(Collection<UUID> ids) {
+        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 
     public void save(User user) {

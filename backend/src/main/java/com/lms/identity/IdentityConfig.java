@@ -4,6 +4,7 @@ import com.lms.identity.application.port.LoginAttempts;
 import com.lms.identity.application.port.PasswordHasher;
 import com.lms.identity.application.port.TokenIssuer;
 import com.lms.identity.application.port.UserRepository;
+import com.lms.identity.application.query.UserDirectoryQuery;
 import com.lms.identity.application.usecase.GetProfileUseCase;
 import com.lms.identity.application.usecase.LoginUseCase;
 import com.lms.identity.application.usecase.UpdateUserUseCase;
@@ -19,6 +20,11 @@ class IdentityConfig {
     LoginUseCase loginUseCase(UserRepository users, PasswordHasher hasher, TokenIssuer tokens,
                               LoginAttempts attempts) {
         return new LoginUseCase(users, hasher, tokens, attempts);
+    }
+
+    @Bean
+    UserDirectoryQuery userDirectoryQuery(UserRepository users) {
+        return new UserDirectoryQuery(users);
     }
 
     @Bean

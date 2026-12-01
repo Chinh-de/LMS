@@ -1,0 +1,40 @@
+package com.lms.identity.application.query;
+
+import com.lms.identity.application.port.UserRepository;
+import com.lms.identity.contracts.UserDirectory;
+import com.lms.identity.contracts.UserSummary;
+import com.lms.identity.domain.user.Email;
+import com.lms.identity.domain.user.User;
+import com.lms.shared.kernel.DomainException;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public class UserDirectoryQuery implements UserDirectory {
+
+    private final UserRepository users;
+
+    public UserDirectoryQuery(UserRepository users) {
+        this.users = users;
+    }
+
+    @Override
+    public Optional<UserSummary> findActiveByEmail(String email) {
+        try {
+            return users.findByEmail(new Email(email)).filter(User::isActive).map(UserDirectoryQuery::summary);
+        } catch (DomainException malformed) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public List<UserSummary> findByIds(Collection<UUID> ids) {
+        return users.findAllById(ids).stream().map(UserDirectoryQuery::summary).toList();
+    }
+
+    private static UserSummary summary(User user) {
+        return new UserSummary(user.id(), user.email().value(), user.displayName());
+    }
+}

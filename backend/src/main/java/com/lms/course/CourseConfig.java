@@ -4,10 +4,12 @@ import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
 import com.lms.course.application.query.GetCourseTreeQuery;
 import com.lms.course.application.usecase.CourseContentUseCases;
+import com.lms.course.application.usecase.CourseMemberUseCases;
 import com.lms.course.application.usecase.CreateCourseUseCase;
 import com.lms.course.application.usecase.CourseVisibilityUseCases;
 import com.lms.course.application.usecase.OutlineChanges;
 import com.lms.course.domain.content.LessonTypes;
+import com.lms.identity.contracts.UserDirectory;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import org.springframework.context.annotation.Bean;
@@ -32,6 +34,12 @@ class CourseConfig {
     CourseContentUseCases courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                                 LessonTypes lessonTypes, OutlineChanges changes) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes);
+    }
+
+    @Bean
+    CourseMemberUseCases courseMemberUseCases(CourseRepository courses, UnitOfWork unitOfWork,
+                                              UserDirectory directory) {
+        return new CourseMemberUseCases(courses, unitOfWork, directory);
     }
 
     @Bean

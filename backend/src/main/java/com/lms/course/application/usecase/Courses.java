@@ -12,9 +12,13 @@ final class Courses {
     private Courses() {
     }
 
-    static Course loadForInstructor(CourseRepository courses, UUID courseId, UUID actorId) {
-        var course = courses.findById(courseId)
+    static Course load(CourseRepository courses, UUID courseId) {
+        return courses.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("course_not_found", "Không tìm thấy khóa học"));
+    }
+
+    static Course loadForInstructor(CourseRepository courses, UUID courseId, UUID actorId) {
+        var course = load(courses, courseId);
         course.requireInstructor(actorId);
         return course;
     }
