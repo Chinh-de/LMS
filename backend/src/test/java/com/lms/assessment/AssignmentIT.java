@@ -101,7 +101,8 @@ class AssignmentIT {
 
         api.get(assignment + "/submissions", student.token()).andExpect(status().isForbidden());
         String submissionId = ApiTestClient.read(api.get(assignment + "/submissions", teacher.token())
-                .andExpect(jsonPath("$.total").value(1)), "$.items[0].id");
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].studentName").isNotEmpty()), "$.items[0].id");
         var graded = "/api/v1/submissions/" + submissionId;
         api.put(graded + "/grade", student.token(), "{\"score\":10,\"comment\":\"\"}")
                 .andExpect(status().isForbidden());

@@ -1,5 +1,10 @@
 package com.lms.identity.presentation.rest;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.GetMapping;
+import com.lms.shared.kernel.PageResult;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.identity.application.usecase.ListUsersQuery;
 import com.lms.identity.application.usecase.UpdateUserUseCase;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.identity.domain.user.SystemRole;
@@ -22,10 +27,19 @@ class AdminUserController {
 
     private final UpdateUserUseCase updateUser;
     private final CurrentUserProvider currentUser;
+    private final ListUsersQuery listUsers;
 
-    AdminUserController(UpdateUserUseCase updateUser, CurrentUserProvider currentUser) {
+    AdminUserController(UpdateUserUseCase updateUser, CurrentUserProvider currentUser,
+                        ListUsersQuery listUsers) {
+        this.listUsers = listUsers;
         this.updateUser = updateUser;
         this.currentUser = currentUser;
+    }
+
+    @GetMapping
+    PageResult<ListUsersQuery.Item> list(@RequestParam(defaultValue = "0") int page,
+                                         @RequestParam(defaultValue = "20") int size) {
+        return listUsers.execute(new PageQuery(page, size));
     }
 
     @PatchMapping("/{userId}")

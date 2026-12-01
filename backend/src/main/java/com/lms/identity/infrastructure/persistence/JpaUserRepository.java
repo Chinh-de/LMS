@@ -1,5 +1,9 @@
 package com.lms.identity.infrastructure.persistence;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import com.lms.shared.kernel.PageResult;
+import com.lms.shared.kernel.PageQuery;
 import com.lms.identity.application.port.UserRepository;
 import com.lms.identity.domain.user.Email;
 import com.lms.identity.domain.user.User;
@@ -32,6 +36,13 @@ class JpaUserRepository implements UserRepository {
     @Override
     public List<User> findAllById(Collection<UUID> ids) {
         return jpa.findAllById(ids).stream().map(UserJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    public PageResult<User> findPage(PageQuery page) {
+        var found = jpa.findAll(PageRequest.of(page.page(), page.size(), Sort.by("email")));
+        return new PageResult<>(found.stream().map(UserJpaEntity::toDomain).toList(),
+                page.page(), page.size(), found.getTotalElements());
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.lms.identity.application.usecase;
 
+import com.lms.shared.kernel.PageResult;
+import com.lms.shared.kernel.PageQuery;
 import com.lms.identity.application.port.UserRepository;
 import com.lms.identity.domain.user.Email;
 import com.lms.identity.domain.user.User;
@@ -30,5 +32,10 @@ class InMemoryUsers implements UserRepository {
 
     public void save(User user) {
         byId.put(user.id(), user);
+    }
+
+    @Override
+    public PageResult<User> findPage(PageQuery page) {
+        throw new UnsupportedOperationException();
     }
 }

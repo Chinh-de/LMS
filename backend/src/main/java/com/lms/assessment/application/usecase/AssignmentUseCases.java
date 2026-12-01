@@ -1,5 +1,8 @@
 package com.lms.assessment.application.usecase;
 
+import java.util.stream.Collectors;
+import com.lms.identity.contracts.UserSummary;
+import com.lms.identity.contracts.UserDirectory;
 import com.lms.assessment.application.port.AssignmentRepository;
 import com.lms.assessment.contracts.AssignmentGraded;
 import com.lms.assessment.contracts.AssignmentPublished;
@@ -33,14 +36,9 @@ public class AssignmentUseCases {
     public record MySubmission(Instant dueAt, String text, List<SubmittedFile> files, Instant submittedAt,
                                Integer score, String comment) {}
 
-    public record SubmissionDetail(UUID id, UUID studentId, String text, List<SubmittedFile> files,
-                                   Instant submittedAt, Integer score, List<GradeEntry> history) {
-
-        private static SubmissionDetail of(Submission s) {
-            return new SubmissionDetail(s.id(), s.studentId(), s.text(), s.files(), s.submittedAt(),
-                    s.grade().map(GradeEntry::score).orElse(null), s.history());
-        }
-    }
+    public record SubmissionDetail(UUID id, UUID studentId, String studentName, String text,
+                                   List<SubmittedFile> files, Instant submittedAt, Integer score,
+                                   List<GradeEntry> history) {}
 
     private final AssignmentRepository assignments;
     private final CourseMembershipQuery memberships;
@@ -50,10 +48,12 @@ public class AssignmentUseCases {
     private final UnitOfWork unitOfWork;
     private final EventPublisher publisher;
     private final Clock clock;
+    private final UserDirectory users;
 
     public AssignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
                               CourseStudents students, MediaAssetQuery assets, UnitOfWork unitOfWork,
-                              EventPublisher publisher, Clock clock) {
+                              EventPublisher publisher, Clock clock, UserDirectory users) {
+        this.users = users;
         this.assignments = assignments;
         this.memberships = memberships;
         this.staff = new CourseStaff(memberships);
@@ -130,15 +130,14 @@ public class AssignmentUseCases {
     public PageResult<SubmissionDetail> submissions(UUID actorId, UUID assignmentId, PageQuery page) {
         staff.requireStaff(actorId, assignment(assignmentId).courseId());
         var found = assignments.findSubmissions(assignmentId, page);
-        return new PageResult<>(found.items().stream().map(SubmissionDetail::of).toList(),
-                found.page(), found.size(), found.total());
+        return new PageResult<>(describe(found.items()), found.page(), found.size(), found.total());
     }
 
     public SubmissionDetail submission(UUID actorId, UUID submissionId) {
         return unitOfWork.execute(() -> {
             var submission = lock(submissionId);
             staff.requireStaff(actorId, assignment(submission.assignmentId()).courseId());
-            return SubmissionDetail.of(submission);
+            return describe(List.of(submission)).getFirst();
         });
     }
 
@@ -149,6 +148,16 @@ public class AssignmentUseCases {
 
     public void undoGrade(UUID actorId, UUID submissionId) {
         changeGrade(actorId, submissionId, submission -> submission.undoLastGrade(actorId, clock.instant()));
+    }
+
+    private List<SubmissionDetail> describe(List<Submission> items) {
+        var names = users.findByIds(items.stream().map(Submission::studentId).toList()).stream()
+                .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
+        return items.stream()
+                .map(s -> new SubmissionDetail(s.id(), s.studentId(), names.getOrDefault(s.studentId(), ""),
+                        s.text(), s.files(), s.submittedAt(),
+                        s.grade().map(GradeEntry::score).orElse(null), s.history()))
+                .toList();
     }
 
     private void changeGrade(UUID actorId, UUID submissionId, Consumer<Submission> change) {

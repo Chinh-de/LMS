@@ -1,5 +1,6 @@
 package com.lms.identity;
 
+import com.lms.identity.application.usecase.ListUsersQuery;
 import com.lms.identity.application.port.LoginAttempts;
 import com.lms.identity.application.port.PasswordHasher;
 import com.lms.identity.application.port.TokenIssuer;
@@ -35,5 +36,10 @@ class IdentityConfig {
     @Bean
     UpdateUserUseCase updateUserUseCase(UserRepository users, UnitOfWork unitOfWork) {
         return new UpdateUserUseCase(users, unitOfWork);
+    }
+
+    @Bean
+    ListUsersQuery listUsersQuery(UserRepository users) {
+        return new ListUsersQuery(users);
     }
 }

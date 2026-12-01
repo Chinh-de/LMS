@@ -1,5 +1,6 @@
 package com.lms.assessment;
 
+import com.lms.identity.contracts.UserDirectory;
 import com.lms.assessment.application.query.CourseScoresQuery;
 import com.lms.media.contracts.MediaAssetQuery;
 import com.lms.assessment.contracts.CourseStudents;
@@ -52,9 +53,10 @@ class AssessmentConfig {
     @Bean
     AssignmentUseCases assignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
                                           CourseStudents students, MediaAssetQuery assets,
-                                          UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+                                          UnitOfWork unitOfWork, EventPublisher publisher, Clock clock,
+                                          UserDirectory users) {
         return new AssignmentUseCases(assignments, memberships, students, assets, unitOfWork,
-                publisher, clock);
+                publisher, clock, users);
     }
 
     @Bean

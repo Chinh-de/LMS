@@ -49,6 +49,17 @@ class IdentityApiIT {
     }
 
     @Test
+    void onlyAdminsListAccountsAndPasswordHashesStayHidden() throws Exception {
+        var admin = api.newUser(true);
+
+        api.get("/api/v1/admin/users", api.newUser(false).token()).andExpect(status().isForbidden());
+        api.get("/api/v1/admin/users?size=1", admin.token()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].email").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].passwordHash").doesNotExist());
+    }
+
+    @Test
     void lockingAUserInvalidatesTheirExistingToken() throws Exception {
         var admin = api.newUser(true);
         var user = api.newUser(false);
