@@ -1,21 +1,12 @@
 package com.lms.learning.application.usecase;
 
 import com.lms.course.contracts.CourseOutlineQuery;
-import com.lms.course.contracts.LessonRef;
 import com.lms.learning.application.port.EnrollmentRepository;
-import com.lms.learning.contracts.LessonCompleted;
-import com.lms.learning.domain.enrollment.Enrollment;
-import com.lms.learning.domain.enrollment.LessonCompletedInEnrollment;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.DomainException;
-import com.lms.shared.kernel.ForbiddenException;
-import com.lms.shared.kernel.NotFoundException;
 
 import java.time.Clock;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Use case mẫu cho cả dự án: trong một transaction, tải aggregate, kiểm tra quyền,
@@ -41,37 +32,21 @@ public class CompleteLessonUseCase implements CompleteLesson {
     @Override
     public Result execute(Command command) {
         return unitOfWork.execute(() -> {
-            var enrollment = enrollments.findById(command.enrollmentId())
-                    .orElseThrow(() -> new NotFoundException("enrollment_not_found", "Không tìm thấy lượt học"));
-            if (!enrollment.belongsTo(command.studentId())) {
-                throw new ForbiddenException("not_your_enrollment", "Đây không phải lượt học của bạn");
+            var open = OpenLesson.load(enrollments, outlines, command.studentId(),
+                    command.enrollmentId(), command.lessonId(), clock.instant());
+            var enrollment = open.enrollment();
+            // Bài video chỉ hoàn thành qua việc xem đủ (RecordWatch)
+            if ("VIDEO".equals(open.lesson().type()) && !enrollment.hasCompleted(command.lessonId())) {
+                throw new DomainException("video_not_watched", "Hãy xem đủ video để hoàn thành bài này");
             }
-            var lessons = outlines.findPublished(enrollment.courseId())
-                    .orElseThrow(() -> new NotFoundException("course_not_found", "Khóa học không khả dụng"))
-                    .lessons();
-            if (lessons.stream().noneMatch(lesson -> lesson.lessonId().equals(command.lessonId()))) {
-                throw new DomainException("lesson_not_in_course", "Bài học không thuộc khóa này");
-            }
-
-            var lessonIds = lessons.stream().map(LessonRef::lessonId).collect(Collectors.toSet());
+            var lessonIds = CoursePath.lessonIds(open.outline());
+            boolean wasCompleted = enrollment.hasCompleted(command.lessonId());
             enrollment.completeLesson(command.lessonId(), lessonIds, clock);
-
-            var events = toIntegrationEvents(enrollment);
-            if (!events.isEmpty()) {
+            if (!wasCompleted) {
                 enrollments.save(enrollment);
-                publisher.publish(events);
+                open.publishCompletions(publisher);
             }
             return new Result(enrollment.progressPercent(lessonIds));
         });
-    }
-
-    private static List<LessonCompleted> toIntegrationEvents(Enrollment enrollment) {
-        return enrollment.pullEvents().stream()
-                .filter(LessonCompletedInEnrollment.class::isInstance)
-                .map(LessonCompletedInEnrollment.class::cast)
-                .map(event -> new LessonCompleted(UUID.randomUUID(), event.occurredAt(), enrollment.id(),
-                        enrollment.studentId(), enrollment.courseId(), event.lessonId(),
-                        event.progressPercent()))
-                .toList();
     }
 }

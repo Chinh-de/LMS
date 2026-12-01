@@ -5,6 +5,8 @@ import java.util.UUID;
 
 public interface CourseAssetUsageQuery {
 
-    /** Các khóa đã xuất bản có bài còn hiệu lực dùng file này, kể cả làm tài liệu đính kèm. */
-    Set<UUID> publishedCoursesUsing(UUID assetId);
+    record LessonUsage(UUID courseId, UUID lessonId) {}
+
+    /** Bài còn hiệu lực của khóa đã xuất bản đang dùng file này, kể cả làm tài liệu đính kèm. */
+    Set<LessonUsage> publishedLessonsUsing(UUID assetId);
 }

@@ -12,6 +12,10 @@ import com.lms.course.domain.MemberRole;
 import com.lms.course.domain.Section;
 import com.lms.media.contracts.MediaUploadPolicy;
 
+import com.lms.course.contracts.CourseSummaryQuery;
+import com.lms.course.contracts.LessonContentQuery;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -19,7 +23,7 @@ import java.util.stream.IntStream;
 
 /** Cài đặt các câu hỏi chỉ đọc mà module course công bố cho module khác. */
 public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
-        CourseEnrollmentPolicy, MediaUploadPolicy {
+        CourseEnrollmentPolicy, CourseSummaryQuery, LessonContentQuery, MediaUploadPolicy {
 
     private final CourseRepository courses;
 
@@ -32,6 +36,28 @@ public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
         return courses.findById(courseId)
                 .filter(Course::isPublished)
                 .map(CourseQueries::toOutline);
+    }
+
+    @Override
+    public List<CourseSummary> summaries(Collection<UUID> courseIds) {
+        // shortcut: mỗi khóa tải một lần, đủ cho một trang tối đa 100 mục; chậm thì thêm truy vấn theo lô
+        return courseIds.stream().distinct()
+                .flatMap(id -> courses.findById(id).stream())
+                .map(course -> new CourseSummary(course.id(), course.title(), course.isPublished()))
+                .toList();
+    }
+
+    @Override
+    public Optional<LessonDetail> findPublishedLesson(UUID courseId, UUID lessonId) {
+        return courses.findById(courseId)
+                .filter(Course::isPublished)
+                .flatMap(course -> course.activeLessons().stream()
+                        .filter(l -> l.id().equals(lessonId))
+                        .findFirst())
+                .map(l -> new LessonDetail(l.id(), l.title(), l.content().type(), l.content().data(),
+                        l.attachments().stream()
+                                .map(a -> new AttachmentRef(a.assetId(), a.name()))
+                                .toList()));
     }
 
     private static CourseOutline toOutline(Course course) {

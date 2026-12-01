@@ -86,6 +86,14 @@ class VideoProcessingIT {
         }
     }
 
+    private static void completeFirstLesson(ApiTestClient api, ApiTestClient.TestUser student,
+                                            String courseBase, String enrollmentId) throws Exception {
+        String lessonId = ApiTestClient.read(
+                api.get(courseBase + "/learning", student.token()), "$.lessons[0].lessonId");
+        api.post("/api/v1/enrollments/" + enrollmentId + "/lessons/" + lessonId + "/completion",
+                student.token(), null).andExpect(status().isOk());
+    }
+
     @Test
     void onlyStaffAndEnrolledStudentsCanPlayThroughExpiringLinks() throws Exception {
         var video = upload(Files.readAllBytes(TestVideos.mp4(dir, "320x240", 2)));
@@ -104,7 +112,10 @@ class VideoProcessingIT {
         var playbackPath = "/api/v1/media/" + video.assetId() + "/playback";
 
         api.post(playbackPath, student.token(), null).andExpect(status().isForbidden());
-        api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        var enrolled = api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        // Video là bài thứ hai: đăng ký rồi vẫn bị chặn cho đến khi học xong bài trước
+        api.post(playbackPath, student.token(), null).andExpect(status().isForbidden());
+        completeFirstLesson(api, student, base, ApiTestClient.read(enrolled, "$.id"));
         var issued = api.post(playbackPath, student.token(), null).andExpect(status().isOk());
         String playlistUrl = ApiTestClient.read(issued, "$.playlistUrl");
 
@@ -123,7 +134,8 @@ class VideoProcessingIT {
         var other = api.newUser(false);
         api.post(playbackPath, other.token(), null).andExpect(status().isForbidden());
         api.post(copyBase + "/publish", teacher.token(), null).andExpect(status().isNoContent());
-        api.post(copyBase + "/enrollments", other.token(), null).andExpect(status().isCreated());
+        var joined = api.post(copyBase + "/enrollments", other.token(), null).andExpect(status().isCreated());
+        completeFirstLesson(api, other, copyBase, ApiTestClient.read(joined, "$.id"));
         api.post(playbackPath, other.token(), null).andExpect(status().isOk());
     }
 

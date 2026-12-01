@@ -1,5 +1,14 @@
 package com.lms.learning;
 
+import com.lms.course.contracts.CourseSummaryQuery;
+import com.lms.course.contracts.LessonContentQuery;
+import com.lms.learning.application.query.LearningPageQuery;
+import com.lms.learning.application.query.MyEnrollmentsQuery;
+import com.lms.learning.application.usecase.RecordWatch;
+import com.lms.learning.application.usecase.RecordWatchUseCase;
+import com.lms.learning.application.usecase.RefreshCompletionsUseCase;
+import com.lms.learning.infrastructure.RetryingRecordWatch;
+import com.lms.shared.application.IdempotentConsumer;
 import com.lms.course.contracts.CourseAssetUsageQuery;
 import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutlineQuery;
@@ -28,8 +37,9 @@ class LearningConfig {
 
     @Bean
     EnrolledStudentAudience enrolledStudentAudience(EnrollmentRepository enrollments,
-                                                    CourseAssetUsageQuery usage) {
-        return new EnrolledStudentAudience(enrollments, usage);
+                                                    CourseAssetUsageQuery usage,
+                                                    CourseOutlineQuery outlines, Clock clock) {
+        return new EnrolledStudentAudience(enrollments, usage, outlines, clock);
     }
 
     @Bean
@@ -37,5 +47,33 @@ class LearningConfig {
                                   UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
         return new RetryingCompleteLesson(
                 new CompleteLessonUseCase(enrollments, outlines, unitOfWork, publisher, clock));
+    }
+
+    @Bean
+    RecordWatch recordWatch(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
+                            UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+        return new RetryingRecordWatch(
+                new RecordWatchUseCase(enrollments, outlines, unitOfWork, publisher, clock));
+    }
+
+    @Bean
+    RefreshCompletionsUseCase refreshCompletionsUseCase(EnrollmentRepository enrollments,
+                                                        CourseOutlineQuery outlines,
+                                                        IdempotentConsumer consumer,
+                                                        UnitOfWork unitOfWork, Clock clock) {
+        return new RefreshCompletionsUseCase(enrollments, outlines, consumer, unitOfWork, clock);
+    }
+
+    @Bean
+    MyEnrollmentsQuery myEnrollmentsQuery(EnrollmentRepository enrollments, CourseSummaryQuery courses,
+                                          CourseOutlineQuery outlines) {
+        return new MyEnrollmentsQuery(enrollments, courses, outlines);
+    }
+
+    @Bean
+    LearningPageQuery learningPageQuery(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
+                                        CourseSummaryQuery courses, LessonContentQuery contents,
+                                        Clock clock) {
+        return new LearningPageQuery(enrollments, outlines, courses, contents, clock);
     }
 }

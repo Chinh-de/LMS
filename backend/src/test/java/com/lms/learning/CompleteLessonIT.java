@@ -2,7 +2,8 @@ package com.lms.learning;
 
 import com.lms.TestcontainersConfiguration;
 import com.lms.learning.application.port.EnrollmentRepository;
-import com.lms.learning.application.usecase.CompleteLesson;
+import com.lms.learning.application.usecase.RecordWatch;
+import com.lms.learning.domain.enrollment.WatchedSegments.Segment;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CompleteLessonIT {
 
     @Autowired WebApplicationContext context;
-    @Autowired CompleteLesson completeLesson;
+    @Autowired RecordWatch recordWatch;
     @MockitoSpyBean EnrollmentRepository enrollments;
 
     private static String enroll(ApiTestClient api, ApiTestClient.TestUser student, CourseFixture course)
@@ -58,11 +59,26 @@ class CompleteLessonIT {
     }
 
     @Test
-    void concurrentCompletionsKeepBothLessons() throws Exception {
+    void concurrentWatchReportsKeepBothSegments() throws Exception {
         var api = new ApiTestClient(context);
-        var course = CourseFixture.published(api, api.newUser(false), 2);
+        var teacher = api.newUser(false);
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        String sectionId = ApiTestClient.read(api.get(base, teacher.token()), "$.sections[0].id");
+        var created = api.post(base + "/sections/" + sectionId + "/lessons", teacher.token(),
+                        "{\"title\":\"Video\",\"type\":\"VIDEO\","
+                                + "\"data\":{\"source\":\"YOUTUBE\",\"youtubeId\":\"dQw4w9WgXcQ\"}}")
+                .andExpect(status().isCreated());
+        var video = UUID.fromString(ApiTestClient.read(created, "$.id"));
         var student = api.newUser(false);
         var enrollmentId = UUID.fromString(enroll(api, student, course));
+        var firstDone = "/api/v1/enrollments/" + enrollmentId + "/lessons/"
+                + course.lessonIds().getFirst() + "/completion";
+        api.post(firstDone, student.token(), null).andExpect(status().isOk());
+        api.post("/api/v1/enrollments/" + enrollmentId + "/lessons/" + video + "/completion",
+                        student.token(), null)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("video_not_watched"));
 
         // Ép hai transaction cùng đọc một phiên bản trước khi bên nào được ghi
         var bothLoaded = new CyclicBarrier(2);
@@ -75,15 +91,22 @@ class CompleteLessonIT {
             return result;
         }).when(enrollments).findById(any());
 
-        var futures = course.lessonIds().stream()
-                .map(lessonId -> CompletableFuture.runAsync(() -> completeLesson.execute(
-                        new CompleteLesson.Command(student.id(), enrollmentId, UUID.fromString(lessonId)))))
+        var futures = java.util.stream.Stream.of(new Segment(0, 40), new Segment(40, 80))
+                .map(segment -> CompletableFuture.runAsync(() -> recordWatch.execute(new RecordWatch.Command(
+                        student.id(), enrollmentId, video, 100, segment.to(), java.util.List.of(segment)))))
                 .toArray(CompletableFuture[]::new);
         CompletableFuture.allOf(futures).get(30, TimeUnit.SECONDS);
 
         assertThat(loads.get()).as("một bên phải tải lại vì xung đột phiên bản").isEqualTo(3);
-        assertThat(enrollments.findById(enrollmentId).orElseThrow().completedLessons())
-                .containsExactlyInAnyOrderElementsOf(
-                        course.lessonIds().stream().map(UUID::fromString).toList());
+        var saved = enrollments.findById(enrollmentId).orElseThrow();
+        assertThat(saved.watch(video).orElseThrow().watchedPercent()).isEqualTo(80);
+        assertThat(saved.hasCompleted(video)).isTrue();
+        assertThat(saved.completedAt()).isPresent();
+
+        api.put("/api/v1/enrollments/" + enrollmentId + "/lessons/" + video + "/watch", student.token(),
+                        "{\"durationSeconds\":100,\"positionSeconds\":55,\"segments\":[]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.positionSeconds").value(55))
+                .andExpect(jsonPath("$.completed").value(true));
     }
 }

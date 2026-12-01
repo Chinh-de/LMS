@@ -15,6 +15,8 @@ import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.IntegrationEvent;
 import com.lms.shared.kernel.NotFoundException;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.shared.kernel.PageResult;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -38,6 +40,20 @@ class LearningUseCaseTest {
             return Optional.ofNullable(byId.get(id));
         }
 
+        public Optional<Enrollment> findByStudentAndCourse(UUID studentId, UUID courseId) {
+            return byId.values().stream()
+                    .filter(e -> e.studentId().equals(studentId) && e.courseId().equals(courseId))
+                    .findFirst();
+        }
+
+        public PageResult<Enrollment> findByStudent(UUID studentId, PageQuery page) {
+            throw new UnsupportedOperationException();
+        }
+
+        public List<Enrollment> findUnfinished(UUID courseId) {
+            throw new UnsupportedOperationException();
+        }
+
         public boolean exists(UUID studentId, UUID courseId) {
             return byId.values().stream()
                     .anyMatch(e -> e.studentId().equals(studentId) && e.courseId().equals(courseId));
@@ -56,9 +72,11 @@ class LearningUseCaseTest {
     private final UUID lessonId = UUID.randomUUID();
     private final UUID student = UUID.randomUUID();
 
+    private final UUID secondLessonId = UUID.randomUUID();
+
     private final CourseOutlineQuery outlines = id -> id.equals(courseId)
             ? Optional.of(new CourseOutline(courseId, List.of(
-                    lesson(lessonId, 1), lesson(UUID.randomUUID(), 2))))
+                    lesson(lessonId, 1), lesson(secondLessonId, 2))))
             : Optional.empty();
     private final EnrollmentRepository enrollments = new InMemoryEnrollments();
     private final List<IntegrationEvent> published = new ArrayList<>();
@@ -145,5 +163,29 @@ class LearningUseCaseTest {
                 new CompleteLesson.Command(student, enrollmentId, UUID.randomUUID())))
                 .isInstanceOfSatisfying(DomainException.class,
                         e -> assertThat(e.code()).isEqualTo("lesson_not_in_course"));
+    }
+
+    @Test
+    void aLockedLessonCannotBeCompleted() {
+        var enrollmentId = enrolled();
+        var second = outlines.findPublished(courseId).orElseThrow().lessons().get(1).lessonId();
+
+        assertThatThrownBy(() -> complete.execute(
+                new CompleteLesson.Command(student, enrollmentId, second)))
+                .isInstanceOfSatisfying(ForbiddenException.class,
+                        e -> assertThat(e.code()).isEqualTo("lesson_locked"));
+    }
+
+    @Test
+    void aVideoLessonCannotBeMarkedCompleteWithoutWatchingIt() {
+        CourseOutlineQuery videoCourse = id -> Optional.of(new CourseOutline(courseId, List.of(
+                new LessonRef(lessonId, 1, "Video", UUID.randomUUID(), "Chương", "VIDEO", null))));
+        var useCase = new CompleteLessonUseCase(enrollments, videoCourse, unitOfWork, publisher, clock);
+        var enrollmentId = enrolled();
+
+        assertThatThrownBy(() -> useCase.execute(
+                new CompleteLesson.Command(student, enrollmentId, lessonId)))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo("video_not_watched"));
     }
 }

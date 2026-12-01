@@ -1,6 +1,7 @@
 package com.lms.course.infrastructure.persistence;
 
 import com.lms.course.application.port.AssetUsage;
+import com.lms.course.contracts.CourseAssetUsageQuery.LessonUsage;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -22,12 +23,14 @@ class JdbcAssetUsage implements AssetUsage {
     }
 
     @Override
-    public Set<UUID> publishedCoursesUsing(UUID assetId) {
+    public Set<LessonUsage> publishedLessonsUsing(UUID assetId) {
         var pattern = "%" + assetId + "%";
-        return new HashSet<>(jdbc.queryForList("""
-                select distinct c.id from course.courses c
+        return new HashSet<>(jdbc.query("""
+                select c.id, l.lesson_id from course.courses c
                 join course.lessons l on l.course_id = c.id
-                where c.status = 'PUBLISHED' and\s""" + USES_ASSET, UUID.class, pattern, pattern));
+                where c.status = 'PUBLISHED' and\s""" + USES_ASSET,
+                (row, index) -> new LessonUsage(row.getObject(1, UUID.class), row.getObject(2, UUID.class)),
+                pattern, pattern));
     }
 
     @Override

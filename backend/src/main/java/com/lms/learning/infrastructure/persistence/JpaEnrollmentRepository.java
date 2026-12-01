@@ -3,10 +3,14 @@ package com.lms.learning.infrastructure.persistence;
 import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.domain.enrollment.Enrollment;
 import com.lms.shared.kernel.ConflictException;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.shared.kernel.PageResult;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +27,28 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     @Transactional(readOnly = true)
     public Optional<Enrollment> findById(UUID id) {
         return jpa.findById(id).map(EnrollmentJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Enrollment> findByStudentAndCourse(UUID studentId, UUID courseId) {
+        return jpa.findByStudentIdAndCourseId(studentId, courseId).map(EnrollmentJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<Enrollment> findByStudent(UUID studentId, PageQuery page) {
+        var found = jpa.findByStudentIdOrderByLastActivityAtDescIdAsc(
+                studentId, PageRequest.of(page.page(), page.size()));
+        return new PageResult<>(found.stream().map(EnrollmentJpaEntity::toDomain).toList(),
+                page.page(), page.size(), found.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Enrollment> findUnfinished(UUID courseId) {
+        return jpa.findByCourseIdAndCompletedAtIsNull(courseId).stream()
+                .map(EnrollmentJpaEntity::toDomain).toList();
     }
 
     @Override

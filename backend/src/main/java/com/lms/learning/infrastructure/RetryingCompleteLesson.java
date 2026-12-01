@@ -1,15 +1,9 @@
 package com.lms.learning.infrastructure;
 
 import com.lms.learning.application.usecase.CompleteLesson;
-import org.springframework.dao.OptimisticLockingFailureException;
 
-/**
- * Bọc ngoài use case để mỗi lần thử là một transaction mới. An toàn vì
- * hoàn thành bài là idempotent.
- */
+/** Bọc ngoài use case để thử lại khi hai request cùng ghi một lượt học. */
 public class RetryingCompleteLesson implements CompleteLesson {
-
-    private static final int MAX_ATTEMPTS = 3;
 
     private final CompleteLesson delegate;
 
@@ -19,14 +13,6 @@ public class RetryingCompleteLesson implements CompleteLesson {
 
     @Override
     public Result execute(Command command) {
-        for (int attempt = 1; ; attempt++) {
-            try {
-                return delegate.execute(command);
-            } catch (OptimisticLockingFailureException conflict) {
-                if (attempt == MAX_ATTEMPTS) {
-                    throw conflict;
-                }
-            }
-        }
+        return OptimisticRetry.run(() -> delegate.execute(command));
     }
 }

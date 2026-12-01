@@ -29,6 +29,13 @@ class EnrollmentJpaEntity {
     private Instant lastActivityAt;
     @Version
     private Long version;
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
+    @ElementCollection
+    @CollectionTable(name = "watch_progress", schema = "learning",
+            joinColumns = @JoinColumn(name = "enrollment_id"))
+    private Set<WatchEmbeddable> watches = new HashSet<>();
 
     @ElementCollection
     @CollectionTable(name = "completed_lessons", schema = "learning",
@@ -47,10 +54,14 @@ class EnrollmentJpaEntity {
         entity.lastActivityAt = enrollment.lastActivityAt();
         entity.version = enrollment.version();
         entity.completedLessons.addAll(enrollment.completedLessons());
+        entity.completedAt = enrollment.completedAt().orElse(null);
+        enrollment.watches().forEach(watch -> entity.watches.add(WatchEmbeddable.from(watch)));
         return entity;
     }
 
     Enrollment toDomain() {
-        return Enrollment.restore(id, studentId, courseId, completedLessons, lastActivityAt, version);
+        return Enrollment.restore(id, studentId, courseId, completedLessons,
+                watches.stream().map(WatchEmbeddable::toDomain).toList(),
+                lastActivityAt, completedAt, version);
     }
 }

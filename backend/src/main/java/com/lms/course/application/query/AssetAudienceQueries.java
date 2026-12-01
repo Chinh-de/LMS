@@ -20,8 +20,8 @@ public class AssetAudienceQueries implements CourseAssetUsageQuery, MediaAudienc
     }
 
     @Override
-    public Set<UUID> publishedCoursesUsing(UUID assetId) {
-        return usage.publishedCoursesUsing(assetId);
+    public Set<LessonUsage> publishedLessonsUsing(UUID assetId) {
+        return usage.publishedLessonsUsing(assetId);
     }
 
     @Override
