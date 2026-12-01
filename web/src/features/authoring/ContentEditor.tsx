@@ -59,7 +59,7 @@ export function ContentEditor({ course }: { course: CourseTree }) {
         </Panel>
       ))}
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="surface flex flex-wrap items-end gap-3 p-4"
         onSubmit={onSubmit((data, form) => change.mutate({ path: '/sections', method: 'POST', body: { title: field(data, 'title') } }, { onSuccess: () => form.reset() }))}
       >
         <div className="min-w-60 flex-1">

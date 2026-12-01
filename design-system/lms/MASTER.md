@@ -43,14 +43,16 @@ Component dùng **shadcn/ui** (nền Radix) trong `web/src/shared/ui/`, style b�
 
 Trạng thái (đúng, sai, đang khóa) luôn có chữ hoặc icon kèm theo, không chỉ dựa vào màu.
 
-## Hai mức trang trí
+## Nền và khung (cập nhật theo góp ý ngày 01/12/2026: sinh động và đồng bộ hơn)
+
+- **Nền toàn trang:** giấy kẻ ô trên màu kem (`--grid-line` mỗi 28px, `--grid-line-strong` mỗi 112px). Chữ không nằm trực tiếp trên nền kẻ, trừ nhãn rất ngắn.
+- **Utility dùng chung** (`shared/styles/index.css`): `surface` (khung nội dung: viền 2px đậm, bóng cứng 3px, nền đặc), `banner` (băng tiêu đề xanh trời có sọc), `stripes` (dải sọc chéo đào và xanh trời, chỉ trang trí, đặt `aria-hidden`).
+- Không tự viết viền, bóng riêng cho khung ngoài cùng. Khung lồng bên trong `surface` dùng viền mảnh `border-border` để không rối.
 
 | Mức | Ở đâu | Kiểu |
 | --- | --- | --- |
-| **Clay** | Trang giới thiệu, đăng nhập, thẻ khóa học, nút chính | Viền 3px, bóng cứng 4–6px, bo 16–24px |
-| **Gọn** | Bảng, form soạn khóa, làm bài, chấm bài, báo cáo | Viền 1–2px, không bóng cứng, bo 12px |
-
-Viền đậm ở khắp nơi làm màn hình dữ liệu khó đọc, nên mức Gọn là mặc định cho màn hình nghiệp vụ.
+| **Clay** | Trang giới thiệu, đăng nhập, thẻ khóa học, nút chính, băng tiêu đề | Viền 3px, bóng cứng 4–6px, bo 16–24px, có dải sọc |
+| **Surface** | Bảng, form, trang học, danh sách | Viền 2px, bóng cứng 3px, bo 16px |
 
 ## Chữ
 

@@ -85,7 +85,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
       </Panel>
       <QueryView query={list} isEmpty={(d) => d.length === 0} empty={<Empty title="Chưa có bài kiểm tra">Thêm câu hỏi vào ngân hàng, tạo bài kiểm tra, rồi gắn vào một bài học.</Empty>}>
         {(items) => (
-          <ul className="divide-y divide-border rounded-md border border-border">
+          <ul className="surface divide-y divide-border">
             {items.map((quiz) => (
               <li key={quiz.id} className="px-4 py-3">
                 <p className="font-bold">{quiz.title}</p>

@@ -32,7 +32,7 @@ export function TeachingList() {
       <QueryView query={mine} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa quản lý khóa nào" />}>
         {(data) => (
           <>
-            <ul className="divide-y divide-border rounded-md border border-border">
+            <ul className="surface divide-y divide-border overflow-hidden">
               {data.items.map((course) => (
                 <li key={course.id}>
                   <Link to={`/teach/${course.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-accent">

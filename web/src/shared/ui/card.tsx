@@ -15,7 +15,7 @@ function Card({
         "flex flex-col gap-6 bg-card py-6 text-card-foreground",
         variant === "clay"
           ? "rounded-xl border-[3px] border-border-strong shadow-clay-lg"
-          : "rounded-md border border-border",
+          : "surface",
         className
       )}
       {...props}

@@ -21,7 +21,7 @@ export function CourseCatalog() {
 
   return (
     <div className="space-y-4">
-      <label className="flex flex-wrap items-center gap-2 font-bold">
+      <label className="surface flex w-fit flex-wrap items-center gap-2 px-3 py-2 font-bold">
         Danh mục
         <Select
           className="w-auto font-normal"
@@ -70,7 +70,8 @@ function CatalogCard({ course }: { course: CourseSummary }) {
   const needsCode = code === 'invalid_enrollment_code'
 
   return (
-    <Card variant="clay" className="h-full py-5">
+    <Card variant="clay" className="h-full overflow-hidden pt-0 pb-5">
+      <div aria-hidden className="stripes h-4 border-b-[3px] border-border-strong" />
       <CardContent className="flex h-full flex-col gap-3 px-5">
         <h3 className="text-lg font-semibold break-words">{course.title}</h3>
         <div className="mt-auto space-y-2">

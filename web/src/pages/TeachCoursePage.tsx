@@ -37,7 +37,7 @@ function Workspace({ course }: { course: CourseTree }) {
         }
       />
       <ErrorNote error={change.error} />
-      <nav aria-label="Quản lý khóa" className="mb-5 flex flex-wrap gap-1 border-b border-border pb-2">
+      <nav aria-label="Quản lý khóa" className="surface mb-5 flex flex-wrap gap-1 p-2">
         {Object.entries(TABS).map(([key, label]) => (
           <Button key={key} variant="ghost" aria-current={tab === key ? 'page' : undefined} className="aria-[current=page]:bg-secondary" onClick={() => setParams({ tab: key })}>
             {label}

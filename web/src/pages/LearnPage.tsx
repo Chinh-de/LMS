@@ -50,7 +50,7 @@ function Workspace({ data, courseId, params, setParams, userId, onGraded }: Work
 
   return (
     <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <aside className="space-y-4 lg:border-r lg:border-border lg:pr-4">
+      <aside className="surface h-fit space-y-4 p-4">
         <p className="font-heading text-xl font-bold break-words">{data.title}</p>
         <ProgressBar percent={data.progressPercent} label="Tiến độ khóa học" />
         <Button variant="outline" size="sm" aria-pressed={showAssignments} onClick={() => setParams(showAssignments ? {} : { view: 'assignments' })}>
@@ -61,7 +61,7 @@ function Workspace({ data, courseId, params, setParams, userId, onGraded }: Work
           <LessonOutline lessons={data.lessons} currentId={showAssignments ? undefined : current?.lessonId} />
         </details>
       </aside>
-      <div className="min-w-0 space-y-8">
+      <div className="surface h-fit min-w-0 space-y-8 p-4 sm:p-6">
         {showAssignments ? (
           <StudentAssignments courseId={courseId} />
         ) : current ? (

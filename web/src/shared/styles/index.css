@@ -8,7 +8,19 @@
 
 @layer base {
   body {
-    @apply bg-background text-foreground font-sans leading-relaxed;
+    @apply text-foreground font-sans leading-relaxed;
+    min-height: 100dvh;
+    background-color: var(--muted);
+    background-image:
+      linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size:
+      112px 112px,
+      112px 112px,
+      28px 28px,
+      28px 28px;
   }
 
   h1,
@@ -44,3 +56,34 @@
   .prose-lesson pre { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 0.5rem; padding: 0.75rem; background: var(--color-muted); }
   .prose-lesson img { max-width: 100%; }
 }
+
+/* Khối nội dung dùng chung: nền đặc để chữ không nằm trên đường kẻ */
+@utility surface {
+  background-color: var(--card);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Dải sọc chéo trang trí, không mang nghĩa */
+@utility stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--tint-peach) 0 14px,
+    var(--secondary) 14px 28px
+  );
+}
+
+/* Băng tiêu đề: nền xanh trời có sọc trắng mờ */
+@utility banner {
+  background-color: var(--secondary);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(255 255 255 / 0.35) 0 12px,
+    transparent 12px 28px
+  );
+  border: 3px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-clay);
+}
+

@@ -15,7 +15,7 @@ const buttonVariants = cva(
         secondary: `bg-secondary text-secondary-foreground ${clay}`,
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         // Mức "Gọn": dùng trong bảng và form nghiệp vụ
-        outline: "rounded-md border border-input bg-background hover:bg-accent",
+        outline: "rounded-md border-2 border-border-strong bg-background hover:bg-accent",
         ghost: "rounded-md hover:bg-accent",
         link: "text-link underline-offset-4 hover:underline",
       },

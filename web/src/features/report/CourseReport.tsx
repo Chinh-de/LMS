@@ -36,7 +36,7 @@ export function CourseReport({ courseId }: { courseId: string }) {
                 ['Tỉ lệ hoàn thành', `${data.completionRate}%`],
                 ['Điểm trung bình', data.averageScore === null ? 'Chưa có' : `${data.averageScore}%`],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-md border border-border p-4">
+                <div key={label} className="surface p-4">
                   <dt className="text-muted-foreground">{label}</dt>
                   <dd className="font-heading text-3xl font-bold">{value}</dd>
                 </div>

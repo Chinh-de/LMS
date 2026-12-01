@@ -32,7 +32,8 @@ export function MyCourses() {
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.items.map((item) => (
               <li key={item.enrollmentId}>
-                <Card variant="clay" className="h-full py-5">
+                <Card variant="clay" className="h-full overflow-hidden pt-0 pb-5">
+                  <div aria-hidden className="stripes h-4 border-b-[3px] border-border-strong" />
                   <CardContent className="flex h-full flex-col gap-3 px-5">
                     <h3 className="text-lg font-semibold break-words">{item.title}</h3>
                     <ProgressBar percent={item.progressPercent} label={`Tiến độ ${item.title}`} />

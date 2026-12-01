@@ -43,7 +43,7 @@ export function NotificationList() {
         <>
           <ul className="space-y-3">
             {data.page.items.map((item) => (
-              <li key={item.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-md border p-4 ${item.read ? 'border-border' : 'border-2 border-border-strong bg-muted'}`}>
+              <li key={item.id} className={`surface flex flex-wrap items-center justify-between gap-3 p-4 ${item.read ? '' : 'bg-tint-peach'}`}>
                 <div className="min-w-0">
                   <p className="font-bold break-words">{item.title}</p>
                   <p>{item.body}</p>

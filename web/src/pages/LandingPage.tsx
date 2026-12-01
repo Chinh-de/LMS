@@ -18,16 +18,17 @@ const ROLES = [
 export default function LandingPage() {
   return (
     <>
+      <div aria-hidden className="stripes h-3 border-b-2 border-border-strong" />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-        <span className="font-heading text-xl font-bold">LMS</span>
+        <span className="rounded-lg border-2 border-border-strong bg-primary px-3 py-1 font-heading text-xl font-bold shadow-soft">LMS</span>
         <Button asChild variant="outline">
           <Link to="/login">Đăng nhập</Link>
         </Button>
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-16">
-        <section className="py-10 sm:py-16">
+        <section className="banner my-8 px-6 py-10 sm:my-10 sm:px-10 sm:py-14">
           <h1 className="max-w-3xl text-4xl font-bold text-balance sm:text-5xl">Học theo lộ trình, biết rõ mình đang ở đâu</h1>
-          <p className="mt-4 max-w-[60ch] text-lg text-muted-foreground">
+          <p className="mt-4 max-w-[60ch] text-lg">
             Nền tảng khóa học trực tuyến cho lớp học: bài sau mở khi xong bài trước, tiến độ và điểm số hiện ngay.
           </p>
           <Button asChild size="lg" className="mt-7">

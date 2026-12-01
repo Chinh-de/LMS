@@ -9,7 +9,7 @@ export default function CoursesPage() {
         <MyCourses />
       </section>
       <section>
-        <h2 className="mb-4 text-2xl font-bold">Tất cả khóa học</h2>
+        <h2 className="surface mb-4 w-fit bg-tint-peach px-4 py-1 text-2xl font-bold">Tất cả khóa học</h2>
         <CourseCatalog />
       </section>
     </div>
