@@ -57,7 +57,7 @@ class LearningUseCaseTest {
 
     private final CourseOutlineQuery outlines = id -> id.equals(courseId)
             ? Optional.of(new CourseOutline(courseId, List.of(
-                    new LessonRef(lessonId, 1, "Bài 1"), new LessonRef(UUID.randomUUID(), 2, "Bài 2"))))
+                    lesson(lessonId, 1), lesson(UUID.randomUUID(), 2))))
             : Optional.empty();
     private final EnrollmentRepository enrollments = new InMemoryEnrollments();
     private final List<IntegrationEvent> published = new ArrayList<>();
@@ -72,6 +72,10 @@ class LearningUseCaseTest {
             new EnrollUseCase(enrollments, outlines, unitOfWork, publisher, clock);
     private final CompleteLessonUseCase complete =
             new CompleteLessonUseCase(enrollments, outlines, unitOfWork, publisher, clock);
+
+    private static LessonRef lesson(UUID id, int position) {
+        return new LessonRef(id, position, "Bài " + position, UUID.randomUUID(), "Chương", "ARTICLE");
+    }
 
     private UUID enrolled() {
         return enroll.execute(new EnrollUseCase.Command(student, courseId));

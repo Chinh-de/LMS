@@ -41,20 +41,22 @@ public class Enrollment extends AggregateRoot {
     }
 
     /** Idempotent: hoàn thành lại một bài không đổi trạng thái và không phát event. */
-    public void completeLesson(UUID lessonId, int totalLessons, Clock clock) {
+    public void completeLesson(UUID lessonId, Set<UUID> courseLessons, Clock clock) {
         if (!completedLessons.add(lessonId)) {
             return;
         }
         // Đổi root để phiên bản luôn tăng khi tập bài hoàn thành thay đổi
         lastActivityAt = clock.instant();
-        registerEvent(new LessonCompletedInEnrollment(lessonId, progressPercent(totalLessons), lastActivityAt));
+        registerEvent(new LessonCompletedInEnrollment(lessonId, progressPercent(courseLessons), lastActivityAt));
     }
 
-    public int progressPercent(int totalLessons) {
-        if (totalLessons <= 0) {
+    /** Chỉ tính bài còn trong khóa, để bài đã xóa không làm phồng tiến độ. */
+    public int progressPercent(Set<UUID> courseLessons) {
+        if (courseLessons.isEmpty()) {
             return 0;
         }
-        return Math.min(100, completedLessons.size() * 100 / totalLessons);
+        var done = completedLessons.stream().filter(courseLessons::contains).count();
+        return (int) (done * 100 / courseLessons.size());
     }
 
     public boolean belongsTo(UUID userId) {

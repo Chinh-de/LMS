@@ -2,9 +2,11 @@ package com.lms.course;
 
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
-import com.lms.course.application.usecase.AddLessonUseCase;
+import com.lms.course.application.query.GetCourseTreeQuery;
+import com.lms.course.application.usecase.CourseContentUseCases;
 import com.lms.course.application.usecase.CreateCourseUseCase;
 import com.lms.course.application.usecase.PublishCourseUseCase;
+import com.lms.course.domain.content.LessonTypes;
 import com.lms.shared.application.UnitOfWork;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,8 +20,19 @@ class CourseConfig {
     }
 
     @Bean
-    AddLessonUseCase addLessonUseCase(CourseRepository courses, UnitOfWork unitOfWork) {
-        return new AddLessonUseCase(courses, unitOfWork);
+    LessonTypes lessonTypes() {
+        return LessonTypes.standard();
+    }
+
+    @Bean
+    CourseContentUseCases courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
+                                                LessonTypes lessonTypes) {
+        return new CourseContentUseCases(courses, unitOfWork, lessonTypes);
+    }
+
+    @Bean
+    GetCourseTreeQuery getCourseTreeQuery(CourseRepository courses) {
+        return new GetCourseTreeQuery(courses);
     }
 
     @Bean

@@ -17,7 +17,6 @@ import jakarta.persistence.Version;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +32,10 @@ class CourseJpaEntity {
     private CourseStatus status;
     @Version
     private Long version;
+
+    @ElementCollection
+    @CollectionTable(name = "sections", schema = "course", joinColumns = @JoinColumn(name = "course_id"))
+    private Set<SectionEmbeddable> sections = new HashSet<>();
 
     @ElementCollection
     @CollectionTable(name = "lessons", schema = "course", joinColumns = @JoinColumn(name = "course_id"))
@@ -55,14 +58,16 @@ class CourseJpaEntity {
         entity.title = course.title();
         entity.status = course.status();
         entity.version = course.version();
-        course.lessons().forEach(lesson -> entity.lessons.add(LessonEmbeddable.from(lesson)));
+        course.allSections().forEach(section -> entity.sections.add(SectionEmbeddable.from(section)));
+        course.allLessons().forEach(lesson -> entity.lessons.add(LessonEmbeddable.from(lesson)));
         entity.members.putAll(course.members());
         return entity;
     }
 
     Course toDomain() {
-        List<com.lms.course.domain.Lesson> domainLessons =
-                lessons.stream().map(LessonEmbeddable::toDomain).toList();
-        return Course.restore(id, title, status, domainLessons, members, version);
+        return Course.restore(id, title, status,
+                sections.stream().map(SectionEmbeddable::toDomain).toList(),
+                lessons.stream().map(LessonEmbeddable::toDomain).toList(),
+                members, version);
     }
 }

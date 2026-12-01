@@ -1,7 +1,9 @@
 package com.lms.course.domain;
 
+import com.lms.course.domain.content.LessonContent;
 import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
+import com.lms.shared.kernel.NotFoundException;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,35 +13,39 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Aggregate root. Bản tối thiểu với danh sách bài phẳng; cây chương bài làm ở plan M1. */
+/**
+ * Aggregate root của cây Khóa, Chương, Bài. Cây luôn có đúng hai cấp nên dùng hai danh sách,
+ * không cần Composite.
+ */
 public class Course {
 
     private final UUID id;
     private final String title;
+    private final List<Section> sections;
     private final List<Lesson> lessons;
     private final Map<UUID, MemberRole> members;
     private final Long version;
     private CourseStatus status;
 
-    private Course(UUID id, String title, CourseStatus status, List<Lesson> lessons,
-                   Map<UUID, MemberRole> members, Long version) {
+    private Course(UUID id, String title, CourseStatus status, List<Section> sections,
+                   List<Lesson> lessons, Map<UUID, MemberRole> members, Long version) {
         this.id = id;
         this.title = title;
         this.status = status;
+        this.sections = new ArrayList<>(sections);
         this.lessons = new ArrayList<>(lessons);
-        this.lessons.sort(Comparator.comparingInt(Lesson::position));
         this.members = new HashMap<>(members);
         this.version = version;
     }
 
     public static Course create(UUID id, String title, UUID creatorId) {
-        return new Course(id, title, CourseStatus.DRAFT, List.of(),
+        return new Course(id, title, CourseStatus.DRAFT, List.of(), List.of(),
                 Map.of(creatorId, MemberRole.INSTRUCTOR), null);
     }
 
-    public static Course restore(UUID id, String title, CourseStatus status, List<Lesson> lessons,
-                                 Map<UUID, MemberRole> members, Long version) {
-        return new Course(id, title, status, lessons, members, version);
+    public static Course restore(UUID id, String title, CourseStatus status, List<Section> sections,
+                                 List<Lesson> lessons, Map<UUID, MemberRole> members, Long version) {
+        return new Course(id, title, status, sections, lessons, members, version);
     }
 
     public void requireInstructor(UUID userId) {
@@ -48,15 +54,103 @@ public class Course {
         }
     }
 
-    public void addLesson(UUID lessonId, String lessonTitle) {
-        lessons.add(new Lesson(lessonId, lessonTitle, lessons.size() + 1));
+    public void requireStaff(UUID userId) {
+        if (!members.containsKey(userId)) {
+            throw new ForbiddenException("not_course_staff", "Chỉ giảng viên và trợ giảng của khóa được xem");
+        }
+    }
+
+    public void addSection(UUID sectionId, String sectionTitle) {
+        // Đếm cả mục đã xóa để vị trí không bao giờ bị dùng lại
+        sections.add(new Section(sectionId, sectionTitle, sections.size() + 1, false));
+    }
+
+    public void renameSection(UUID sectionId, String newTitle) {
+        replace(activeSection(sectionId), section(sectionId).renamed(newTitle));
+    }
+
+    public void removeSection(UUID sectionId) {
+        var section = activeSection(sectionId);
+        requireLessonsLeft(activeLessons().stream().filter(l -> !l.sectionId().equals(sectionId)).count());
+        lessons.replaceAll(l -> l.sectionId().equals(sectionId) ? l.remove() : l);
+        replace(section, section.remove());
+    }
+
+    public void addLesson(UUID lessonId, UUID sectionId, String lessonTitle, LessonContent content) {
+        activeSection(sectionId);
+        int position = (int) lessons.stream().filter(l -> l.sectionId().equals(sectionId)).count() + 1;
+        lessons.add(new Lesson(lessonId, sectionId, lessonTitle, position, content, false));
+    }
+
+    public void updateLesson(UUID lessonId, String newTitle, LessonContent content) {
+        var lesson = activeLesson(lessonId);
+        if (!lesson.content().type().equals(content.type())) {
+            throw new DomainException("lesson_type_immutable", "Không thể đổi loại bài học");
+        }
+        lessons.set(lessons.indexOf(lesson), lesson.edited(newTitle, content));
+    }
+
+    public void removeLesson(UUID lessonId) {
+        var lesson = activeLesson(lessonId);
+        requireLessonsLeft(activeLessons().size() - 1L);
+        lessons.set(lessons.indexOf(lesson), lesson.remove());
+    }
+
+    public String lessonType(UUID lessonId) {
+        return activeLesson(lessonId).content().type();
     }
 
     public void publish() {
-        if (lessons.isEmpty()) {
-            throw new DomainException("course_empty", "Khóa học chưa có bài học");
+        if (activeLessons().isEmpty()) {
+            throw empty();
         }
         status = CourseStatus.PUBLISHED;
+    }
+
+    public List<Section> activeSections() {
+        return sections.stream().filter(s -> !s.deleted())
+                .sorted(Comparator.comparingInt(Section::position)).toList();
+    }
+
+    /** Bài còn hiệu lực, theo thứ tự chương rồi thứ tự trong chương. */
+    public List<Lesson> activeLessons() {
+        return activeSections().stream()
+                .flatMap(section -> lessons.stream()
+                        .filter(l -> !l.deleted() && l.sectionId().equals(section.id()))
+                        .sorted(Comparator.comparingInt(Lesson::position)))
+                .toList();
+    }
+
+    private void requireLessonsLeft(long remaining) {
+        if (isPublished() && remaining == 0) {
+            throw empty();
+        }
+    }
+
+    private static DomainException empty() {
+        return new DomainException("course_empty", "Khóa học chưa có bài học");
+    }
+
+    private Section section(UUID sectionId) {
+        return sections.stream().filter(s -> s.id().equals(sectionId)).findFirst()
+                .orElseThrow(() -> new NotFoundException("section_not_found", "Không tìm thấy chương"));
+    }
+
+    private Section activeSection(UUID sectionId) {
+        var section = section(sectionId);
+        if (section.deleted()) {
+            throw new NotFoundException("section_not_found", "Không tìm thấy chương");
+        }
+        return section;
+    }
+
+    private Lesson activeLesson(UUID lessonId) {
+        return lessons.stream().filter(l -> l.id().equals(lessonId) && !l.deleted()).findFirst()
+                .orElseThrow(() -> new NotFoundException("lesson_not_found", "Không tìm thấy bài học"));
+    }
+
+    private void replace(Section old, Section updated) {
+        sections.set(sections.indexOf(old), updated);
     }
 
     public boolean isPublished() {
@@ -79,7 +173,13 @@ public class Course {
         return status;
     }
 
-    public List<Lesson> lessons() {
+    /** Gồm cả mục đã xóa mềm, dùng để lưu trữ. */
+    public List<Section> allSections() {
+        return List.copyOf(sections);
+    }
+
+    /** Gồm cả bài đã xóa mềm, dùng để lưu trữ. */
+    public List<Lesson> allLessons() {
         return List.copyOf(lessons);
     }
 

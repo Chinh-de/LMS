@@ -1,6 +1,7 @@
 package com.lms.learning.application.usecase;
 
 import com.lms.course.contracts.CourseOutlineQuery;
+import com.lms.course.contracts.LessonRef;
 import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.contracts.LessonCompleted;
 import com.lms.learning.domain.enrollment.Enrollment;
@@ -14,6 +15,7 @@ import com.lms.shared.kernel.NotFoundException;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Use case mẫu cho cả dự án: trong một transaction, tải aggregate, kiểm tra quyền,
@@ -51,14 +53,15 @@ public class CompleteLessonUseCase implements CompleteLesson {
                 throw new DomainException("lesson_not_in_course", "Bài học không thuộc khóa này");
             }
 
-            enrollment.completeLesson(command.lessonId(), lessons.size(), clock);
+            var lessonIds = lessons.stream().map(LessonRef::lessonId).collect(Collectors.toSet());
+            enrollment.completeLesson(command.lessonId(), lessonIds, clock);
 
             var events = toIntegrationEvents(enrollment);
             if (!events.isEmpty()) {
                 enrollments.save(enrollment);
                 publisher.publish(events);
             }
-            return new Result(enrollment.progressPercent(lessons.size()));
+            return new Result(enrollment.progressPercent(lessonIds));
         });
     }
 

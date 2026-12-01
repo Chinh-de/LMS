@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,11 +23,12 @@ class EnrollmentTest {
         var enrollment = enrolled();
         enrollment.pullEvents();
         var lessonId = UUID.randomUUID();
+        var course = Set.of(lessonId, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 
-        enrollment.completeLesson(lessonId, 4, clock);
-        enrollment.completeLesson(lessonId, 4, clock);
+        enrollment.completeLesson(lessonId, course, clock);
+        enrollment.completeLesson(lessonId, course, clock);
 
-        assertThat(enrollment.progressPercent(4)).isEqualTo(25);
+        assertThat(enrollment.progressPercent(course)).isEqualTo(25);
         assertThat(enrollment.pullEvents()).containsExactly(
                 new LessonCompletedInEnrollment(lessonId, 25, clock.instant()));
     }
@@ -37,12 +39,13 @@ class EnrollmentTest {
     }
 
     @Test
-    void progressNeverExceedsOneHundredAndHandlesEmptyCourse() {
+    void removedLessonsNoLongerCountTowardsProgress() {
         var enrollment = enrolled();
-        enrollment.completeLesson(UUID.randomUUID(), 1, clock);
-        enrollment.completeLesson(UUID.randomUUID(), 1, clock);
+        var removed = UUID.randomUUID();
+        var kept = UUID.randomUUID();
+        enrollment.completeLesson(removed, Set.of(removed, kept), clock);
 
-        assertThat(enrollment.progressPercent(1)).isEqualTo(100);
-        assertThat(enrollment.progressPercent(0)).isZero();
+        assertThat(enrollment.progressPercent(Set.of(kept, UUID.randomUUID()))).isZero();
+        assertThat(enrollment.progressPercent(Set.of())).isZero();
     }
 }

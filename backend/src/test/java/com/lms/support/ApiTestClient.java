@@ -56,6 +56,14 @@ public class ApiTestClient {
         return send(HttpMethod.POST, path, token, json);
     }
 
+    public ResultActions put(String path, String token, String json) throws Exception {
+        return send(HttpMethod.PUT, path, token, json);
+    }
+
+    public ResultActions delete(String path, String token) throws Exception {
+        return send(HttpMethod.DELETE, path, token, null);
+    }
+
     public ResultActions patch(String path, String token, String json) throws Exception {
         return send(HttpMethod.PATCH, path, token, json);
     }

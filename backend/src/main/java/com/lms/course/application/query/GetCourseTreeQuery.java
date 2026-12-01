@@ -1,0 +1,38 @@
+package com.lms.course.application.query;
+
+import com.lms.course.application.port.CourseRepository;
+import com.lms.shared.kernel.NotFoundException;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Cây khóa đầy đủ cho người soạn. Chỉ giảng viên, trợ giảng được xem vì có nội dung bài nháp. */
+public class GetCourseTreeQuery {
+
+    public record LessonView(UUID id, String title, String type, Map<String, String> data) {}
+
+    public record SectionView(UUID id, String title, List<LessonView> lessons) {}
+
+    public record CourseTree(UUID id, String title, String status, List<SectionView> sections) {}
+
+    private final CourseRepository courses;
+
+    public GetCourseTreeQuery(CourseRepository courses) {
+        this.courses = courses;
+    }
+
+    public CourseTree execute(UUID actorId, UUID courseId) {
+        var course = courses.findById(courseId)
+                .orElseThrow(() -> new NotFoundException("course_not_found", "Không tìm thấy khóa học"));
+        course.requireStaff(actorId);
+        var lessons = course.activeLessons();
+        var sections = course.activeSections().stream()
+                .map(section -> new SectionView(section.id(), section.title(), lessons.stream()
+                        .filter(l -> l.sectionId().equals(section.id()))
+                        .map(l -> new LessonView(l.id(), l.title(), l.content().type(), l.content().data()))
+                        .toList()))
+                .toList();
+        return new CourseTree(course.id(), course.title(), course.status().name(), sections);
+    }
+}

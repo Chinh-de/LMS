@@ -8,9 +8,12 @@ import com.lms.course.contracts.CourseRole;
 import com.lms.course.contracts.LessonRef;
 import com.lms.course.domain.Course;
 import com.lms.course.domain.MemberRole;
+import com.lms.course.domain.Section;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Cài đặt các câu hỏi chỉ đọc mà module course công bố cho module khác. */
 public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery {
@@ -25,9 +28,20 @@ public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery 
     public Optional<CourseOutline> findPublished(UUID courseId) {
         return courses.findById(courseId)
                 .filter(Course::isPublished)
-                .map(course -> new CourseOutline(course.id(), course.lessons().stream()
-                        .map(l -> new LessonRef(l.id(), l.position(), l.title()))
-                        .toList()));
+                .map(CourseQueries::toOutline);
+    }
+
+    private static CourseOutline toOutline(Course course) {
+        var sectionTitles = course.activeSections().stream()
+                .collect(Collectors.toMap(Section::id, Section::title));
+        var lessons = course.activeLessons();
+        return new CourseOutline(course.id(), IntStream.range(0, lessons.size())
+                .mapToObj(index -> {
+                    var l = lessons.get(index);
+                    return new LessonRef(l.id(), index + 1, l.title(), l.sectionId(),
+                            sectionTitles.get(l.sectionId()), l.content().type());
+                })
+                .toList());
     }
 
     @Override

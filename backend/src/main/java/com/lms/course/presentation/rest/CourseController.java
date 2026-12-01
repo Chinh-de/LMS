@@ -1,6 +1,5 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.usecase.AddLessonUseCase;
 import com.lms.course.application.usecase.CreateCourseUseCase;
 import com.lms.course.application.usecase.PublishCourseUseCase;
 import com.lms.identity.contracts.CurrentUserProvider;
@@ -26,14 +25,12 @@ class CourseController {
     record CreatedResponse(UUID id) {}
 
     private final CreateCourseUseCase createCourse;
-    private final AddLessonUseCase addLesson;
     private final PublishCourseUseCase publishCourse;
     private final CurrentUserProvider currentUser;
 
-    CourseController(CreateCourseUseCase createCourse, AddLessonUseCase addLesson,
-                     PublishCourseUseCase publishCourse, CurrentUserProvider currentUser) {
+    CourseController(CreateCourseUseCase createCourse, PublishCourseUseCase publishCourse,
+                     CurrentUserProvider currentUser) {
         this.createCourse = createCourse;
-        this.addLesson = addLesson;
         this.publishCourse = publishCourse;
         this.currentUser = currentUser;
     }
@@ -43,13 +40,6 @@ class CourseController {
     CreatedResponse create(@Valid @RequestBody TitleRequest request) {
         return new CreatedResponse(createCourse.execute(
                 new CreateCourseUseCase.Command(currentUser.require().id(), request.title())));
-    }
-
-    @PostMapping("/{courseId}/lessons")
-    @ResponseStatus(HttpStatus.CREATED)
-    CreatedResponse addLesson(@PathVariable UUID courseId, @Valid @RequestBody TitleRequest request) {
-        return new CreatedResponse(addLesson.execute(
-                new AddLessonUseCase.Command(currentUser.require().id(), courseId, request.title())));
     }
 
     @PostMapping("/{courseId}/publish")
