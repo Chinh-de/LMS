@@ -31,7 +31,7 @@ class CourseCatalogController {
     }
 
     @GetMapping("/mine")
-    PageResult<CourseCatalog.CourseSummary> mine(@RequestParam(defaultValue = "0") int page,
+    PageResult<CourseCatalog.ManagedCourse> mine(@RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "20") int size) {
         return catalog.managedBy(currentUser.require().id(), new PageQuery(page, size));
     }

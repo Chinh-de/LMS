@@ -98,7 +98,8 @@ class LearningUseCaseTest {
     private final Clock clock = Clock.systemUTC();
     private final CourseEnrollmentPolicy policy = (id, code) -> !"wrong".equals(code);
     private final EnrollUseCase enroll =
-            new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock);
+            new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
+                    (userId, permission) -> true, (userId, courseId) -> java.util.Optional.empty());
     private final CompleteLessonUseCase complete =
             new CompleteLessonUseCase(enrollments, outlines, unitOfWork, publisher, clock);
 

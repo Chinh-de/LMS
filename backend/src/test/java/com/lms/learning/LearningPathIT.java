@@ -39,8 +39,8 @@ class LearningPathIT {
     @Test
     void theLearningPageShowsWhichLessonsAreOpen() throws Exception {
         var api = new ApiTestClient(context);
-        var course = CourseFixture.published(api, api.newUser(false), 2);
-        var student = api.newUser(false);
+        var course = CourseFixture.published(api, api.newInstructor(), 2);
+        var student = api.newStudent();
         var learning = "/api/v1/courses/" + course.courseId() + "/learning";
         var first = course.lessonIds().get(0);
         var second = course.lessonIds().get(1);
@@ -75,21 +75,21 @@ class LearningPathIT {
                 .andExpect(jsonPath("$.items[0].courseId").value(course.courseId()))
                 .andExpect(jsonPath("$.items[0].title").value("Khóa thử"))
                 .andExpect(jsonPath("$.items[0].progressPercent").value(50));
-        api.get("/api/v1/enrollments", api.newUser(false).token())
+        api.get("/api/v1/enrollments", api.newStudent().token())
                 .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test
     void filesOfALockedLessonCannotBeDownloaded() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 2);
         var asset = TestAssets.readyDocument(jdbc, course.courseId());
         api.put("/api/v1/courses/" + course.courseId() + "/lessons/" + course.lessonIds().get(1)
                         + "/settings", teacher.token(),
                         "{\"attachments\":[{\"assetId\":\"" + asset + "\",\"name\":\"tai-lieu.pdf\"}]}")
                 .andExpect(status().isNoContent());
-        var student = api.newUser(false);
+        var student = api.newStudent();
         var enrollmentId = enroll(api, student, course);
         var download = "/api/v1/media/" + asset + "/download";
 
@@ -103,9 +103,9 @@ class LearningPathIT {
     @Test
     void aStudentFinishesTheCourseWhenTheTeacherRemovesTheRemainingLesson() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 2);
-        var student = api.newUser(false);
+        var student = api.newStudent();
         var enrollmentId = enroll(api, student, course);
         api.post(completion(enrollmentId, course.lessonIds().get(0)), student.token(), null)
                 .andExpect(status().isOk());
@@ -122,8 +122,8 @@ class LearningPathIT {
     @Test
     void theCertificateIsAvailableOnlyAfterFinishingTheCourse() throws Exception {
         var api = new ApiTestClient(context);
-        var course = CourseFixture.published(api, api.newUser(false), 1);
-        var student = api.newUser(false);
+        var course = CourseFixture.published(api, api.newInstructor(), 1);
+        var student = api.newStudent();
         var enrollmentId = enroll(api, student, course);
         var certificate = "/api/v1/enrollments/" + enrollmentId + "/certificate";
 
@@ -134,6 +134,6 @@ class LearningPathIT {
 
         api.get(certificate, student.token()).andExpect(status().isOk())
                 .andExpect(content().contentType("application/pdf"));
-        api.get(certificate, api.newUser(false).token()).andExpect(status().isForbidden());
+        api.get(certificate, api.newStudent().token()).andExpect(status().isForbidden());
     }
 }

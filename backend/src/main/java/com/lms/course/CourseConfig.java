@@ -17,6 +17,7 @@ import com.lms.course.application.usecase.CourseVisibilityUseCases;
 import com.lms.course.application.usecase.OutlineChanges;
 import com.lms.course.domain.content.LessonTypes;
 import com.lms.identity.contracts.UserDirectory;
+import com.lms.identity.contracts.UserPermissions;
 import com.lms.media.contracts.MediaAssetQuery;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
@@ -29,8 +30,9 @@ import java.time.Clock;
 class CourseConfig {
 
     @Bean
-    CreateCourseUseCase createCourseUseCase(CourseRepository courses, UnitOfWork unitOfWork) {
-        return new CreateCourseUseCase(courses, unitOfWork);
+    CreateCourseUseCase createCourseUseCase(CourseRepository courses, UnitOfWork unitOfWork,
+                                            UserPermissions permissions) {
+        return new CreateCourseUseCase(courses, unitOfWork, permissions);
     }
 
     @Bean
@@ -48,13 +50,13 @@ class CourseConfig {
 
     @Bean
     CourseMemberUseCases courseMemberUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                              UserDirectory directory) {
-        return new CourseMemberUseCases(courses, unitOfWork, directory);
+                                              UserDirectory directory, UserPermissions permissions) {
+        return new CourseMemberUseCases(courses, unitOfWork, directory, permissions);
     }
 
     @Bean
-    CategoryUseCases categoryUseCases(CategoryStore categories) {
-        return new CategoryUseCases(categories);
+    CategoryUseCases categoryUseCases(CategoryStore categories, UserPermissions permissions) {
+        return new CategoryUseCases(categories, permissions);
     }
 
     @Bean

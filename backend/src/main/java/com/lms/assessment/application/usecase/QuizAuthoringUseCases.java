@@ -46,7 +46,7 @@ public class QuizAuthoringUseCases {
     }
 
     public List<Quiz> list(UUID actorId, UUID courseId) {
-        staff.requireStaff(actorId, courseId);
+        staff.requireInstructor(actorId, courseId);
         return quizzes.findByCourse(courseId);
     }
 

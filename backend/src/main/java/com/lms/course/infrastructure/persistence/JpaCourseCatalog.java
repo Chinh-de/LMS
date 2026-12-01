@@ -29,7 +29,7 @@ class JpaCourseCatalog implements CourseCatalog {
     }
 
     @Override
-    public PageResult<CourseSummary> managedBy(UUID userId, PageQuery query) {
+    public PageResult<ManagedCourse> managedBy(UUID userId, PageQuery query) {
         return result(jpa.summariesByMember(userId, pageable(query)), query);
     }
 
@@ -37,7 +37,7 @@ class JpaCourseCatalog implements CourseCatalog {
         return PageRequest.of(query.page(), query.size());
     }
 
-    private static PageResult<CourseSummary> result(Page<CourseSummary> page, PageQuery query) {
+    private static <T> PageResult<T> result(Page<T> page, PageQuery query) {
         return new PageResult<>(page.getContent(), query.page(), query.size(), page.getTotalElements());
     }
 }

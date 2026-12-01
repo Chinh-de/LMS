@@ -21,11 +21,11 @@ class DiscussionIT {
     @Test
     void enrolledStudentsAndStaffDiscussAnOpenLesson() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 2);
-        var student = api.newUser(false);
-        var classmate = api.newUser(false);
-        var outsider = api.newUser(false);
+        var student = api.newStudent();
+        var classmate = api.newStudent();
+        var outsider = api.newStudent();
         var base = "/api/v1/courses/" + course.courseId();
         for (var learner : new ApiTestClient.TestUser[]{student, classmate}) {
             api.post(base + "/enrollments", learner.token(), null).andExpect(status().isCreated());

@@ -5,6 +5,8 @@ import com.lms.learning.application.query.EnrolledStudents;
 import com.lms.learning.application.query.EnrolledStudentQuizAccess;
 import com.lms.learning.application.usecase.CompleteQuizLessonsUseCase;
 import com.lms.identity.contracts.UserDirectory;
+import com.lms.identity.contracts.UserPermissions;
+import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.learning.application.query.CertificateQuery;
 import com.lms.learning.infrastructure.PdfBoxCertificateRenderer;
 import com.lms.course.contracts.CourseSummaryQuery;
@@ -38,8 +40,10 @@ class LearningConfig {
     @Bean
     EnrollUseCase enrollUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
                                 CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
-                                EventPublisher publisher, Clock clock) {
-        return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock);
+                                EventPublisher publisher, Clock clock, UserPermissions permissions,
+                                CourseMembershipQuery memberships) {
+        return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
+                permissions, memberships);
     }
 
     @Bean

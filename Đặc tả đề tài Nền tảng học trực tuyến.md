@@ -21,10 +21,10 @@ Nhóm 5 người xây dựng nền tảng học trực tuyến kiểu Coursera h
 
 | Actor        | Việc chính                                                                                              |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
-| Admin        | Khóa/mở người dùng, gán vai trò, quản lý danh mục đơn giản                                   |
+| Admin        | Tạo tài khoản, khóa/mở người dùng, gán vai trò, quản lý danh mục đơn giản |
 | Giảng viên | Tạo khóa học, upload video, soạn bài kiểm tra, chấm bài tập, trả lời hỏi đáp, xem báo cáo |
 | Trợ giảng  | Chấm bài tập, trả lời hỏi đáp trong khóa được phân công                                     |
-| Học viên   | Đăng ký khóa, xem bài, làm bài kiểm tra, nộp bài tập, hỏi đáp, nhận chứng chỉ            |
+| Học viên   | Tự đăng ký tài khoản, đăng ký khóa, xem bài, làm bài kiểm tra, nộp bài tập, hỏi đáp, nhận chứng chỉ |
 
 ## 2. Yêu cầu
 
@@ -34,7 +34,7 @@ Hệ thống gồm 5 module nghiệp vụ và 1 module phụ **Identity**. Mỗi
 
 | Module                                   | MVP (bắt buộc)                                                                                                                                                                                                                                                                                                                                                | Mở rộng (nếu còn thời gian)             |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| M0. Identity (phụ)                      | Đăng nhập, JWT; vai trò hệ thống; khóa/mở người dùng, gán vai trò (tài khoản mẫu có thể tạo bằng seed)                                                                                                                                                                                                                                      | —                                           |
+| M0. Identity (phụ)                      | Đăng ký, đăng nhập, JWT; RBAC với ba vai trò hệ thống; khóa/mở người dùng, gán vai trò (tài khoản mẫu có thể tạo bằng seed)                                                                                                                                                                                                                                      | —                                           |
 | M1. Khóa học và nội dung             | Cây Khóa → Chương → Bài; 4 loại bài: video, bài đọc (Markdown), tài liệu tải về, bài kiểm tra; tài liệu đính kèm và hạn mở bài; API nhận thứ tự bài mới (chưa cần kéo thả); xuất bản/ẩn khóa; thành viên khóa (giảng viên, trợ giảng); nhân bản khóa (một API, dùng lại file media); danh mục đơn giản | Duyệt khóa học bởi admin                 |
 | M2. Video và media                      | Bài video từ YouTube; upload video, ảnh, PDF; chuyển video sang HLS và phát hỗ trợ tua; link xem có hạn cho video upload, chỉ người đã đăng ký mới được cấp. Làm theo bậc (xem bảng dưới)                                                                                                                                           | —                                           |
 | M3. Học tập và tiến độ             | Đăng ký khóa (miễn phí hoặc bằng mã lớp); đánh dấu hoàn thành bài; lưu vị trí xem để xem tiếp; % hoàn thành khóa; mở khóa bài theo điều kiện (xem đủ 80% video, đạt bài kiểm tra trước); chứng chỉ PDF một mẫu cố định                                                                                            | —                                           |
@@ -164,7 +164,7 @@ infrastructure ──► application, domain
 
 ### 3.6. Phân quyền
 
-Hai lớp: **vai trò hệ thống** (Admin, người dùng thường) và **tư cách trong từng khóa** (giảng viên, trợ giảng, học viên). Kiểm tra quyền theo khóa ở use case, không chỉ ở filter. Ví dụ trợ giảng chỉ chấm được khóa được phân công.
+Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, học viên) và **tư cách trong từng khóa** (giảng viên, trợ giảng). Mỗi vai trò là một tập quyền. Kiểm tra quyền ở use case, không chỉ ở filter. Ví dụ trợ giảng chỉ chấm được khóa được phân công, và không xem được ngân hàng câu hỏi hay báo cáo.
 
 ### 3.7. Vì sao không chọn kiến trúc khác
 

@@ -38,8 +38,8 @@ class WalkingSkeletonIT {
     @Test
     void courseStatisticsFollowStudentActivity() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
-        var student = api.newUser(false);
+        var teacher = api.newInstructor();
+        var student = api.newStudent();
         var course = CourseFixture.published(api, teacher, 1);
         var statsPath = "/api/v1/courses/" + course.courseId() + "/stats";
 
@@ -76,8 +76,8 @@ class WalkingSkeletonIT {
     @Test
     void rolledBackUseCaseLeavesNeitherDataNorEvent() throws Exception {
         var api = new ApiTestClient(context);
-        var student = api.newUser(false);
-        var course = CourseFixture.published(api, api.newUser(false), 1);
+        var student = api.newStudent();
+        var course = CourseFixture.published(api, api.newInstructor(), 1);
         var enrolled = api.post("/api/v1/courses/" + course.courseId() + "/enrollments",
                 student.token(), null).andExpect(status().isCreated());
         var enrollmentId = UUID.fromString(ApiTestClient.read(enrolled, "$.id"));

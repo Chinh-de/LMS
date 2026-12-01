@@ -17,6 +17,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.lms.identity.application.usecase.CreateAccountUseCase;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.web.bind.annotation.PostMapping;
+
 import java.util.UUID;
 
 @RestController
@@ -25,12 +33,21 @@ class AdminUserController {
 
     record UpdateUserRequest(UserStatus status, SystemRole role) {}
 
+    record CreateUserRequest(@NotBlank @Email @Size(max = 254) String email,
+                             @NotBlank @Size(max = 200) String displayName,
+                             @NotBlank @Size(min = 8, max = 128) String password,
+                             @NotNull SystemRole role) {}
+
+    record CreatedResponse(UUID id) {}
+
+    private final CreateAccountUseCase accounts;
     private final UpdateUserUseCase updateUser;
     private final CurrentUserProvider currentUser;
     private final ListUsersQuery listUsers;
 
     AdminUserController(UpdateUserUseCase updateUser, CurrentUserProvider currentUser,
-                        ListUsersQuery listUsers) {
+                        ListUsersQuery listUsers, CreateAccountUseCase accounts) {
+        this.accounts = accounts;
         this.listUsers = listUsers;
         this.updateUser = updateUser;
         this.currentUser = currentUser;
@@ -40,6 +57,14 @@ class AdminUserController {
     PageResult<ListUsersQuery.Item> list(@RequestParam(defaultValue = "0") int page,
                                          @RequestParam(defaultValue = "20") int size) {
         return listUsers.execute(new PageQuery(page, size));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    CreatedResponse create(@Valid @RequestBody CreateUserRequest request) {
+        var account = new CreateAccountUseCase.Account(
+                request.email(), request.displayName(), request.password());
+        return new CreatedResponse(accounts.createByAdmin(currentUser.require().id(), account, request.role()));
     }
 
     @PatchMapping("/{userId}")

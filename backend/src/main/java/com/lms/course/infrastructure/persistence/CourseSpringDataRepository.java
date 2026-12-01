@@ -29,8 +29,8 @@ interface CourseSpringDataRepository extends JpaRepository<CourseJpaEntity, UUID
                                                      @Param("categoryId") UUID categoryId, Pageable pageable);
 
     @Query(value = """
-            select new com.lms.course.application.port.CourseCatalog$CourseSummary(c.id, c.title, c.status)
+            select new com.lms.course.application.port.CourseCatalog$ManagedCourse(c.id, c.title, c.status, value(m))
             from CourseJpaEntity c join c.members m where key(m) = :userId order by c.title, c.id""",
             countQuery = "select count(c) from CourseJpaEntity c join c.members m where key(m) = :userId")
-    Page<CourseSummary> summariesByMember(@Param("userId") UUID userId, Pageable pageable);
+    Page<com.lms.course.application.port.CourseCatalog.ManagedCourse> summariesByMember(@Param("userId") UUID userId, Pageable pageable);
 }

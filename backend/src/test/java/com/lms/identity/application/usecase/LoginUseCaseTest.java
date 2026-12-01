@@ -43,7 +43,7 @@ class LoginUseCaseTest {
 
     private User existing() {
         var user = User.register(
-                UUID.randomUUID(), new Email("an@lms.test"), "An", "hashed:secret", SystemRole.USER);
+                UUID.randomUUID(), new Email("an@lms.test"), "An", "hashed:secret", SystemRole.STUDENT);
         users.save(user);
         return user;
     }

@@ -40,7 +40,7 @@ class MultipartUploadIT {
     @Test
     void aLargeFileIsUploadedInPartsAndOnlyAcceptedWhenComplete() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var file = new byte[PART + 1024];
         System.arraycopy("%PDF-1.7".getBytes(), 0, file, 0, 8);

@@ -37,11 +37,23 @@ public class ApiTestClient {
         this.hasher = context.getBean(PasswordHasher.class);
     }
 
-    public TestUser newUser(boolean admin) throws Exception {
+    public TestUser newStudent() throws Exception {
+        return newUser(SystemRole.STUDENT);
+    }
+
+    public TestUser newInstructor() throws Exception {
+        return newUser(SystemRole.INSTRUCTOR);
+    }
+
+    public TestUser newAdmin() throws Exception {
+        return newUser(SystemRole.ADMIN);
+    }
+
+    private TestUser newUser(SystemRole role) throws Exception {
         var id = UUID.randomUUID();
         var email = id + "@lms.test";
         users.save(User.register(id, new Email(email), "Người dùng thử", hasher.hash(PASSWORD),
-                admin ? SystemRole.ADMIN : SystemRole.USER));
+                role));
         var login = post("/api/v1/auth/login", null,
                 "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")
                 .andExpect(status().isOk());

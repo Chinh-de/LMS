@@ -11,6 +11,9 @@ import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.ConflictException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
+import com.lms.shared.kernel.Permission;
+import com.lms.identity.contracts.UserPermissions;
+import com.lms.course.contracts.CourseMembershipQuery;
 
 import java.time.Clock;
 import java.util.UUID;
@@ -25,10 +28,15 @@ public class EnrollUseCase {
     private final UnitOfWork unitOfWork;
     private final EventPublisher publisher;
     private final Clock clock;
+    private final UserPermissions permissions;
+    private final CourseMembershipQuery memberships;
 
     public EnrollUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
                          CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
-                         EventPublisher publisher, Clock clock) {
+                         EventPublisher publisher, Clock clock,
+                         UserPermissions permissions, CourseMembershipQuery memberships) {
+        this.permissions = permissions;
+        this.memberships = memberships;
         this.policy = policy;
         this.enrollments = enrollments;
         this.outlines = outlines;
@@ -39,6 +47,12 @@ public class EnrollUseCase {
 
     public UUID execute(Command command) {
         return unitOfWork.execute(() -> {
+            if (!permissions.allows(command.studentId(), Permission.COURSE_ENROLL)) {
+                throw new ForbiddenException("student_required", "Chỉ tài khoản học viên được đăng ký học");
+            }
+            if (memberships.roleOf(command.studentId(), command.courseId()).isPresent()) {
+                throw new ForbiddenException("course_staff", "Bạn đang phụ trách khóa này nên không đăng ký học");
+            }
             if (outlines.findPublished(command.courseId()).isEmpty()) {
                 throw new NotFoundException("course_not_found", "Không tìm thấy khóa học");
             }

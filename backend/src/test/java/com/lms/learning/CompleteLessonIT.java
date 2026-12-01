@@ -43,8 +43,8 @@ class CompleteLessonIT {
     @Test
     void studentCompletesALessonThroughTheApi() throws Exception {
         var api = new ApiTestClient(context);
-        var course = CourseFixture.published(api, api.newUser(false), 2);
-        var student = api.newUser(false);
+        var course = CourseFixture.published(api, api.newInstructor(), 2);
+        var student = api.newStudent();
         var enrollmentId = enroll(api, student, course);
         var path = "/api/v1/enrollments/" + enrollmentId + "/lessons/" + course.lessonIds().getFirst()
                 + "/completion";
@@ -53,7 +53,7 @@ class CompleteLessonIT {
                 .andExpect(jsonPath("$.progressPercent").value(50));
         api.post(path, student.token(), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.progressPercent").value(50));
-        api.post(path, api.newUser(false).token(), null).andExpect(status().isForbidden());
+        api.post(path, api.newStudent().token(), null).andExpect(status().isForbidden());
         api.post("/api/v1/courses/" + course.courseId() + "/enrollments", student.token(), null)
                 .andExpect(status().isConflict());
     }
@@ -61,7 +61,7 @@ class CompleteLessonIT {
     @Test
     void concurrentWatchReportsKeepBothSegments() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId();
         String sectionId = ApiTestClient.read(api.get(base, teacher.token()), "$.sections[0].id");
@@ -70,7 +70,7 @@ class CompleteLessonIT {
                                 + "\"data\":{\"source\":\"YOUTUBE\",\"youtubeId\":\"dQw4w9WgXcQ\"}}")
                 .andExpect(status().isCreated());
         var video = UUID.fromString(ApiTestClient.read(created, "$.id"));
-        var student = api.newUser(false);
+        var student = api.newStudent();
         var enrollmentId = UUID.fromString(enroll(api, student, course));
         var firstDone = "/api/v1/enrollments/" + enrollmentId + "/lessons/"
                 + course.lessonIds().getFirst() + "/completion";

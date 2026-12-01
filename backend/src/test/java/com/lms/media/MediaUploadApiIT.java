@@ -45,10 +45,10 @@ class MediaUploadApiIT {
     @Test
     void instructorUploadsADocumentThroughASignedUrl() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var path = "/api/v1/courses/" + course.courseId() + "/media";
-        var stranger = api.newUser(false);
+        var stranger = api.newStudent();
 
         api.post(path, stranger.token(), request(PDF.length)).andExpect(status().isForbidden());
         var started = api.post(path, teacher.token(), request(PDF.length)).andExpect(status().isCreated());
@@ -73,7 +73,7 @@ class MediaUploadApiIT {
     @Test
     void renamedExecutableIsRejected() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var bytes = "MZ this is not a pdf".getBytes(StandardCharsets.US_ASCII);
         var started = api.post("/api/v1/courses/" + course.courseId() + "/media", teacher.token(),

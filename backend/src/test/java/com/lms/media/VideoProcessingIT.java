@@ -50,7 +50,7 @@ class VideoProcessingIT {
 
     private Uploaded upload(byte[] bytes) throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var started = api.post("/api/v1/courses/" + course.courseId() + "/media", teacher.token(),
                 "{\"fileName\":\"v.mp4\",\"contentType\":\"video/mp4\",\"size\":" + bytes.length + "}");
@@ -108,7 +108,7 @@ class VideoProcessingIT {
                         "{\"title\":\"Video\",\"type\":\"VIDEO\",\"data\":{\"source\":\"UPLOAD\","
                                 + "\"assetId\":\"" + video.assetId() + "\"}}")
                 .andExpect(status().isCreated());
-        var student = api.newUser(false);
+        var student = api.newStudent();
         var playbackPath = "/api/v1/media/" + video.assetId() + "/playback";
 
         api.post(playbackPath, student.token(), null).andExpect(status().isForbidden());
@@ -134,7 +134,7 @@ class VideoProcessingIT {
         // Khóa bản sao dùng lại file: học viên của bản sao cũng phải xem được
         var copied = api.post(base + "/copy", teacher.token(), null);
         String copyBase = "/api/v1/courses/" + ApiTestClient.<String>read(copied, "$.id");
-        var other = api.newUser(false);
+        var other = api.newStudent();
         api.post(playbackPath, other.token(), null).andExpect(status().isForbidden());
         api.post(copyBase + "/publish", teacher.token(), null).andExpect(status().isNoContent());
         var joined = api.post(copyBase + "/enrollments", other.token(), null).andExpect(status().isCreated());

@@ -25,7 +25,8 @@ class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers("/api/v1/auth/login", "/actuator/health", "/error").permitAll()
+                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/actuator/health", "/error")
+                        .permitAll()
                         // Token đã ký trong đường dẫn thay cho header đăng nhập
                         .requestMatchers(HttpMethod.GET, "/api/v1/playback/*/*.m3u8").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

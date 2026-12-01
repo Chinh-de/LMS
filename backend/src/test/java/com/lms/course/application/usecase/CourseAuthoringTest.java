@@ -54,7 +54,7 @@ class CourseAuthoringTest {
             return work.get();
         }
     };
-    private final CreateCourseUseCase create = new CreateCourseUseCase(courses, unitOfWork);
+    private final CreateCourseUseCase create = new CreateCourseUseCase(courses, unitOfWork, (userId, permission) -> true);
     private final List<IntegrationEvent> published = new ArrayList<>();
     private final OutlineChanges changes = new OutlineChanges(published::addAll, Clock.systemUTC());
     private final Map<UUID, MediaAssetQuery.AssetInfo> assets = new HashMap<>();

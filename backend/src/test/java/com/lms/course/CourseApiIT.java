@@ -25,8 +25,8 @@ class CourseApiIT {
     @Test
     void courseTreeIsPersistedEditedAndVisibleOnlyToStaff() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
-        var stranger = api.newUser(false);
+        var teacher = api.newInstructor();
+        var stranger = api.newStudent();
         var course = CourseFixture.published(api, teacher, 2);
         var base = "/api/v1/courses/" + course.courseId();
 
@@ -47,7 +47,7 @@ class CourseApiIT {
     @Test
     void orderSettingsAndVisibilityArePersisted() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 2);
         var base = "/api/v1/courses/" + course.courseId();
         var first = course.lessonIds().get(0);
@@ -75,7 +75,7 @@ class CourseApiIT {
     void blankTitleIsRejected() throws Exception {
         var api = new ApiTestClient(context);
 
-        api.post("/api/v1/courses", api.newUser(false).token(), "{\"title\":\" \"}")
+        api.post("/api/v1/courses", api.newStudent().token(), "{\"title\":\" \"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("validation_failed"));
     }

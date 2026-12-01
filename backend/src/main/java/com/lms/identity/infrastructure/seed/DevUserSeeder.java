@@ -32,9 +32,9 @@ class DevUserSeeder implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         seed("admin@lms.test", "Quản trị viên", SystemRole.ADMIN);
-        seed("giangvien@lms.test", "Giảng viên mẫu", SystemRole.USER);
-        seed("trogiang@lms.test", "Trợ giảng mẫu", SystemRole.USER);
-        seed("hocvien@lms.test", "Học viên mẫu", SystemRole.USER);
+        seed("giangvien@lms.test", "Giảng viên mẫu", SystemRole.INSTRUCTOR);
+        seed("trogiang@lms.test", "Trợ giảng mẫu", SystemRole.STUDENT);
+        seed("hocvien@lms.test", "Học viên mẫu", SystemRole.STUDENT);
     }
 
     private void seed(String address, String name, SystemRole role) {

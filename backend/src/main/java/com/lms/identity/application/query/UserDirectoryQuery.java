@@ -3,6 +3,8 @@ package com.lms.identity.application.query;
 import com.lms.identity.application.port.UserRepository;
 import com.lms.identity.contracts.UserDirectory;
 import com.lms.identity.contracts.UserSummary;
+import com.lms.identity.contracts.UserPermissions;
+import com.lms.shared.kernel.Permission;
 import com.lms.identity.domain.user.Email;
 import com.lms.identity.domain.user.User;
 import com.lms.shared.kernel.DomainException;
@@ -12,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public class UserDirectoryQuery implements UserDirectory {
+public class UserDirectoryQuery implements UserDirectory, UserPermissions {
 
     private final UserRepository users;
 
@@ -27,6 +29,11 @@ public class UserDirectoryQuery implements UserDirectory {
         } catch (DomainException malformed) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public boolean allows(UUID userId, Permission permission) {
+        return users.findById(userId).filter(u -> u.allows(permission)).isPresent();
     }
 
     @Override

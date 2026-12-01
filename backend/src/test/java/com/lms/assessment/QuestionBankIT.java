@@ -28,13 +28,13 @@ class QuestionBankIT {
     @Test
     void instructorsManageTheBankAndStudentsNeverSeeIt() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId() + "/questions";
-        var student = api.newUser(false);
+        var student = api.newStudent();
         api.post("/api/v1/courses/" + course.courseId() + "/enrollments", student.token(), null)
                 .andExpect(status().isCreated());
-        var assistant = api.newUser(false);
+        var assistant = api.newStudent();
         api.put("/api/v1/courses/" + course.courseId() + "/members", teacher.token(),
                         "{\"email\":\"" + assistant.email() + "\",\"role\":\"ASSISTANT\"}")
                 .andExpect(status().is2xxSuccessful());
@@ -46,7 +46,9 @@ class QuestionBankIT {
 
         api.get(base, student.token()).andExpect(status().isForbidden());
         api.post(base, assistant.token(), body("X", "EASY", "Câu 3")).andExpect(status().isForbidden());
-        api.get(base, assistant.token()).andExpect(jsonPath("$.total").value(2));
+        // Ngân hàng có đáp án nên trợ giảng không được xem
+        api.get(base, assistant.token()).andExpect(status().isForbidden());
+        api.get(base, teacher.token()).andExpect(jsonPath("$.total").value(2));
         api.get(base + "?topic=Pattern&difficulty=EASY", teacher.token())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].text").value("Câu 1"))
@@ -60,7 +62,7 @@ class QuestionBankIT {
                 .andExpect(status().isUnprocessableContent());
 
         // Giảng viên khóa khác không được đụng vào câu hỏi này, kể cả qua URL khóa của họ
-        var stranger = api.newUser(false);
+        var stranger = api.newInstructor();
         var otherCourse = CourseFixture.published(api, stranger, 1);
         api.delete(base + "/" + id, stranger.token()).andExpect(status().isForbidden());
         api.delete("/api/v1/courses/" + otherCourse.courseId() + "/questions/" + id, stranger.token())

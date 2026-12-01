@@ -41,12 +41,12 @@ class CategoryController {
     @PostMapping("/api/v1/admin/categories")
     @ResponseStatus(HttpStatus.CREATED)
     CreatedResponse create(@Valid @RequestBody CategoryRequest request) {
-        return new CreatedResponse(categories.create(currentUser.require().admin(), request.name()));
+        return new CreatedResponse(categories.create(currentUser.require().id(), request.name()));
     }
 
     @DeleteMapping("/api/v1/admin/categories/{categoryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID categoryId) {
-        categories.delete(currentUser.require().admin(), categoryId);
+        categories.delete(currentUser.require().id(), categoryId);
     }
 }

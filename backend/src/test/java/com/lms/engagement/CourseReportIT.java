@@ -24,11 +24,11 @@ class CourseReportIT {
     @Test
     void staffSeeAndExportProgressAndScores() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId();
-        var finisher = api.newUser(false);
-        var starter = api.newUser(false);
+        var finisher = api.newStudent();
+        var starter = api.newStudent();
         String enrollmentId = ApiTestClient.read(api.post(base + "/enrollments", finisher.token(), null), "$.id");
         api.post(base + "/enrollments", starter.token(), null).andExpect(status().isCreated());
         api.post("/api/v1/enrollments/" + enrollmentId + "/lessons/" + course.lessonIds().getFirst()

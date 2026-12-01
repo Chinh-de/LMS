@@ -48,7 +48,7 @@ public class QuestionBankUseCases {
 
     public PageResult<Question> list(UUID actorId, UUID courseId, String topic, Difficulty difficulty,
                                      PageQuery page) {
-        staff.requireStaff(actorId, courseId);
+        staff.requireInstructor(actorId, courseId);
         return questions.find(courseId, topic, difficulty, page);
     }
 

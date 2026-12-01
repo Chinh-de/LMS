@@ -2,6 +2,6 @@ package com.lms.identity.contracts;
 
 import java.util.UUID;
 
-/** Người đang gọi API. {@code admin} là vai trò hệ thống, không phải quyền trong khóa học. */
-public record CurrentUser(UUID id, boolean admin) {
+/** Người đang gọi API. Quyền được kiểm tra trong use case, qua {@link UserPermissions}. */
+public record CurrentUser(UUID id) {
 }

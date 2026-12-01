@@ -2,6 +2,7 @@ package com.lms.engagement.application.usecase;
 
 import com.lms.assessment.contracts.CourseScores;
 import com.lms.course.contracts.CourseMembershipQuery;
+import com.lms.course.contracts.CourseRole;
 import com.lms.course.contracts.CourseSummaryQuery;
 import com.lms.engagement.application.port.ReportRenderer;
 import com.lms.engagement.domain.CourseReport;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Báo cáo cho giảng viên và trợ giảng, dựng khi được hỏi từ dữ liệu hiện tại của các module. */
+/** Báo cáo cho giảng viên, dựng khi được hỏi từ dữ liệu hiện tại của các module. */
 public class CourseReportQuery {
 
     public record Export(String fileName, String contentType, byte[] content) {}
@@ -45,8 +46,8 @@ public class CourseReportQuery {
     }
 
     public CourseReport report(UUID actorId, UUID courseId) {
-        if (memberships.roleOf(actorId, courseId).isEmpty()) {
-            throw new ForbiddenException("not_course_staff", "Chỉ giảng viên và trợ giảng của khóa được xem");
+        if (memberships.roleOf(actorId, courseId).filter(CourseRole.INSTRUCTOR::equals).isEmpty()) {
+            throw new ForbiddenException("not_instructor", "Chỉ giảng viên của khóa được xem");
         }
         var title = courses.summaries(List.of(courseId)).stream().findFirst()
                 .orElseThrow(() -> new NotFoundException("course_not_found", "Không tìm thấy khóa học"))

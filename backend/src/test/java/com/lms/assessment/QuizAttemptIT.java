@@ -49,7 +49,7 @@ class QuizAttemptIT {
 
     private Setup setup(int maxAttempts) throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId();
         api.post(base + "/questions", teacher.token(), """
@@ -64,7 +64,7 @@ class QuizAttemptIT {
         String quizLessonId = ApiTestClient.read(api.post(base + "/sections/" + sectionId + "/lessons",
                 teacher.token(), "{\"title\":\"Kiểm tra\",\"type\":\"QUIZ\",\"data\":{\"quizId\":\""
                         + quizId + "\"}}").andExpect(status().isCreated()), "$.id");
-        var student = api.newUser(false);
+        var student = api.newStudent();
         String enrollmentId = ApiTestClient.read(api.post(base + "/enrollments", student.token(), null)
                 .andExpect(status().isCreated()), "$.id");
         var setup = new Setup(api, teacher, student, course.courseId(), quizId, quizLessonId, enrollmentId);
@@ -103,7 +103,7 @@ class QuizAttemptIT {
         api.put(attempt + "/answers", token, answers(1, questionId, "cũ đến muộn"))
                 .andExpect(jsonPath("$.revision").value(2))
                 .andExpect(jsonPath("$.answers." + questionId + ".text").value("Dap-An-Bi-Mat"));
-        api.get(attempt, api.newUser(false).token()).andExpect(status().isForbidden());
+        api.get(attempt, api.newStudent().token()).andExpect(status().isForbidden());
 
         api.post(attempt + "/submission", token, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.scorePercent").value(100));

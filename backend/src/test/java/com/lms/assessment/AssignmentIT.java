@@ -57,12 +57,12 @@ class AssignmentIT {
     @Test
     void studentsSubmitFilesAndStaffGradeThem() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId();
-        var student = api.newUser(false);
-        var classmate = api.newUser(false);
-        var outsider = api.newUser(false);
+        var student = api.newStudent();
+        var classmate = api.newStudent();
+        var outsider = api.newStudent();
         for (var learner : new ApiTestClient.TestUser[]{student, classmate}) {
             api.post(base + "/enrollments", learner.token(), null).andExpect(status().isCreated());
         }
@@ -123,10 +123,10 @@ class AssignmentIT {
     @Test
     void anExtensionLetsOneStudentSubmitAfterTheDeadline() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId();
-        var student = api.newUser(false);
+        var student = api.newStudent();
         api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
         String assignmentId = ApiTestClient.read(api.post(base + "/assignments", teacher.token(),
                 "{\"title\":\"Trễ\",\"instructions\":\"x\",\"maxScore\":10,\"dueAt\":\""

@@ -1,5 +1,7 @@
 package com.lms.identity.domain.user;
 
+import com.lms.shared.kernel.Permission;
+
 import java.util.UUID;
 
 public class User {
@@ -48,8 +50,8 @@ public class User {
         return status == UserStatus.ACTIVE;
     }
 
-    public boolean isAdmin() {
-        return role == SystemRole.ADMIN;
+    public boolean allows(Permission permission) {
+        return isActive() && role.permissions().contains(permission);
     }
 
     public UUID id() {

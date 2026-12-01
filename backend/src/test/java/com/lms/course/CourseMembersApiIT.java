@@ -27,8 +27,8 @@ class CourseMembersApiIT {
     @Test
     void instructorManagesAssistantsAndAccessFollows() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
-        var assistant = api.newUser(false);
+        var teacher = api.newInstructor();
+        var assistant = api.newStudent();
         var course = CourseFixture.published(api, teacher, 1);
         var base = "/api/v1/courses/" + course.courseId();
 
@@ -36,7 +36,7 @@ class CourseMembersApiIT {
         api.put(base + "/members", teacher.token(), member(assistant.email().toUpperCase(), "ASSISTANT"))
                 .andExpect(status().isNoContent());
         api.get(base, assistant.token()).andExpect(status().isOk());
-        api.get(base + "/members", assistant.token())
+        api.get(base + "/members", teacher.token())
                 .andExpect(jsonPath("$[*].email").value(hasItem(assistant.email())));
         api.put(base + "/members", assistant.token(), member(assistant.email(), "INSTRUCTOR"))
                 .andExpect(status().isForbidden());
@@ -53,11 +53,11 @@ class CourseMembersApiIT {
     @Test
     void listsSeparatePublishedCatalogFromMyCourses() throws Exception {
         var api = new ApiTestClient(context);
-        var teacher = api.newUser(false);
+        var teacher = api.newInstructor();
         var visible = CourseFixture.published(api, teacher, 1);
         var created = api.post("/api/v1/courses", teacher.token(), "{\"title\":\"Nháp\"}");
         String draftId = ApiTestClient.read(created, "$.id");
-        var student = api.newUser(false);
+        var student = api.newStudent();
 
         api.get("/api/v1/courses?size=100", student.token())
                 .andExpect(status().isOk())

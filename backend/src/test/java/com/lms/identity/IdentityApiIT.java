@@ -32,17 +32,17 @@ class IdentityApiIT {
 
     @Test
     void loggedInUserSeesOwnProfile() throws Exception {
-        var user = api.newUser(false);
+        var user = api.newStudent();
 
         api.get("/api/v1/auth/me", user.token())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(user.email()))
-                .andExpect(jsonPath("$.role").value("USER"));
+                .andExpect(jsonPath("$.role").value("STUDENT"));
     }
 
     @Test
     void regularUserCannotUseAdminApi() throws Exception {
-        var user = api.newUser(false);
+        var user = api.newStudent();
 
         api.patch("/api/v1/admin/users/" + user.id(), user.token(), "{\"role\":\"ADMIN\"}")
                 .andExpect(status().isForbidden());
@@ -50,9 +50,9 @@ class IdentityApiIT {
 
     @Test
     void onlyAdminsListAccountsAndPasswordHashesStayHidden() throws Exception {
-        var admin = api.newUser(true);
+        var admin = api.newAdmin();
 
-        api.get("/api/v1/admin/users", api.newUser(false).token()).andExpect(status().isForbidden());
+        api.get("/api/v1/admin/users", api.newStudent().token()).andExpect(status().isForbidden());
         api.get("/api/v1/admin/users?size=1", admin.token()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].email").isNotEmpty())
@@ -61,8 +61,8 @@ class IdentityApiIT {
 
     @Test
     void lockingAUserInvalidatesTheirExistingToken() throws Exception {
-        var admin = api.newUser(true);
-        var user = api.newUser(false);
+        var admin = api.newAdmin();
+        var user = api.newStudent();
 
         api.patch("/api/v1/admin/users/" + user.id(), admin.token(), "{\"status\":\"LOCKED\"}")
                 .andExpect(status().isNoContent());
@@ -72,19 +72,19 @@ class IdentityApiIT {
 
     @Test
     void roleChangeAppliesToAnExistingToken() throws Exception {
-        var admin = api.newUser(true);
-        var other = api.newUser(true);
+        var admin = api.newAdmin();
+        var other = api.newAdmin();
 
-        api.patch("/api/v1/admin/users/" + other.id(), admin.token(), "{\"role\":\"USER\"}")
+        api.patch("/api/v1/admin/users/" + other.id(), admin.token(), "{\"role\":\"STUDENT\"}")
                 .andExpect(status().isNoContent());
 
-        api.patch("/api/v1/admin/users/" + admin.id(), other.token(), "{\"role\":\"USER\"}")
+        api.patch("/api/v1/admin/users/" + admin.id(), other.token(), "{\"role\":\"STUDENT\"}")
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void adminCannotLockOrDemoteThemselves() throws Exception {
-        var admin = api.newUser(true);
+        var admin = api.newAdmin();
 
         api.patch("/api/v1/admin/users/" + admin.id(), admin.token(), "{\"status\":\"LOCKED\"}")
                 .andExpect(status().isUnprocessableContent())
@@ -93,7 +93,7 @@ class IdentityApiIT {
 
     @Test
     void repeatedFailuresBlockFurtherLoginAttempts() throws Exception {
-        var user = api.newUser(false);
+        var user = api.newStudent();
         var wrong = "{\"email\":\"" + user.email() + "\",\"password\":\"nope\"}";
         var right = "{\"email\":\"" + user.email() + "\",\"password\":\"test-password\"}";
         for (int i = 0; i < 5; i++) {
@@ -107,7 +107,7 @@ class IdentityApiIT {
 
     @Test
     void successfulLoginResetsTheFailureCount() throws Exception {
-        var user = api.newUser(false);
+        var user = api.newStudent();
         var wrong = "{\"email\":\"" + user.email() + "\",\"password\":\"nope\"}";
         var right = "{\"email\":\"" + user.email() + "\",\"password\":\"test-password\"}";
         for (int round = 0; round < 2; round++) {
@@ -120,7 +120,7 @@ class IdentityApiIT {
 
     @Test
     void wrongPasswordIsRejected() throws Exception {
-        var user = api.newUser(false);
+        var user = api.newStudent();
 
         api.post("/api/v1/auth/login", null,
                         "{\"email\":\"" + user.email() + "\",\"password\":\"nope\"}")

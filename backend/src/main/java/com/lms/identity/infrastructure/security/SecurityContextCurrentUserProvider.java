@@ -14,9 +14,7 @@ class SecurityContextCurrentUserProvider implements CurrentUserProvider {
     @Override
     public CurrentUser require() {
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token) {
-            boolean admin = token.getAuthorities().stream()
-                    .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-            return new CurrentUser(UUID.fromString(token.getName()), admin);
+            return new CurrentUser(UUID.fromString(token.getName()));
         }
         throw new IllegalStateException("No authenticated user");
     }

@@ -4,11 +4,15 @@ import com.lms.identity.application.port.UserRepository;
 import com.lms.identity.domain.user.SystemRole;
 import com.lms.shared.kernel.NotFoundException;
 
+import com.lms.shared.kernel.Permission;
+
+import java.util.Set;
 import java.util.UUID;
 
 public class GetProfileUseCase {
 
-    public record Profile(UUID id, String email, String displayName, SystemRole role) {}
+    public record Profile(UUID id, String email, String displayName, SystemRole role,
+                          Set<Permission> permissions) {}
 
     private final UserRepository users;
 
@@ -18,7 +22,8 @@ public class GetProfileUseCase {
 
     public Profile execute(UUID userId) {
         return users.findById(userId)
-                .map(u -> new Profile(u.id(), u.email().value(), u.displayName(), u.role()))
+                .map(u -> new Profile(u.id(), u.email().value(), u.displayName(), u.role(),
+                        u.role().permissions()))
                 .orElseThrow(() -> new NotFoundException("user_not_found", "Không tìm thấy người dùng"));
     }
 }

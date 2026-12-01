@@ -9,6 +9,8 @@ import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 
+import com.lms.shared.kernel.Permission;
+
 import java.util.UUID;
 
 public class UpdateUserUseCase {
@@ -26,7 +28,7 @@ public class UpdateUserUseCase {
 
     public void execute(Command command) {
         unitOfWork.execute(() -> {
-            if (users.findById(command.actorId()).filter(User::isAdmin).isEmpty()) {
+            if (users.findById(command.actorId()).filter(u -> u.allows(Permission.USER_MANAGE)).isEmpty()) {
                 throw new ForbiddenException("admin_required", "Chỉ admin được thực hiện");
             }
             // Ngăn admin tự khóa hoặc tự hạ quyền rồi không còn ai quản trị
