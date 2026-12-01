@@ -60,8 +60,8 @@ class MediaConfig {
     }
 
     @Bean
-    MediaAssetQueries mediaAssetQueries(MediaAssetRepository assets) {
-        return new MediaAssetQueries(assets);
+    MediaAssetQueries mediaAssetQueries(MediaAssetRepository assets, MediaStorage storage) {
+        return new MediaAssetQueries(assets, storage);
     }
 
     @Bean

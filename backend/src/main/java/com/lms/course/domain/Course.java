@@ -32,6 +32,9 @@ public class Course {
     private CourseStatus status;
     private UUID categoryId;
     private String enrollmentCode;
+    private String summary = "";
+    private String description = "";
+    private UUID coverAssetId;
 
     private Course(UUID id, String title, CourseStatus status, List<Section> sections,
                    List<Lesson> lessons, Map<UUID, MemberRole> members, Long version) {
@@ -51,10 +54,13 @@ public class Course {
 
     public static Course restore(UUID id, String title, CourseStatus status, List<Section> sections,
                                  List<Lesson> lessons, Map<UUID, MemberRole> members,
-                                 UUID categoryId, String enrollmentCode, Long version) {
+                                 UUID categoryId, String enrollmentCode, Intro intro, Long version) {
         var course = new Course(id, title, status, sections, lessons, members, version);
         course.categoryId = categoryId;
         course.enrollmentCode = enrollmentCode;
+        course.summary = intro.summary();
+        course.description = intro.description();
+        course.coverAssetId = intro.coverAssetId();
         return course;
     }
 
@@ -65,6 +71,9 @@ public class Course {
     public Course copy(UUID newCourseId, UUID ownerId) {
         var result = create(newCourseId, title + " (bản sao)", ownerId);
         result.categoryId = categoryId;
+        result.summary = summary;
+        result.description = description;
+        result.coverAssetId = coverAssetId;
         var sectionIds = new HashMap<UUID, UUID>();
         for (var section : activeSections()) {
             var newId = UUID.randomUUID();
@@ -76,6 +85,25 @@ public class Course {
                     l.position(), l.content(), l.availableFrom(), l.attachments(), false));
         }
         return result;
+    }
+
+    /** Phần giới thiệu khách xem được trước khi đăng ký. */
+    public void describe(String newSummary, String newDescription) {
+        if (newSummary.length() > Intro.MAX_SUMMARY || newDescription.length() > Intro.MAX_DESCRIPTION) {
+            throw new DomainException("intro_too_long", "Mô tả ngắn tối đa " + Intro.MAX_SUMMARY
+                    + " ký tự, mô tả đầy đủ tối đa " + Intro.MAX_DESCRIPTION);
+        }
+        summary = newSummary;
+        description = newDescription;
+    }
+
+    /** {@code assetId} bằng null để bỏ ảnh bìa. */
+    public void useCover(UUID assetId) {
+        coverAssetId = assetId;
+    }
+
+    public Intro intro() {
+        return new Intro(summary, description, coverAssetId);
     }
 
     public void categorize(UUID newCategoryId) {

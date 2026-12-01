@@ -5,6 +5,9 @@ import com.lms.course.contracts.QuizCatalog;
 import com.lms.course.application.port.CategoryStore;
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
+import com.lms.course.application.query.PublicCourseQuery;
+import com.lms.course.application.port.CourseCatalog;
+import com.lms.media.contracts.PublicImageLinks;
 import com.lms.course.application.query.AssetAudienceQueries;
 import com.lms.course.application.query.GetCourseTreeQuery;
 import com.lms.course.application.usecase.CategoryUseCases;
@@ -55,14 +58,21 @@ class CourseConfig {
     }
 
     @Bean
+    PublicCourseQuery publicCourseQuery(CourseCatalog catalog, CourseRepository courses,
+                                        CategoryStore categories, UserDirectory users,
+                                        PublicImageLinks images) {
+        return new PublicCourseQuery(catalog, courses, categories, users, images);
+    }
+
+    @Bean
     CategoryUseCases categoryUseCases(CategoryStore categories, UserPermissions permissions) {
         return new CategoryUseCases(categories, permissions);
     }
 
     @Bean
     CourseSettingsUseCases courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
-                                                  UnitOfWork unitOfWork) {
-        return new CourseSettingsUseCases(courses, categories, unitOfWork);
+                                                  UnitOfWork unitOfWork, MediaAssetQuery assets) {
+        return new CourseSettingsUseCases(courses, categories, unitOfWork, assets);
     }
 
     @Bean

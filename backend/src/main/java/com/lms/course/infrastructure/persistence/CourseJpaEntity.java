@@ -2,6 +2,7 @@ package com.lms.course.infrastructure.persistence;
 
 import com.lms.course.domain.Course;
 import com.lms.course.domain.CourseStatus;
+import com.lms.course.domain.Intro;
 import com.lms.course.domain.MemberRole;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -37,6 +38,11 @@ class CourseJpaEntity {
     @Column(name = "enrollment_code")
     private String enrollmentCode;
 
+    private String summary;
+    private String description;
+    @Column(name = "cover_asset_id")
+    private UUID coverAssetId;
+
     @ElementCollection
     @CollectionTable(name = "sections", schema = "course", joinColumns = @JoinColumn(name = "course_id"))
     private Set<SectionEmbeddable> sections = new HashSet<>();
@@ -64,6 +70,9 @@ class CourseJpaEntity {
         entity.version = course.version();
         entity.categoryId = course.categoryId();
         entity.enrollmentCode = course.enrollmentCode().orElse(null);
+        entity.summary = course.intro().summary();
+        entity.description = course.intro().description();
+        entity.coverAssetId = course.intro().coverAssetId();
         course.allSections().forEach(section -> entity.sections.add(SectionEmbeddable.from(section)));
         course.allLessons().forEach(lesson -> entity.lessons.add(LessonEmbeddable.from(lesson)));
         entity.members.putAll(course.members());
@@ -74,6 +83,7 @@ class CourseJpaEntity {
         return Course.restore(id, title, status,
                 sections.stream().map(SectionEmbeddable::toDomain).toList(),
                 lessons.stream().map(LessonEmbeddable::toDomain).toList(),
-                members, categoryId, enrollmentCode, version);
+                members, categoryId, enrollmentCode,
+                new Intro(summary, description, coverAssetId), version);
     }
 }

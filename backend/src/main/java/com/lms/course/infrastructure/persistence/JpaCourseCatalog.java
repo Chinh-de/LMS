@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.util.Locale;
 import java.util.UUID;
 
 @Repository
@@ -21,11 +22,9 @@ class JpaCourseCatalog implements CourseCatalog {
     }
 
     @Override
-    public PageResult<CourseSummary> published(UUID categoryId, PageQuery query) {
-        var page = categoryId == null
-                ? jpa.summariesByStatus(CourseStatus.PUBLISHED, pageable(query))
-                : jpa.summariesByStatusAndCategory(CourseStatus.PUBLISHED, categoryId, pageable(query));
-        return result(page, query);
+    public PageResult<CourseSummary> published(UUID categoryId, String text, PageQuery query) {
+        var needle = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+        return result(jpa.search(CourseStatus.PUBLISHED, categoryId, needle, pageable(query)), query);
     }
 
     @Override

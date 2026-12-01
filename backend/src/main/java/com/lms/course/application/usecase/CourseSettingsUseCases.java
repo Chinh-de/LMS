@@ -5,6 +5,8 @@ import com.lms.course.application.port.CourseRepository;
 import com.lms.course.domain.Course;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.NotFoundException;
+import com.lms.shared.kernel.DomainException;
+import com.lms.media.contracts.MediaAssetQuery;
 
 import java.security.SecureRandom;
 import java.util.UUID;
@@ -21,8 +23,11 @@ public class CourseSettingsUseCases {
     private final CourseRepository courses;
     private final CategoryStore categories;
     private final UnitOfWork unitOfWork;
+    private final MediaAssetQuery assets;
 
-    public CourseSettingsUseCases(CourseRepository courses, CategoryStore categories, UnitOfWork unitOfWork) {
+    public CourseSettingsUseCases(CourseRepository courses, CategoryStore categories, UnitOfWork unitOfWork,
+                                  MediaAssetQuery assets) {
+        this.assets = assets;
         this.courses = courses;
         this.categories = categories;
         this.unitOfWork = unitOfWork;
@@ -34,6 +39,23 @@ public class CourseSettingsUseCases {
                 throw new NotFoundException("category_not_found", "Không tìm thấy danh mục");
             }
             course.categorize(categoryId);
+        });
+    }
+
+    public void describe(UUID actorId, UUID courseId, String summary, String description) {
+        change(actorId, courseId, course -> course.describe(summary.strip(), description.strip()));
+    }
+
+    public void useCover(UUID actorId, UUID courseId, UUID assetId) {
+        change(actorId, courseId, course -> {
+            // Ảnh bìa công khai nên chỉ nhận ảnh của chính khóa này
+            boolean acceptable = assetId == null || assets.find(assetId)
+                    .filter(a -> a.image() && a.usable() && a.courseId().equals(courseId))
+                    .isPresent();
+            if (!acceptable) {
+                throw new DomainException("cover_not_usable", "Ảnh bìa phải là ảnh đã tải lên cho khóa này");
+            }
+            course.useCover(assetId);
         });
     }
 

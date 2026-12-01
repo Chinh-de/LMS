@@ -52,6 +52,10 @@ public enum FileKind {
         return true;
     }
 
+    public boolean isImage() {
+        return this == PNG || this == JPEG;
+    }
+
     public boolean needsProcessing() {
         return this == MP4;
     }

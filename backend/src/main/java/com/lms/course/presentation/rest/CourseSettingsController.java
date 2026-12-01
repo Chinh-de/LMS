@@ -2,6 +2,9 @@ package com.lms.course.presentation.rest;
 
 import com.lms.course.application.usecase.CourseSettingsUseCases;
 import com.lms.identity.contracts.CurrentUserProvider;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +26,11 @@ class CourseSettingsController {
 
     record CodeResponse(String code) {}
 
+    record IntroRequest(@NotNull @Size(max = 300) String summary, @NotNull @Size(max = 5000) String description) {}
+
+    /** {@code assetId} bằng null để bỏ ảnh bìa. */
+    record CoverRequest(UUID assetId) {}
+
     record CreatedResponse(UUID id) {}
 
     private final CourseSettingsUseCases settings;
@@ -37,6 +45,18 @@ class CourseSettingsController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void categorize(@PathVariable UUID courseId, @RequestBody CategoryAssignment request) {
         settings.categorize(actor(), courseId, request.categoryId());
+    }
+
+    @PutMapping("/intro")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void describe(@PathVariable UUID courseId, @Valid @RequestBody IntroRequest request) {
+        settings.describe(actor(), courseId, request.summary(), request.description());
+    }
+
+    @PutMapping("/cover")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void useCover(@PathVariable UUID courseId, @RequestBody CoverRequest request) {
+        settings.useCover(actor(), courseId, request.assetId());
     }
 
     @PostMapping("/enrollment-code")

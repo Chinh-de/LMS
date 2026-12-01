@@ -12,21 +12,20 @@ import java.util.UUID;
 
 interface CourseSpringDataRepository extends JpaRepository<CourseJpaEntity, UUID> {
 
+    // locate thay cho like để % và _ người dùng gõ không thành ký tự đại diện
     @Query(value = """
-            select new com.lms.course.application.port.CourseCatalog$CourseSummary(c.id, c.title, c.status)
-            from CourseJpaEntity c where c.status = :status order by c.title, c.id""",
-            countQuery = "select count(c) from CourseJpaEntity c where c.status = :status")
-    Page<CourseSummary> summariesByStatus(@Param("status") CourseStatus status, Pageable pageable);
-
-    @Query(value = """
-            select new com.lms.course.application.port.CourseCatalog$CourseSummary(c.id, c.title, c.status)
-            from CourseJpaEntity c where c.status = :status and c.categoryId = :categoryId
+            select new com.lms.course.application.port.CourseCatalog$CourseSummary(
+                c.id, c.title, c.summary, c.categoryId, c.coverAssetId)
+            from CourseJpaEntity c where c.status = :status
+              and (:categoryId is null or c.categoryId = :categoryId)
+              and (:text = '' or locate(:text, lower(c.title)) > 0 or locate(:text, lower(c.summary)) > 0)
             order by c.title, c.id""",
             countQuery = """
-            select count(c) from CourseJpaEntity c
-            where c.status = :status and c.categoryId = :categoryId""")
-    Page<CourseSummary> summariesByStatusAndCategory(@Param("status") CourseStatus status,
-                                                     @Param("categoryId") UUID categoryId, Pageable pageable);
+            select count(c) from CourseJpaEntity c where c.status = :status
+              and (:categoryId is null or c.categoryId = :categoryId)
+              and (:text = '' or locate(:text, lower(c.title)) > 0 or locate(:text, lower(c.summary)) > 0)""")
+    Page<CourseSummary> search(@Param("status") CourseStatus status, @Param("categoryId") UUID categoryId,
+                               @Param("text") String text, Pageable pageable);
 
     @Query(value = """
             select new com.lms.course.application.port.CourseCatalog$ManagedCourse(c.id, c.title, c.status, value(m))

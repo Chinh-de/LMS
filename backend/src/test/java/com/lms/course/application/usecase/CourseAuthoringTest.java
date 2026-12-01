@@ -299,7 +299,7 @@ class CourseAuthoringTest {
 
     private UUID asset(UUID owningCourse, boolean video) {
         var id = UUID.randomUUID();
-        assets.put(id, new MediaAssetQuery.AssetInfo(owningCourse, video, true, UUID.randomUUID()));
+        assets.put(id, new MediaAssetQuery.AssetInfo(owningCourse, video, false, true, UUID.randomUUID()));
         return id;
     }
 
@@ -338,7 +338,7 @@ class CourseAuthoringTest {
         var sectionId = section(courseId, "Chương 1");
         var document = asset(courseId, false);
         var unusable = UUID.randomUUID();
-        assets.put(unusable, new MediaAssetQuery.AssetInfo(courseId, true, false, UUID.randomUUID()));
+        assets.put(unusable, new MediaAssetQuery.AssetInfo(courseId, true, false, false, UUID.randomUUID()));
 
         assertCode(() -> videoLesson(courseId, sectionId, UUID.randomUUID()), "asset_not_usable");
         assertCode(() -> videoLesson(courseId, sectionId, document), "asset_not_usable");
