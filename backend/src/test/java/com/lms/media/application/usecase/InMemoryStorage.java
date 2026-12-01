@@ -24,6 +24,14 @@ class InMemoryStorage implements MediaStorage {
         return URI.create("http://storage.test/" + key);
     }
 
+    public URI presignDownload(String key, Duration ttl, String downloadName) {
+        return URI.create("http://storage.test/" + key + "?signed");
+    }
+
+    public String readText(String key) {
+        return new String(objects.get(key), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     public OptionalLong size(String key) {
         var bytes = objects.get(key);
         return bytes == null ? OptionalLong.empty() : OptionalLong.of(bytes.length);

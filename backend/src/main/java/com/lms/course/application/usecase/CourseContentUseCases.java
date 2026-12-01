@@ -19,9 +19,11 @@ public class CourseContentUseCases {
     private final UnitOfWork unitOfWork;
     private final LessonTypes lessonTypes;
     private final OutlineChanges changes;
+    private final LessonAssets assets;
 
     public CourseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork, LessonTypes lessonTypes,
-                                 OutlineChanges changes) {
+                                 OutlineChanges changes, LessonAssets assets) {
+        this.assets = assets;
         this.changes = changes;
         this.courses = courses;
         this.unitOfWork = unitOfWork;
@@ -45,15 +47,21 @@ public class CourseContentUseCases {
     public UUID addLesson(UUID actorId, UUID courseId, UUID sectionId, String title, String type,
                           Map<String, String> data) {
         var lessonId = UUID.randomUUID();
-        change(actorId, courseId, course -> course.addLesson(
-                lessonId, sectionId, title.strip(), lessonTypes.create(type, data)));
+        change(actorId, courseId, course -> {
+            var content = lessonTypes.create(type, data);
+            assets.requireUsable(actorId, course, content);
+            course.addLesson(lessonId, sectionId, title.strip(), content);
+        });
         return lessonId;
     }
 
     public void updateLesson(UUID actorId, UUID courseId, UUID lessonId, String title,
                              Map<String, String> data) {
-        change(actorId, courseId, course -> course.updateLesson(
-                lessonId, title.strip(), lessonTypes.create(course.lessonType(lessonId), data)));
+        change(actorId, courseId, course -> {
+            var content = lessonTypes.create(course.lessonType(lessonId), data);
+            assets.requireUsable(actorId, course, content);
+            course.updateLesson(lessonId, title.strip(), content);
+        });
     }
 
     public void removeLesson(UUID actorId, UUID courseId, UUID lessonId) {
@@ -70,7 +78,10 @@ public class CourseContentUseCases {
 
     public void configureLesson(UUID actorId, UUID courseId, UUID lessonId, Instant availableFrom,
                                 List<Attachment> attachments) {
-        change(actorId, courseId, course -> course.configureLesson(lessonId, availableFrom, attachments));
+        change(actorId, courseId, course -> {
+            assets.requireUsable(actorId, course, attachments);
+            course.configureLesson(lessonId, availableFrom, attachments);
+        });
     }
 
     private void change(UUID actorId, UUID courseId, Consumer<Course> modification) {

@@ -1,6 +1,7 @@
 package com.lms.media.infrastructure.storage;
 
 import com.lms.media.application.port.MediaStorage;
+import org.springframework.http.ContentDisposition;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -8,6 +9,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.OptionalLong;
@@ -31,6 +33,25 @@ class S3MediaStorage implements MediaStorage {
                 .signatureDuration(ttl)
                 .putObjectRequest(o -> o.bucket(bucket).key(key).contentType(contentType).contentLength(size)));
         return URI.create(request.url().toString());
+    }
+
+    @Override
+    public URI presignDownload(String key, Duration ttl, String downloadName) {
+        var request = presigner.presignGetObject(p -> p
+                .signatureDuration(ttl)
+                .getObjectRequest(o -> {
+                    o.bucket(bucket).key(key);
+                    if (downloadName != null) {
+                        o.responseContentDisposition(ContentDisposition.attachment()
+                                .filename(downloadName, StandardCharsets.UTF_8).build().toString());
+                    }
+                }));
+        return URI.create(request.url().toString());
+    }
+
+    @Override
+    public String readText(String key) {
+        return client.getObjectAsBytes(r -> r.bucket(bucket).key(key)).asUtf8String();
     }
 
     @Override

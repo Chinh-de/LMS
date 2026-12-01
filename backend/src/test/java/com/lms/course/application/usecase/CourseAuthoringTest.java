@@ -8,6 +8,7 @@ import com.lms.course.contracts.LessonRef;
 import com.lms.course.domain.Attachment;
 import com.lms.course.domain.Course;
 import com.lms.course.domain.content.LessonTypes;
+import com.lms.media.contracts.MediaAssetQuery;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
@@ -55,8 +56,9 @@ class CourseAuthoringTest {
     private final CreateCourseUseCase create = new CreateCourseUseCase(courses, unitOfWork);
     private final List<IntegrationEvent> published = new ArrayList<>();
     private final OutlineChanges changes = new OutlineChanges(published::addAll, Clock.systemUTC());
-    private final CourseContentUseCases content =
-            new CourseContentUseCases(courses, unitOfWork, LessonTypes.standard(), changes);
+    private final Map<UUID, MediaAssetQuery.AssetInfo> assets = new HashMap<>();
+    private final CourseContentUseCases content = new CourseContentUseCases(courses, unitOfWork,
+            LessonTypes.standard(), changes, new LessonAssets(courses, id -> Optional.ofNullable(assets.get(id))));
     private final CourseVisibilityUseCases visibility =
             new CourseVisibilityUseCases(courses, unitOfWork, changes);
     private final CourseQueries queries = new CourseQueries(courses);
@@ -151,14 +153,15 @@ class CourseAuthoringTest {
     void validContentOfEachTypeIsAccepted() {
         var courseId = newCourse();
         var sectionId = section(courseId, "Chương 1");
-        var id = UUID.randomUUID().toString();
+        var videoId = asset(courseId, true);
+        var documentId = asset(courseId, false);
 
         content.addLesson(teacher, courseId, sectionId, "Video", "VIDEO",
                 Map.of("source", "YOUTUBE", "youtubeId", "dQw4w9WgXcQ"));
         content.addLesson(teacher, courseId, sectionId, "Video tải lên", "VIDEO",
-                Map.of("source", "UPLOAD", "assetId", id));
-        content.addLesson(teacher, courseId, sectionId, "Tài liệu", "DOCUMENT", Map.of("assetId", id));
-        content.addLesson(teacher, courseId, sectionId, "Kiểm tra", "QUIZ", Map.of("quizId", id));
+                Map.of("source", "UPLOAD", "assetId", videoId.toString()));
+        content.addLesson(teacher, courseId, sectionId, "Tài liệu", "DOCUMENT", Map.of("assetId", documentId.toString()));
+        content.addLesson(teacher, courseId, sectionId, "Kiểm tra", "QUIZ", Map.of("quizId", UUID.randomUUID().toString()));
         publish(courseId);
 
         assertThat(queries.findPublished(courseId).orElseThrow().lessons()).hasSize(4);
@@ -247,7 +250,7 @@ class CourseAuthoringTest {
         var opensAt = Instant.parse("2027-01-01T00:00:00Z");
 
         content.configureLesson(teacher, courseId, lessonId, opensAt,
-                List.of(new Attachment(UUID.randomUUID(), "Slide.pdf")));
+                List.of(new Attachment(asset(courseId, false), "Slide.pdf")));
         publish(courseId);
 
         assertThat(queries.findPublished(courseId).orElseThrow().lessons().getFirst().availableFrom())
@@ -258,7 +261,7 @@ class CourseAuthoringTest {
     void attachmentsNeedANameAndAreLimited() {
         var courseId = newCourse();
         var lessonId = article(courseId, section(courseId, "Chương 1"), "A");
-        var tooMany = Collections.nCopies(11, new Attachment(UUID.randomUUID(), "a"));
+        var tooMany = Collections.nCopies(11, new Attachment(asset(courseId, false), "a"));
 
         assertCode(() -> content.configureLesson(teacher, courseId, lessonId, null, tooMany),
                 "too_many_attachments");
@@ -279,5 +282,55 @@ class CourseAuthoringTest {
 
         assertThat(published).hasSize(3).allSatisfy(event ->
                 assertThat(((CourseOutlineChanged) event).courseId()).isEqualTo(courseId));
+    }
+
+    private UUID asset(UUID owningCourse, boolean video) {
+        var id = UUID.randomUUID();
+        assets.put(id, new MediaAssetQuery.AssetInfo(owningCourse, video, true));
+        return id;
+    }
+
+    private UUID videoLesson(UUID courseId, UUID sectionId, UUID assetId) {
+        return content.addLesson(teacher, courseId, sectionId, "Video", "VIDEO",
+                Map.of("source", "UPLOAD", "assetId", assetId.toString()));
+    }
+
+    @Test
+    void anotherTeachersFileCannotBeAttachedToGainAccess() {
+        var courseId = newCourse();
+        var sectionId = section(courseId, "Chương 1");
+        var lessonId = article(courseId, sectionId, "A");
+        var otherTeacher = UUID.randomUUID();
+        var otherCourse = create.execute(new CreateCourseUseCase.Command(otherTeacher, "Khóa người khác"));
+        var foreignVideo = asset(otherCourse, true);
+        var foreignFile = asset(otherCourse, false);
+
+        assertCode(() -> videoLesson(courseId, sectionId, foreignVideo), "asset_not_usable");
+        assertCode(() -> content.configureLesson(teacher, courseId, lessonId, null,
+                List.of(new Attachment(foreignFile, "x"))), "asset_not_usable");
+    }
+
+    @Test
+    void filesFromAnotherOwnCourseCanBeReused() {
+        var first = newCourse();
+        var second = newCourse();
+        var video = asset(first, true);
+
+        videoLesson(second, section(second, "Chương 1"), video);
+    }
+
+    @Test
+    void missingOrWrongKindOfFileIsRejected() {
+        var courseId = newCourse();
+        var sectionId = section(courseId, "Chương 1");
+        var document = asset(courseId, false);
+        var unusable = UUID.randomUUID();
+        assets.put(unusable, new MediaAssetQuery.AssetInfo(courseId, true, false));
+
+        assertCode(() -> videoLesson(courseId, sectionId, UUID.randomUUID()), "asset_not_usable");
+        assertCode(() -> videoLesson(courseId, sectionId, document), "asset_not_usable");
+        assertCode(() -> videoLesson(courseId, sectionId, unusable), "asset_not_usable");
+        assertCode(() -> content.addLesson(teacher, courseId, sectionId, "Tài liệu", "DOCUMENT",
+                Map.of("assetId", asset(courseId, true).toString())), "asset_not_usable");
     }
 }

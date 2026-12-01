@@ -1,8 +1,10 @@
 package com.lms.learning;
 
+import com.lms.course.contracts.CourseAssetUsageQuery;
 import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.query.EnrolledStudentAudience;
 import com.lms.learning.application.usecase.CompleteLesson;
 import com.lms.learning.application.usecase.CompleteLessonUseCase;
 import com.lms.learning.application.usecase.EnrollUseCase;
@@ -22,6 +24,12 @@ class LearningConfig {
                                 CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
                                 EventPublisher publisher, Clock clock) {
         return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock);
+    }
+
+    @Bean
+    EnrolledStudentAudience enrolledStudentAudience(EnrollmentRepository enrollments,
+                                                    CourseAssetUsageQuery usage) {
+        return new EnrolledStudentAudience(enrollments, usage);
     }
 
     @Bean

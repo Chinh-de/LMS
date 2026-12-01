@@ -1,0 +1,32 @@
+package com.lms.course.application.query;
+
+import com.lms.course.application.port.AssetUsage;
+import com.lms.course.application.port.CourseRepository;
+import com.lms.course.contracts.CourseAssetUsageQuery;
+import com.lms.media.contracts.MediaAudience;
+
+import java.util.Set;
+import java.util.UUID;
+
+/** Giảng viên và trợ giảng xem được file của khóa mình, kể cả khi file chưa gắn vào bài. */
+public class AssetAudienceQueries implements CourseAssetUsageQuery, MediaAudience {
+
+    private final CourseRepository courses;
+    private final AssetUsage usage;
+
+    public AssetAudienceQueries(CourseRepository courses, AssetUsage usage) {
+        this.courses = courses;
+        this.usage = usage;
+    }
+
+    @Override
+    public Set<UUID> publishedCoursesUsing(UUID assetId) {
+        return usage.publishedCoursesUsing(assetId);
+    }
+
+    @Override
+    public boolean canWatch(UUID userId, UUID assetId, UUID owningCourseId) {
+        return courses.findById(owningCourseId).flatMap(course -> course.roleOf(userId)).isPresent()
+                || usage.isStaffOfACourseUsing(userId, assetId);
+    }
+}

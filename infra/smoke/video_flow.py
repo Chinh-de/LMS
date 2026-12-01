@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import tempfile
 import time
+import urllib.error
 import urllib.request
 
 API = 'http://localhost:8080/api/v1'
@@ -42,3 +43,16 @@ while status == 'PROCESSING' and time.time() - started < 240:
     time.sleep(2)
     status = call('GET', f'{API}/media/{asset}', token)['status']
 print(f'ket qua: {status} sau {time.time() - started:.0f}s, file {len(content) // 1024} KB, asset {asset}')
+
+if status == 'READY':
+    playback = call('POST', f'{API}/media/{asset}/playback', token)
+    playlist = urllib.request.urlopen('http://localhost:8080' + playback['playlistUrl'], timeout=30).read().decode()
+    segments = [line for line in playlist.splitlines() if line.startswith('http')]
+    first = urllib.request.urlopen(segments[0], timeout=30)
+    print(f'phat: {len(segments)} segment, segment dau http={first.status}, {len(first.read()) // 1024} KB')
+    try:
+        urllib.request.urlopen(segments[0].split('?')[0], timeout=30)
+        raise SystemExit('LOI: doc duoc segment khong can chu ky')
+    except urllib.error.HTTPError as refused:
+        print('khong co chu ky: http=', refused.code)
+

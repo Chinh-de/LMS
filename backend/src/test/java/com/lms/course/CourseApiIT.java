@@ -3,10 +3,12 @@ package com.lms.course;
 import com.lms.TestcontainersConfiguration;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
+import com.lms.support.TestAssets;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.contains;
@@ -18,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CourseApiIT {
 
     @Autowired WebApplicationContext context;
+    @Autowired JdbcTemplate jdbc;
 
     @Test
     void courseTreeIsPersistedEditedAndVisibleOnlyToStaff() throws Exception {
@@ -56,7 +59,8 @@ class CourseApiIT {
                 .andExpect(status().isNoContent());
         api.put(base + "/lessons/" + second + "/settings", teacher.token(),
                         "{\"availableFrom\":\"2027-01-01T00:00:00Z\",\"attachments\":"
-                                + "[{\"assetId\":\"" + first + "\",\"name\":\"Bài giảng.pdf\"}]}")
+                                + "[{\"assetId\":\"" + TestAssets.readyDocument(jdbc, course.courseId())
+                                + "\",\"name\":\"Bài giảng.pdf\"}]}")
                 .andExpect(status().isNoContent());
         api.post(base + "/unpublish", teacher.token(), null).andExpect(status().isNoContent());
 

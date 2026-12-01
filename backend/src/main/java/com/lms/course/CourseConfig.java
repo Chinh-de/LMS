@@ -1,18 +1,22 @@
 package com.lms.course;
 
+import com.lms.course.application.port.AssetUsage;
 import com.lms.course.application.port.CategoryStore;
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
+import com.lms.course.application.query.AssetAudienceQueries;
 import com.lms.course.application.query.GetCourseTreeQuery;
 import com.lms.course.application.usecase.CategoryUseCases;
 import com.lms.course.application.usecase.CourseContentUseCases;
 import com.lms.course.application.usecase.CourseSettingsUseCases;
+import com.lms.course.application.usecase.LessonAssets;
 import com.lms.course.application.usecase.CourseMemberUseCases;
 import com.lms.course.application.usecase.CreateCourseUseCase;
 import com.lms.course.application.usecase.CourseVisibilityUseCases;
 import com.lms.course.application.usecase.OutlineChanges;
 import com.lms.course.domain.content.LessonTypes;
 import com.lms.identity.contracts.UserDirectory;
+import com.lms.media.contracts.MediaAssetQuery;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import org.springframework.context.annotation.Bean;
@@ -35,8 +39,10 @@ class CourseConfig {
 
     @Bean
     CourseContentUseCases courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                                LessonTypes lessonTypes, OutlineChanges changes) {
-        return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes);
+                                                LessonTypes lessonTypes, OutlineChanges changes,
+                                                MediaAssetQuery assets) {
+        return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
+                new LessonAssets(courses, assets));
     }
 
     @Bean
@@ -54,6 +60,11 @@ class CourseConfig {
     CourseSettingsUseCases courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
                                                   UnitOfWork unitOfWork) {
         return new CourseSettingsUseCases(courses, categories, unitOfWork);
+    }
+
+    @Bean
+    AssetAudienceQueries assetAudienceQueries(CourseRepository courses, AssetUsage usage) {
+        return new AssetAudienceQueries(courses, usage);
     }
 
     @Bean

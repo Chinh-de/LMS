@@ -79,6 +79,54 @@ class VideoProcessingIT {
         assertThat(processVideo.processNext()).isFalse();
     }
 
+    private static HttpResponse<String> fetch(String url) throws Exception {
+        try (var http = HttpClient.newHttpClient()) {
+            return http.send(HttpRequest.newBuilder(URI.create(url)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+        }
+    }
+
+    @Test
+    void onlyStaffAndEnrolledStudentsCanPlayThroughExpiringLinks() throws Exception {
+        var video = upload(Files.readAllBytes(TestVideos.mp4(dir, "320x240", 2)));
+        processVideo.processNext();
+        var api = video.api();
+        var teacher = video.teacher();
+        String courseId = ApiTestClient.read(
+                api.get("/api/v1/media/" + video.assetId(), teacher.token()), "$.courseId");
+        var base = "/api/v1/courses/" + courseId;
+        String sectionId = ApiTestClient.read(api.get(base, teacher.token()), "$.sections[0].id");
+        api.post(base + "/sections/" + sectionId + "/lessons", teacher.token(),
+                        "{\"title\":\"Video\",\"type\":\"VIDEO\",\"data\":{\"source\":\"UPLOAD\","
+                                + "\"assetId\":\"" + video.assetId() + "\"}}")
+                .andExpect(status().isCreated());
+        var student = api.newUser(false);
+        var playbackPath = "/api/v1/media/" + video.assetId() + "/playback";
+
+        api.post(playbackPath, student.token(), null).andExpect(status().isForbidden());
+        api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        var issued = api.post(playbackPath, student.token(), null).andExpect(status().isOk());
+        String playlistUrl = ApiTestClient.read(issued, "$.playlistUrl");
+
+        // Playlist không cần header đăng nhập vì token nằm trong đường dẫn
+        var playlist = api.get(playlistUrl, null).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var segment = playlist.lines().filter(line -> line.startsWith("http")).findFirst().orElseThrow();
+        assertThat(fetch(segment).statusCode()).isEqualTo(200);
+        assertThat(fetch(segment.substring(0, segment.indexOf('?'))).statusCode())
+                .as("bucket riêng tư: không có chữ ký thì bị từ chối").isEqualTo(403);
+        api.get(playlistUrl.replace("/index.m3u8", "x/index.m3u8"), null).andExpect(status().isForbidden());
+
+        // Khóa bản sao dùng lại file: học viên của bản sao cũng phải xem được
+        var copied = api.post(base + "/copy", teacher.token(), null);
+        String copyBase = "/api/v1/courses/" + ApiTestClient.<String>read(copied, "$.id");
+        var other = api.newUser(false);
+        api.post(playbackPath, other.token(), null).andExpect(status().isForbidden());
+        api.post(copyBase + "/publish", teacher.token(), null).andExpect(status().isNoContent());
+        api.post(copyBase + "/enrollments", other.token(), null).andExpect(status().isCreated());
+        api.post(playbackPath, other.token(), null).andExpect(status().isOk());
+    }
+
     @Test
     void brokenVideoFailsAfterThreeAttemptsAndCanBeRetried() throws Exception {
         var video = upload(new byte[]{0, 0, 0, 24, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 1, 2, 3});

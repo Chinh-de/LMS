@@ -11,6 +11,11 @@ public interface MediaStorage {
     /** Link cho client ghi thẳng một file đúng loại và đúng kích thước. */
     URI presignUpload(String key, String contentType, long size, Duration ttl);
 
+    /** Link đọc có hạn. {@code downloadName} khác null thì trình duyệt tải về với tên đó. */
+    URI presignDownload(String key, Duration ttl, String downloadName);
+
+    String readText(String key);
+
     /** Rỗng nếu file chưa tồn tại. */
     OptionalLong size(String key);
 

@@ -60,13 +60,16 @@ class WalkingSkeletonIT {
         var duplicate = new LessonCompleted(UUID.randomUUID(), Instant.now(),
                 UUID.fromString(enrollmentId), student.id(), UUID.fromString(course.courseId()),
                 UUID.fromString(course.lessonIds().getFirst()), 100);
+        // Lần giao thứ hai chỉ phát khi lần đầu đã xong: Modulith nhận diện publication theo nội dung
+        // event, nên hai bản giống hệt đang xử lý cùng lúc sẽ trỏ vào cùng một publication
         for (int i = 0; i < 2; i++) {
             unitOfWork.execute(() -> {
                 publisher.publish(List.of(duplicate));
                 return null;
             });
+            await().atMost(Duration.ofSeconds(10))
+                    .untilAsserted(() -> assertThat(incompletePublications()).isZero());
         }
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(incompletePublications()).isZero());
         api.get(statsPath, teacher.token()).andExpect(jsonPath("$.completedLessonCount").value(2));
     }
 

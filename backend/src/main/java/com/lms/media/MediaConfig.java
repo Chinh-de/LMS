@@ -2,10 +2,16 @@ package com.lms.media;
 
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.application.port.MediaStorage;
+import com.lms.media.application.port.PlaybackTokens;
 import com.lms.media.application.port.ProcessingQueue;
 import com.lms.media.application.port.VideoTranscoder;
 import com.lms.media.application.query.GetAssetQuery;
+import com.lms.media.application.query.MediaAssetQueries;
 import com.lms.media.application.usecase.CompleteUploadUseCase;
+import com.lms.media.application.usecase.IssuePlaybackUseCase;
+import com.lms.media.application.usecase.ReadPlaylistUseCase;
+import com.lms.media.application.usecase.ViewAccess;
+import com.lms.media.contracts.MediaAudience;
 import com.lms.media.application.usecase.ProcessVideoUseCase;
 import com.lms.media.application.usecase.RetryProcessingUseCase;
 import com.lms.media.application.usecase.StartUploadUseCase;
@@ -16,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.util.List;
 
 @Configuration(proxyBeanMethods = false)
 class MediaConfig {
@@ -45,6 +52,28 @@ class MediaConfig {
                                                   ProcessingQueue queue, MediaUploadPolicy policy,
                                                   UnitOfWork unitOfWork) {
         return new RetryProcessingUseCase(assets, storage, queue, policy, unitOfWork);
+    }
+
+    @Bean
+    MediaAssetQueries mediaAssetQueries(MediaAssetRepository assets) {
+        return new MediaAssetQueries(assets);
+    }
+
+    @Bean
+    ViewAccess viewAccess(MediaAssetRepository assets, List<MediaAudience> audiences) {
+        return new ViewAccess(assets, audiences);
+    }
+
+    @Bean
+    IssuePlaybackUseCase issuePlaybackUseCase(ViewAccess access, MediaStorage storage, PlaybackTokens tokens,
+                                              Clock clock) {
+        return new IssuePlaybackUseCase(access, storage, tokens, clock);
+    }
+
+    @Bean
+    ReadPlaylistUseCase readPlaylistUseCase(MediaAssetRepository assets, MediaStorage storage,
+                                            PlaybackTokens tokens, Clock clock) {
+        return new ReadPlaylistUseCase(assets, storage, tokens, clock);
     }
 
     @Bean
