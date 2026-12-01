@@ -1,5 +1,6 @@
 package com.lms.media.application.usecase;
 
+import com.lms.media.contracts.MediaContributorPolicy;
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.application.port.MediaStorage;
 import com.lms.media.contracts.MediaUploadPolicy;
@@ -23,10 +24,12 @@ public class StartUploadUseCase {
     private final MediaAssetRepository assets;
     private final MediaStorage storage;
     private final MediaUploadPolicy policy;
+    private final MediaContributorPolicy contributors;
     private final UnitOfWork unitOfWork;
 
     public StartUploadUseCase(MediaAssetRepository assets, MediaStorage storage, MediaUploadPolicy policy,
-                              UnitOfWork unitOfWork) {
+                              MediaContributorPolicy contributors, UnitOfWork unitOfWork) {
+        this.contributors = contributors;
         this.assets = assets;
         this.storage = storage;
         this.policy = policy;
@@ -34,9 +37,11 @@ public class StartUploadUseCase {
     }
 
     public Ticket execute(Command command) {
-        UploadAccess.require(policy, command.actorId(), command.courseId());
+        var kind = FileKind.of(command.contentType());
+        UploadAccess.requireStart(policy, contributors, command.actorId(), command.courseId(),
+                kind.needsProcessing());
         var asset = MediaAsset.pending(UUID.randomUUID(), command.courseId(), command.actorId(),
-                command.fileName().strip(), FileKind.of(command.contentType()), command.size());
+                command.fileName().strip(), kind, command.size());
         unitOfWork.execute(() -> {
             assets.save(asset);
             return null;

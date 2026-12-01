@@ -1,5 +1,6 @@
 package com.lms.media.application.query;
 
+import com.lms.media.contracts.MediaContributorPolicy;
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.contracts.MediaUploadPolicy;
 import com.lms.shared.kernel.ForbiddenException;
@@ -16,7 +17,11 @@ public class GetAssetQuery {
     private final MediaAssetRepository assets;
     private final MediaUploadPolicy policy;
 
-    public GetAssetQuery(MediaAssetRepository assets, MediaUploadPolicy policy) {
+    private final MediaContributorPolicy contributors;
+
+    public GetAssetQuery(MediaAssetRepository assets, MediaUploadPolicy policy,
+                         MediaContributorPolicy contributors) {
+        this.contributors = contributors;
         this.assets = assets;
         this.policy = policy;
     }
@@ -24,7 +29,9 @@ public class GetAssetQuery {
     public AssetView execute(UUID actorId, UUID assetId) {
         var asset = assets.findById(assetId)
                 .orElseThrow(() -> new NotFoundException("asset_not_found", "Không tìm thấy file"));
-        if (!policy.canUpload(actorId, asset.courseId())) {
+        boolean ownContribution = asset.ownerId().equals(actorId)
+                && contributors.canContribute(actorId, asset.courseId());
+        if (!ownContribution && !policy.canUpload(actorId, asset.courseId())) {
             throw new ForbiddenException("not_allowed_to_upload", "Bạn không được quản lý file của khóa này");
         }
         return new AssetView(asset.id(), asset.courseId(), asset.fileName(), asset.kind().contentType(),

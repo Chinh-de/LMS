@@ -1,5 +1,6 @@
 package com.lms.media;
 
+import com.lms.media.contracts.MediaContributorPolicy;
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.application.port.MediaStorage;
 import com.lms.media.application.port.PlaybackTokens;
@@ -29,15 +30,17 @@ class MediaConfig {
 
     @Bean
     StartUploadUseCase startUploadUseCase(MediaAssetRepository assets, MediaStorage storage,
-                                          MediaUploadPolicy policy, UnitOfWork unitOfWork) {
-        return new StartUploadUseCase(assets, storage, policy, unitOfWork);
+                                          MediaUploadPolicy policy, MediaContributorPolicy contributors,
+                                          UnitOfWork unitOfWork) {
+        return new StartUploadUseCase(assets, storage, policy, contributors, unitOfWork);
     }
 
     @Bean
     CompleteUploadUseCase completeUploadUseCase(MediaAssetRepository assets, MediaStorage storage,
-                                                MediaUploadPolicy policy, UnitOfWork unitOfWork,
+                                                MediaUploadPolicy policy, MediaContributorPolicy contributors,
+                                                UnitOfWork unitOfWork,
                                                 EventPublisher publisher, Clock clock) {
-        return new CompleteUploadUseCase(assets, storage, policy, unitOfWork, publisher, clock);
+        return new CompleteUploadUseCase(assets, storage, policy, contributors, unitOfWork, publisher, clock);
     }
 
     @Bean
@@ -77,7 +80,8 @@ class MediaConfig {
     }
 
     @Bean
-    GetAssetQuery getAssetQuery(MediaAssetRepository assets, MediaUploadPolicy policy) {
-        return new GetAssetQuery(assets, policy);
+    GetAssetQuery getAssetQuery(MediaAssetRepository assets, MediaUploadPolicy policy,
+                                MediaContributorPolicy contributors) {
+        return new GetAssetQuery(assets, policy, contributors);
     }
 }

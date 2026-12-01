@@ -1,5 +1,10 @@
 package com.lms.assessment;
 
+import com.lms.media.contracts.MediaAssetQuery;
+import com.lms.assessment.contracts.CourseStudents;
+import com.lms.assessment.application.usecase.AssignmentUseCases;
+import com.lms.assessment.application.query.SubmissionFileAudience;
+import com.lms.assessment.application.port.AssignmentRepository;
 import com.lms.assessment.application.port.AttemptRepository;
 import com.lms.assessment.application.port.QuestionRepository;
 import com.lms.assessment.application.port.QuizRepository;
@@ -41,5 +46,18 @@ class AssessmentConfig {
     @Bean
     QuizCatalogQuery quizCatalogQuery(QuizRepository quizzes) {
         return new QuizCatalogQuery(quizzes);
+    }
+
+    @Bean
+    AssignmentUseCases assignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
+                                          CourseStudents students, MediaAssetQuery assets,
+                                          UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+        return new AssignmentUseCases(assignments, memberships, students, assets, unitOfWork,
+                publisher, clock);
+    }
+
+    @Bean
+    SubmissionFileAudience submissionFileAudience(AssignmentRepository assignments) {
+        return new SubmissionFileAudience(assignments);
     }
 }

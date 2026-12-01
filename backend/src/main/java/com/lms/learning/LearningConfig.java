@@ -1,5 +1,6 @@
 package com.lms.learning;
 
+import com.lms.learning.application.query.EnrolledStudents;
 import com.lms.learning.application.query.EnrolledStudentQuizAccess;
 import com.lms.learning.application.usecase.CompleteQuizLessonsUseCase;
 import com.lms.identity.contracts.UserDirectory;
@@ -106,5 +107,10 @@ class LearningConfig {
                                                         CourseOutlineQuery outlines,
                                                         LessonContentQuery contents, Clock clock) {
         return new EnrolledStudentQuizAccess(enrollments, outlines, contents, clock);
+    }
+
+    @Bean
+    EnrolledStudents enrolledStudents(EnrollmentRepository enrollments, CourseOutlineQuery outlines) {
+        return new EnrolledStudents(enrollments, outlines);
     }
 }

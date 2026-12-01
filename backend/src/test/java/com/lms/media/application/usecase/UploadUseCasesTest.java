@@ -50,9 +50,10 @@ class UploadUseCasesTest {
             return work.get();
         }
     };
-    private final StartUploadUseCase start = new StartUploadUseCase(assets, storage, policy, unitOfWork);
+    private final StartUploadUseCase start = new StartUploadUseCase(assets, storage, policy, (user, course) -> false,
+            unitOfWork);
     private final CompleteUploadUseCase complete = new CompleteUploadUseCase(
-            assets, storage, policy, unitOfWork, published::addAll, Clock.systemUTC());
+            assets, storage, policy, (user, course) -> false, unitOfWork, published::addAll, Clock.systemUTC());
 
     private StartUploadUseCase.Ticket ticket(String type, long size) {
         return start.execute(new StartUploadUseCase.Command(teacher, courseId, "file.bin", type, size));

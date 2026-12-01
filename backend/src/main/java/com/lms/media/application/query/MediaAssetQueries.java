@@ -20,6 +20,7 @@ public class MediaAssetQueries implements MediaAssetQuery {
         return assets.findById(assetId).map(asset -> new AssetInfo(
                 asset.courseId(),
                 asset.kind().needsProcessing(),
-                asset.status() == MediaStatus.PROCESSING || asset.status() == MediaStatus.READY));
+                asset.status() == MediaStatus.PROCESSING || asset.status() == MediaStatus.READY,
+                asset.ownerId()));
     }
 }

@@ -1,5 +1,6 @@
 package com.lms.media.application.usecase;
 
+import com.lms.media.contracts.MediaContributorPolicy;
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.application.port.MediaStorage;
 import com.lms.media.contracts.MediaReady;
@@ -21,12 +22,15 @@ public class CompleteUploadUseCase {
     private final MediaAssetRepository assets;
     private final MediaStorage storage;
     private final MediaUploadPolicy policy;
+    private final MediaContributorPolicy contributors;
     private final UnitOfWork unitOfWork;
     private final EventPublisher publisher;
     private final Clock clock;
 
     public CompleteUploadUseCase(MediaAssetRepository assets, MediaStorage storage, MediaUploadPolicy policy,
-                                 UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+                                 MediaContributorPolicy contributors, UnitOfWork unitOfWork,
+                                 EventPublisher publisher, Clock clock) {
+        this.contributors = contributors;
         this.assets = assets;
         this.storage = storage;
         this.policy = policy;
@@ -36,7 +40,7 @@ public class CompleteUploadUseCase {
     }
 
     public MediaStatus execute(UUID actorId, UUID assetId) {
-        var asset = UploadAccess.load(assets, policy, actorId, assetId);
+        var asset = UploadAccess.loadOwnOrManaged(assets, policy, contributors, actorId, assetId);
         if (!asset.awaitsUpload()) {
             return asset.status();
         }
