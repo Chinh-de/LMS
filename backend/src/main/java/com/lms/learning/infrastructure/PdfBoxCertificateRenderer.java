@@ -1,12 +1,12 @@
 package com.lms.learning.infrastructure;
 
+import com.lms.shared.infrastructure.pdf.PdfText;
 import com.lms.learning.application.port.CertificateRenderer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -16,10 +16,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Một mẫu cố định, khổ A4 ngang. Dùng font LiberationSans đi kèm PDFBox, có đủ dấu tiếng Việt. */
+/** Một mẫu cố định, khổ A4 ngang. */
 public class PdfBoxCertificateRenderer implements CertificateRenderer {
 
-    private static final String FONT = "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf";
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
     private static final PDRectangle SIZE =
@@ -28,9 +27,8 @@ public class PdfBoxCertificateRenderer implements CertificateRenderer {
 
     @Override
     public byte[] render(Certificate certificate) {
-        try (var document = new PDDocument(); var fontFile = getClass().getResourceAsStream(FONT);
-             var output = new ByteArrayOutputStream()) {
-            var font = PDType0Font.load(document, fontFile);
+        try (var document = new PDDocument(); var output = new ByteArrayOutputStream()) {
+            var font = PdfText.vietnameseFont(document);
             var page = new PDPage(SIZE);
             document.addPage(page);
             try (var content = new PDPageContentStream(document, page)) {
@@ -57,7 +55,7 @@ public class PdfBoxCertificateRenderer implements CertificateRenderer {
     /** Viết căn giữa, tự xuống dòng; trả về tung độ của dòng kế tiếp. */
     private static float centered(PDPageContentStream content, PDFont font, float size, float y, String text)
             throws IOException {
-        for (var line : wrap(font, size, printable(font, text))) {
+        for (var line : wrap(font, size, PdfText.printable(font, text))) {
             content.beginText();
             content.setFont(font, size);
             content.newLineAtOffset((SIZE.getWidth() - width(font, size, line)) / 2, y);
@@ -86,21 +84,5 @@ public class PdfBoxCertificateRenderer implements CertificateRenderer {
 
     private static float width(PDFont font, float size, String text) throws IOException {
         return font.getStringWidth(text) / 1000 * size;
-    }
-
-    /** Thay ký tự font không vẽ được bằng "?" để tên lạ không làm hỏng việc cấp chứng chỉ. */
-    private static String printable(PDFont font, String text) throws IOException {
-        var result = new StringBuilder();
-        for (int codePoint : java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
-                .codePoints().toArray()) {
-            var character = Character.toString(codePoint);
-            try {
-                font.encode(character);
-                result.append(character);
-            } catch (IllegalArgumentException unsupported) {
-                result.append(Character.isWhitespace(codePoint) ? " " : "?");
-            }
-        }
-        return result.toString();
     }
 }

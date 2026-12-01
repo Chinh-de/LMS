@@ -108,6 +108,14 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     }
 
     @Override
+    public List<Submission> findSubmissionsInCourse(UUID courseId) {
+        return jdbc.query("""
+                select s.* from assessment.submissions s
+                join assessment.assignments a on a.id = s.assignment_id where a.course_id = ?""",
+                SUBMISSION, courseId);
+    }
+
+    @Override
     public void addSubmission(Submission s) {
         try {
             jdbc.update("""

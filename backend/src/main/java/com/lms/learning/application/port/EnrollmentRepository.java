@@ -23,6 +23,8 @@ public interface EnrollmentRepository {
 
     List<UUID> studentIds(UUID courseId);
 
+    List<Enrollment> findByCourse(UUID courseId);
+
     boolean exists(UUID studentId, UUID courseId);
 
     /** Ném ConflictException nếu học viên đã đăng ký khóa này, kể cả khi hai request đến cùng lúc. */

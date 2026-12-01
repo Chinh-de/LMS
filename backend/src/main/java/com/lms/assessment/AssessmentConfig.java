@@ -1,5 +1,6 @@
 package com.lms.assessment;
 
+import com.lms.assessment.application.query.CourseScoresQuery;
 import com.lms.media.contracts.MediaAssetQuery;
 import com.lms.assessment.contracts.CourseStudents;
 import com.lms.assessment.application.usecase.AssignmentUseCases;
@@ -59,5 +60,11 @@ class AssessmentConfig {
     @Bean
     SubmissionFileAudience submissionFileAudience(AssignmentRepository assignments) {
         return new SubmissionFileAudience(assignments);
+    }
+
+    @Bean
+    CourseScoresQuery courseScoresQuery(QuizRepository quizzes, AttemptRepository attempts,
+                                        AssignmentRepository assignments) {
+        return new CourseScoresQuery(quizzes, attempts, assignments);
     }
 }

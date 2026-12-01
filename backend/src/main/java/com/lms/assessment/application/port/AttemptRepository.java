@@ -20,6 +20,9 @@ public interface AttemptRepository {
 
     void save(Attempt attempt);
 
+    /** Lượt đã nộp của mọi học viên trong khóa, theo thứ tự lượt. */
+    List<Attempt> findSubmittedInCourse(UUID courseId);
+
     /** Lượt chưa nộp có deadline trước {@code cutoff}. */
     List<UUID> findOpenWithDeadlineBefore(Instant cutoff, int limit);
 }

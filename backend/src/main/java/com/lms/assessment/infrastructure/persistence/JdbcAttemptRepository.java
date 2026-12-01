@@ -59,6 +59,13 @@ class JdbcAttemptRepository implements AttemptRepository {
     }
 
     @Override
+    public List<Attempt> findSubmittedInCourse(UUID courseId) {
+        return jdbc.query("""
+                select * from assessment.attempts
+                where course_id = ? and submitted_at is not null order by number""", ROW, courseId);
+    }
+
+    @Override
     public void add(Attempt a) {
         try {
             jdbc.update("""

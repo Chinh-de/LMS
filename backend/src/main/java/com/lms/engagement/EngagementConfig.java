@@ -1,5 +1,10 @@
 package com.lms.engagement;
 
+import com.lms.engagement.infrastructure.report.PdfReportRenderer;
+import com.lms.engagement.infrastructure.report.ExcelReportRenderer;
+import com.lms.engagement.application.usecase.CourseReportQuery;
+import com.lms.course.contracts.CourseSummaryQuery;
+import com.lms.assessment.contracts.CourseScores;
 import java.util.List;
 import java.time.Clock;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -75,5 +80,13 @@ class EngagementConfig {
     SendPendingEmailsUseCase sendPendingEmailsUseCase(EmailOutbox outbox, EmailSender sender,
                                                       UnitOfWork unitOfWork) {
         return new SendPendingEmailsUseCase(outbox, sender, unitOfWork);
+    }
+
+    @Bean
+    CourseReportQuery courseReportQuery(CourseMembershipQuery memberships, CourseSummaryQuery courses,
+                                        CourseParticipants participants, CourseScores scores,
+                                        UserDirectory users, Clock clock) {
+        return new CourseReportQuery(memberships, courses, participants, scores, users,
+                List.of(new PdfReportRenderer(), new ExcelReportRenderer()), clock);
     }
 }

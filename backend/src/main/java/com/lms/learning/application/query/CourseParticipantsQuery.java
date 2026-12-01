@@ -1,5 +1,6 @@
 package com.lms.learning.application.query;
 
+import java.util.Set;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.usecase.CoursePath;
@@ -24,6 +25,15 @@ public class CourseParticipantsQuery implements CourseParticipants {
     @Override
     public List<UUID> studentIds(UUID courseId) {
         return enrollments.studentIds(courseId);
+    }
+
+    @Override
+    public List<StudentProgress> progress(UUID courseId) {
+        var lessonIds = outlines.findPublished(courseId).map(CoursePath::lessonIds).orElse(Set.of());
+        return enrollments.findByCourse(courseId).stream()
+                .map(e -> new StudentProgress(e.studentId(), e.progressPercent(lessonIds),
+                        e.completedAt().isPresent()))
+                .toList();
     }
 
     @Override

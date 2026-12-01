@@ -57,6 +57,12 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<Enrollment> findByCourse(UUID courseId) {
+        return jpa.findByCourseId(courseId).stream().map(EnrollmentJpaEntity::toDomain).toList();
+    }
+
+    @Override
     public boolean exists(UUID studentId, UUID courseId) {
         return jpa.existsByStudentIdAndCourseId(studentId, courseId);
     }

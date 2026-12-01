@@ -31,6 +31,8 @@ public interface AssignmentRepository {
 
     PageResult<Submission> findSubmissions(UUID assignmentId, PageQuery page);
 
+    List<Submission> findSubmissionsInCourse(UUID courseId);
+
     /** Ném ConflictException nếu vừa có bài nộp khác được tạo cùng lúc. */
     void addSubmission(Submission submission);
 
