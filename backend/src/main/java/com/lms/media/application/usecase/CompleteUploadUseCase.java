@@ -45,6 +45,9 @@ public class CompleteUploadUseCase {
             return asset.status();
         }
         if (storage.size(asset.uploadKey()).isEmpty()) {
+            storage.completeMultipart(asset.uploadKey(), asset.size());
+        }
+        if (storage.size(asset.uploadKey()).isEmpty()) {
             throw new DomainException("file_not_uploaded", "Chưa nhận được file");
         }
         // Thao tác storage nằm ngoài transaction để không giữ kết nối CSDL trong lúc chép file lớn

@@ -24,6 +24,17 @@ class InMemoryStorage implements MediaStorage {
         return URI.create("http://storage.test/" + key);
     }
 
+    public String startMultipart(String key, String contentType) {
+        return "upload-" + key;
+    }
+
+    public URI presignPart(String key, String uploadId, int partNumber, long size, Duration ttl) {
+        return URI.create("http://storage.test/" + key + "?part=" + partNumber);
+    }
+
+    public void completeMultipart(String key, long expectedSize) {
+    }
+
     public URI presignDownload(String key, Duration ttl, String downloadName) {
         return URI.create("http://storage.test/" + key + "?signed");
     }

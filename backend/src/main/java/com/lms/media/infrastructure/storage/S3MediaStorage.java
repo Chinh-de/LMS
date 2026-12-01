@@ -1,5 +1,7 @@
 package com.lms.media.infrastructure.storage;
 
+import software.amazon.awssdk.services.s3.model.Part;
+import software.amazon.awssdk.services.s3.model.CompletedPart;
 import com.lms.media.application.port.MediaStorage;
 import org.springframework.http.ContentDisposition;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -33,6 +35,42 @@ class S3MediaStorage implements MediaStorage {
                 .signatureDuration(ttl)
                 .putObjectRequest(o -> o.bucket(bucket).key(key).contentType(contentType).contentLength(size)));
         return URI.create(request.url().toString());
+    }
+
+    @Override
+    public String startMultipart(String key, String contentType) {
+        return client.createMultipartUpload(r -> r.bucket(bucket).key(key).contentType(contentType)).uploadId();
+    }
+
+    @Override
+    public URI presignPart(String key, String uploadId, int partNumber, long size, Duration ttl) {
+        var request = presigner.presignUploadPart(p -> p
+                .signatureDuration(ttl)
+                .uploadPartRequest(u -> u.bucket(bucket).key(key).uploadId(uploadId)
+                        .partNumber(partNumber).contentLength(size)));
+        return URI.create(request.url().toString());
+    }
+
+    @Override
+    public void completeMultipart(String key, long expectedSize) {
+        // Server tự liệt kê phần đã nhận nên trình duyệt không cần đọc ETag
+        for (var upload : client.listMultipartUploads(r -> r.bucket(bucket).prefix(key)).uploads()) {
+            if (!upload.key().equals(key)) {
+                continue;
+            }
+            var parts = client.listPartsPaginator(r -> r.bucket(bucket).key(key).uploadId(upload.uploadId()))
+                    .parts().stream().toList();
+            if (parts.stream().mapToLong(Part::size).sum() != expectedSize) {
+                continue;
+            }
+            var completed = parts.stream()
+                    .map(part -> CompletedPart.builder()
+                            .partNumber(part.partNumber()).eTag(part.eTag()).build())
+                    .toList();
+            client.completeMultipartUpload(r -> r.bucket(bucket).key(key).uploadId(upload.uploadId())
+                    .multipartUpload(m -> m.parts(completed)));
+            return;
+        }
     }
 
     @Override

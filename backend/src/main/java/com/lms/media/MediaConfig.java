@@ -1,5 +1,6 @@
 package com.lms.media;
 
+import org.springframework.beans.factory.annotation.Value;
 import com.lms.media.contracts.MediaContributorPolicy;
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.application.port.MediaStorage;
@@ -31,8 +32,9 @@ class MediaConfig {
     @Bean
     StartUploadUseCase startUploadUseCase(MediaAssetRepository assets, MediaStorage storage,
                                           MediaUploadPolicy policy, MediaContributorPolicy contributors,
-                                          UnitOfWork unitOfWork) {
-        return new StartUploadUseCase(assets, storage, policy, contributors, unitOfWork);
+                                          UnitOfWork unitOfWork,
+                                          @Value("${lms.media.multipart-part-size:67108864}") long partSize) {
+        return new StartUploadUseCase(assets, storage, policy, contributors, unitOfWork, partSize);
     }
 
     @Bean

@@ -47,11 +47,11 @@ class PlaybackController {
     }
 
     /** Không yêu cầu đăng nhập: token đã ký trong đường dẫn là quyền truy cập. */
-    @GetMapping("/playback/{token}/index.m3u8")
-    ResponseEntity<String> playlist(@PathVariable String token) {
+    @GetMapping("/playback/{token}/{name}.m3u8")
+    ResponseEntity<String> playlist(@PathVariable String token, @PathVariable String name) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.apple.mpegurl"))
                 .cacheControl(CacheControl.noStore())
-                .body(readPlaylist.execute(token));
+                .body(readPlaylist.execute(token, name));
     }
 }

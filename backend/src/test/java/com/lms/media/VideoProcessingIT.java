@@ -75,7 +75,7 @@ class VideoProcessingIT {
         video.api().get("/api/v1/media/" + video.assetId(), video.teacher().token())
                 .andExpect(jsonPath("$.status").value("READY"));
         assertThat(storage.size("hls/" + video.assetId() + "/v1/index.m3u8")).isPresent();
-        assertThat(storage.size("hls/" + video.assetId() + "/v1/seg_00000.ts")).isPresent();
+        assertThat(storage.size("hls/" + video.assetId() + "/v1/v360_00000.ts")).isPresent();
         assertThat(processVideo.processNext()).isFalse();
     }
 
@@ -122,7 +122,10 @@ class VideoProcessingIT {
         // Playlist không cần header đăng nhập vì token nằm trong đường dẫn
         var playlist = api.get(playlistUrl, null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        var segment = playlist.lines().filter(line -> line.startsWith("http")).findFirst().orElseThrow();
+        assertThat(playlist).contains("v720.m3u8", "v360.m3u8");
+        var variant = api.get(playlistUrl.replace("index.m3u8", "v360.m3u8"), null).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var segment = variant.lines().filter(line -> line.startsWith("http")).findFirst().orElseThrow();
         assertThat(fetch(segment).statusCode()).isEqualTo(200);
         assertThat(fetch(segment.substring(0, segment.indexOf('?'))).statusCode())
                 .as("bucket riêng tư: không có chữ ký thì bị từ chối").isEqualTo(403);

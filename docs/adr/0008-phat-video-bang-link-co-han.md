@@ -13,3 +13,7 @@ hoặc gateway), hoặc phải mở quyền đọc ẩn danh cho thư mục HLS,
 **Hệ quả:** bớt một thành phần và dùng được với storage S3 khác. API phục vụ playlist một lần cho mỗi
 lượt xem (playlist VOD). Người có link còn hạn vẫn chia sẻ hoặc tải được video. Thu hồi quyền không
 vô hiệu link đã cấp trước khi hết hạn. Phát ở tải cao dồn lên MinIO, cần đo ở bước load test.
+
+## Bổ sung: hai chất lượng
+
+`index.m3u8` là playlist tổng, trỏ tới `v720.m3u8` và `v360.m3u8` bằng đường dẫn tương đối nên cả ba dùng chung token; API chỉ viết lại các dòng segment. Video xử lý trước thay đổi này chỉ có `index.m3u8` trỏ thẳng tới segment và vẫn phát được.

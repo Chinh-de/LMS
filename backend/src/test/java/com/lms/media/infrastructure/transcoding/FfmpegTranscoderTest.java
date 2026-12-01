@@ -28,18 +28,23 @@ class FfmpegTranscoderTest {
     }
 
     @Test
-    void producesVodHlsScaledDownTo720p() throws Exception {
+    void producesAMasterPlaylistWith720pAnd360pRenditions() throws Exception {
         var input = TestVideos.mp4(dir, "1920x1080", 13);
         var output = Files.createDirectory(dir.resolve("out"));
 
         transcoder.transcode(input, output);
 
-        var playlist = Files.readString(output.resolve("index.m3u8"));
-        assertThat(playlist).contains("#EXT-X-PLAYLIST-TYPE:VOD", "#EXT-X-ENDLIST");
-        // 13 giây, mỗi đoạn 6 giây
-        assertThat(playlist.lines().filter(line -> line.endsWith(".ts"))).hasSize(3)
-                .allSatisfy(segment -> assertThat(output.resolve(segment)).exists());
-        assertThat(probeSize(output.resolve("index.m3u8"))).startsWith("1280,720");
+        assertThat(Files.readString(output.resolve("index.m3u8")))
+                .contains("#EXT-X-STREAM-INF:BANDWIDTH=", "v720.m3u8", "v360.m3u8");
+        for (var variant : new String[]{"v720", "v360"}) {
+            var playlist = Files.readString(output.resolve(variant + ".m3u8"));
+            assertThat(playlist).contains("#EXT-X-PLAYLIST-TYPE:VOD", "#EXT-X-ENDLIST");
+            // 13 giây, mỗi đoạn 6 giây; hai bản cắt trùng nhau để đổi chất lượng giữa chừng được
+            assertThat(playlist.lines().filter(line -> line.endsWith(".ts"))).hasSize(3)
+                    .allSatisfy(segment -> assertThat(output.resolve(segment)).exists());
+        }
+        assertThat(probeSize(output.resolve("v720.m3u8"))).startsWith("1280,720");
+        assertThat(probeSize(output.resolve("v360.m3u8"))).startsWith("640,360");
     }
 
     @Test
@@ -49,7 +54,8 @@ class FfmpegTranscoderTest {
 
         transcoder.transcode(input, output);
 
-        assertThat(probeSize(output.resolve("index.m3u8"))).startsWith("320,240");
+        assertThat(probeSize(output.resolve("v720.m3u8"))).startsWith("320,240");
+        assertThat(probeSize(output.resolve("v360.m3u8"))).startsWith("320,240");
     }
 
     @Test

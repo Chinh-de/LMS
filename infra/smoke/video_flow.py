@@ -47,6 +47,9 @@ print(f'ket qua: {status} sau {time.time() - started:.0f}s, file {len(content) /
 if status == 'READY':
     playback = call('POST', f'{API}/media/{asset}/playback', token)
     playlist = urllib.request.urlopen('http://localhost:8080' + playback['playlistUrl'], timeout=30).read().decode()
+    assert 'v720.m3u8' in playlist and 'v360.m3u8' in playlist
+    variant = playback['playlistUrl'].replace('index.m3u8', 'v360.m3u8')
+    playlist = urllib.request.urlopen('http://localhost:8080' + variant, timeout=30).read().decode()
     segments = [line for line in playlist.splitlines() if line.startswith('http')]
     first = urllib.request.urlopen(segments[0], timeout=30)
     print(f'phat: {len(segments)} segment, segment dau http={first.status}, {len(first.read()) // 1024} KB')

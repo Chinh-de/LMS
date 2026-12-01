@@ -51,7 +51,7 @@ class UploadUseCasesTest {
         }
     };
     private final StartUploadUseCase start = new StartUploadUseCase(assets, storage, policy, (user, course) -> false,
-            unitOfWork);
+            unitOfWork, 64L * 1024 * 1024);
     private final CompleteUploadUseCase complete = new CompleteUploadUseCase(
             assets, storage, policy, (user, course) -> false, unitOfWork, published::addAll, Clock.systemUTC());
 
@@ -149,5 +149,17 @@ class UploadUseCasesTest {
         clientUploads(id, PDF);
 
         assertThat(finish(id)).isEqualTo(MediaStatus.FAILED);
+    }
+
+    @Test
+    void largeFilesAreSplitIntoParts() {
+        var small = new StartUploadUseCase(assets, storage, policy, (user, course) -> false, unitOfWork, 100);
+
+        var ticket = small.execute(new StartUploadUseCase.Command(
+                teacher, courseId, "a.pdf", "application/pdf", 250));
+
+        assertThat(ticket.uploadUrl()).isNull();
+        assertThat(ticket.partSize()).isEqualTo(100);
+        assertThat(ticket.partUrls()).hasSize(3);
     }
 }

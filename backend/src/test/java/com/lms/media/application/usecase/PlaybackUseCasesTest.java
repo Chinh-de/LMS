@@ -1,5 +1,6 @@
 package com.lms.media.application.usecase;
 
+import com.lms.shared.kernel.NotFoundException;
 import com.lms.media.application.port.MediaAssetRepository;
 import com.lms.media.application.port.PlaybackTokens;
 import com.lms.media.contracts.MediaAudience;
@@ -100,7 +101,7 @@ class PlaybackUseCasesTest {
         var asset = video(true);
         var playback = issueAt(now).execute(viewer, asset.id());
 
-        var playlist = readAt(now).execute(playback.token());
+        var playlist = readAt(now).execute(playback.token(), "index");
 
         assertThat(playlist.lines()).contains("#EXTM3U", "#EXT-X-ENDLIST",
                 "http://storage.test/" + asset.hlsPrefix() + "seg_00000.ts?signed");
@@ -108,13 +109,29 @@ class PlaybackUseCasesTest {
     }
 
     @Test
+    void theMasterPlaylistPointsToVariantsServedUnderTheSameToken() {
+        var asset = video(true);
+        storage.objects.put(asset.hlsPrefix() + "index.m3u8",
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\nv360.m3u8\n".getBytes(StandardCharsets.UTF_8));
+        storage.objects.put(asset.hlsPrefix() + "v360.m3u8",
+                "#EXTM3U\nv360_00000.ts\n".getBytes(StandardCharsets.UTF_8));
+        var token = issueAt(now).execute(viewer, asset.id()).token();
+
+        assertThat(readAt(now).execute(token, "index").lines()).contains("v360.m3u8");
+        assertThat(readAt(now).execute(token, "v360").lines())
+                .contains("http://storage.test/" + asset.hlsPrefix() + "v360_00000.ts?signed");
+        assertThatThrownBy(() -> readAt(now).execute(token, "secret"))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
     void expiredOrUnknownTokenIsRejected() {
         var asset = video(true);
         var playback = issueAt(now).execute(viewer, asset.id());
 
-        assertThatThrownBy(() -> readAt(playback.expiresAt().plusSeconds(1)).execute(playback.token()))
+        assertThatThrownBy(() -> readAt(playback.expiresAt().plusSeconds(1)).execute(playback.token(), "index"))
                 .isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> readAt(now).execute("garbage")).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> readAt(now).execute("garbage", "index")).isInstanceOf(ForbiddenException.class);
     }
 
     @Test
@@ -124,6 +141,6 @@ class PlaybackUseCasesTest {
                 "#EXTM3U\n../../assets/other\n".getBytes(StandardCharsets.UTF_8));
         var token = issueAt(now).execute(viewer, asset.id()).token();
 
-        assertThatThrownBy(() -> readAt(now).execute(token)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> readAt(now).execute(token, "index")).isInstanceOf(IllegalStateException.class);
     }
 }

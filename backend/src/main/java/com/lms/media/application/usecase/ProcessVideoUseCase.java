@@ -103,7 +103,7 @@ public class ProcessVideoUseCase {
             for (var file : ordered) {
                 var name = file.getFileName().toString();
                 storage.upload(asset.hlsPrefix() + name, file,
-                        name.equals(PLAYLIST) ? "application/vnd.apple.mpegurl" : "video/mp2t");
+                        name.endsWith(".m3u8") ? "application/vnd.apple.mpegurl" : "video/mp2t");
             }
         }
     }
