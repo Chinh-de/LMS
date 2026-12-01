@@ -1,6 +1,8 @@
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useProfile } from '@/pages/session'
 import { UnreadBadge } from '@/pages/UnreadBadge'
+import { useNavigationItems } from '@/pages/useNavigationItems'
+import { can, ROLE_LABEL } from '@/shared/lib/access'
 import { session } from '@/shared/lib/session'
 import { Button } from '@/shared/ui/button'
 import { QueryView } from '@/shared/ui/states'
@@ -11,7 +13,17 @@ const linkClass =
 /** Khung cho các trang cần đăng nhập. Chưa đăng nhập thì sang /login và nhớ trang đang mở. */
 export function AppShell() {
   const location = useLocation()
+  const navigate = useNavigate()
   const { token, query } = useProfile()
+  const items = useNavigationItems(query.data)
+  // Thông báo chỉ phát sinh cho người học và người dạy
+  const getsNotices = can(query.data, 'COURSE_ENROLL') || can(query.data, 'COURSE_CREATE')
+
+  // Rời trang trước rồi mới xóa phiên, để người đăng nhập sau không bị đưa về trang của người trước
+  async function signOut() {
+    await navigate('/')
+    session.clear()
+  }
   if (!token) {
     return <Navigate to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`} replace />
   }
@@ -21,16 +33,21 @@ export function AppShell() {
       <header className="border-b-[3px] border-border-strong bg-background">
         <nav aria-label="Chính" className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2">
           <NavLink to="/" className="mr-3 inline-flex min-h-11 items-center rounded-lg border-2 border-border-strong bg-primary px-3 font-heading text-xl font-bold shadow-soft">LMS</NavLink>
-          <NavLink to="/courses" className={linkClass}>Khóa học</NavLink>
-          <NavLink to="/teach" className={linkClass}>Giảng dạy</NavLink>
-          <NavLink to="/notifications" className={linkClass}>
-            Thông báo
-            <UnreadBadge />
-          </NavLink>
-          {query.data?.role === 'ADMIN' && <NavLink to="/admin" className={linkClass}>Quản trị</NavLink>}
+          {items.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.to === '/courses'} className={linkClass}>{item.label}</NavLink>
+          ))}
+          {getsNotices && (
+            <NavLink to="/notifications" className={linkClass}>
+              Thông báo
+              <UnreadBadge />
+            </NavLink>
+          )}
           <span className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm sm:inline">{query.data?.displayName}</span>
-            <Button variant="outline" size="sm" onClick={() => session.clear()}>Đăng xuất</Button>
+            <span className="hidden text-sm sm:inline">
+              {query.data?.displayName}
+              {query.data && <span className="ml-2 rounded-md border-2 border-border-strong bg-tint-peach px-1.5 font-bold">{ROLE_LABEL[query.data.role]}</span>}
+            </span>
+            <Button variant="outline" size="sm" onClick={() => void signOut()}>Đăng xuất</Button>
           </span>
         </nav>
         <div aria-hidden className="stripes h-2 border-t-2 border-border-strong" />

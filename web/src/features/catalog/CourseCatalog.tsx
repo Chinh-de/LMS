@@ -19,6 +19,13 @@ export function CourseCatalog() {
     queryFn: () => api<Page<CourseSummary>>(`/courses?page=${page}&size=9${category && `&categoryId=${category}`}`),
   })
 
+  const mine = useQuery({
+    queryKey: ['enrollments', 'ids'],
+    // shortcut: chỉ đánh dấu 100 khóa đầu; khóa ngoài số đó vẫn được server báo "đã đăng ký" khi bấm
+    queryFn: () => api<Page<{ courseId: string }>>('/enrollments?page=0&size=100'),
+  })
+  const enrolled = new Set(mine.data?.items.map((item) => item.courseId))
+
   return (
     <div className="space-y-4">
       <label className="surface flex w-fit flex-wrap items-center gap-2 px-3 py-2 font-bold">
@@ -43,7 +50,7 @@ export function CourseCatalog() {
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {data.items.map((course) => (
                 <li key={course.id}>
-                  <CatalogCard course={course} />
+                  <CatalogCard course={course} enrolled={enrolled.has(course.id)} />
                 </li>
               ))}
             </ul>
@@ -55,7 +62,7 @@ export function CourseCatalog() {
   )
 }
 
-function CatalogCard({ course }: { course: CourseSummary }) {
+function CatalogCard({ course, enrolled }: { course: CourseSummary; enrolled: boolean }) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const enroll = useMutation({
@@ -80,7 +87,7 @@ function CatalogCard({ course }: { course: CourseSummary }) {
               <TextField label="Mã lớp" name="code" autoComplete="off" required hint={enroll.variables ? 'Mã lớp không đúng.' : 'Khóa này cần mã lớp.'} />
               <Button type="submit" disabled={enroll.isPending}>Vào lớp</Button>
             </form>
-          ) : code === 'already_enrolled' ? (
+          ) : enrolled || code === 'already_enrolled' ? (
             <Button variant="outline" onClick={() => void navigate(`/learn/${course.id}`)}>Vào học</Button>
           ) : (
             <>

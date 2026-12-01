@@ -1,0 +1,23 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/shared/api/http'
+import type { ManagedCourse, Page, Profile } from '@/shared/api/types'
+import { can } from '@/shared/lib/access'
+
+export type NavigationItem = { to: string; label: string }
+
+/** Menu theo quyền. Mục trợ giảng chỉ hiện khi học viên thật sự được phân công. */
+export function useNavigationItems(profile: Profile | undefined): NavigationItem[] {
+  const student = can(profile, 'COURSE_ENROLL')
+  const assisting = useQuery({
+    queryKey: ['teaching', 'any', profile?.id],
+    queryFn: () => api<Page<ManagedCourse>>('/courses/mine?page=0&size=1'),
+    enabled: student,
+  })
+  const items: NavigationItem[] = []
+  if (student) items.push({ to: '/my-courses', label: 'Khóa của tôi' }, { to: '/courses', label: 'Khám phá' })
+  if (can(profile, 'COURSE_CREATE')) items.push({ to: '/teach', label: 'Khóa tôi dạy' })
+  else if (student && (assisting.data?.total ?? 0) > 0) items.push({ to: '/teach', label: 'Khóa tôi hỗ trợ' })
+  if (can(profile, 'USER_MANAGE')) items.push({ to: '/admin/users', label: 'Người dùng' })
+  if (can(profile, 'CATEGORY_MANAGE')) items.push({ to: '/admin/categories', label: 'Danh mục' })
+  return items
+}

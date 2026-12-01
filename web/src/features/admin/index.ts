@@ -1,1 +1,2 @@
-export { AdminPanel } from './AdminPanel'
+export { Accounts } from './Accounts'
+export { Categories } from './Categories'

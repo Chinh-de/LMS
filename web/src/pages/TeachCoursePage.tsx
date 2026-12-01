@@ -3,12 +3,23 @@ import { GradingBoard } from '@/features/assignments'
 import { ContentEditor, CourseSettings, useCourseChange, useCourseTree } from '@/features/authoring'
 import { QuestionBank, QuizBuilder } from '@/features/bank'
 import { CourseReport } from '@/features/report'
-import type { CourseTree } from '@/shared/api/types'
+import type { CoursePermission, CourseTree } from '@/shared/api/types'
+import { CourseQuestions } from './CourseQuestions'
+import { useProfile } from './session'
 import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/layout'
 import { ErrorNote, QueryView } from '@/shared/ui/states'
 
-const TABS = { content: 'Nội dung', questions: 'Câu hỏi', quizzes: 'Kiểm tra', assignments: 'Bài tập', report: 'Báo cáo', settings: 'Cài đặt' }
+// Mỗi tab cần một quyền trong khóa
+const TABS = {
+  content: ['Nội dung', 'COURSE_MANAGE'],
+  questions: ['Câu hỏi', 'COURSE_MANAGE'],
+  quizzes: ['Kiểm tra', 'COURSE_MANAGE'],
+  assignments: ['Bài tập', 'SUBMISSION_GRADE'],
+  discussion: ['Hỏi đáp', 'DISCUSSION_MODERATE'],
+  report: ['Báo cáo', 'REPORT_VIEW'],
+  settings: ['Cài đặt', 'COURSE_MANAGE'],
+} as const satisfies Record<string, readonly [string, CoursePermission]>
 type Tab = keyof typeof TABS
 
 export default function TeachCoursePage() {
@@ -19,8 +30,11 @@ export default function TeachCoursePage() {
 
 function Workspace({ course }: { course: CourseTree }) {
   const [params, setParams] = useSearchParams()
+  const { profile } = useProfile()
+  const tabs = (Object.keys(TABS) as Tab[]).filter((key) => course.permissions.includes(TABS[key][1]))
   const requested = params.get('tab') as Tab
-  const tab: Tab = requested in TABS ? requested : 'content'
+  const tab = tabs.includes(requested) ? requested : tabs[0]
+  const manages = course.permissions.includes('COURSE_MANAGE')
   const change = useCourseChange(course.id)
   const published = course.status === 'PUBLISHED'
 
@@ -28,9 +42,9 @@ function Workspace({ course }: { course: CourseTree }) {
     <>
       <PageHeader
         title={course.title}
-        description={published ? 'Đã xuất bản, học viên đang nhìn thấy.' : 'Bản nháp, học viên chưa nhìn thấy.'}
+        description={`${manages ? '' : 'Bạn là trợ giảng. '}${published ? 'Đã xuất bản, học viên đang nhìn thấy.' : 'Bản nháp, học viên chưa nhìn thấy.'}`}
         actions={
-          <Button variant={published ? 'outline' : 'default'} disabled={change.isPending}
+          manages && <Button variant={published ? 'outline' : 'default'} disabled={change.isPending}
             onClick={() => change.mutate({ path: published ? '/unpublish' : '/publish', method: 'POST' })}>
             {published ? 'Tạm ẩn khóa' : 'Xuất bản'}
           </Button>
@@ -38,16 +52,17 @@ function Workspace({ course }: { course: CourseTree }) {
       />
       <ErrorNote error={change.error} />
       <nav aria-label="Quản lý khóa" className="surface mb-5 flex flex-wrap gap-1 p-2">
-        {Object.entries(TABS).map(([key, label]) => (
+        {tabs.map((key) => (
           <Button key={key} variant="ghost" aria-current={tab === key ? 'page' : undefined} className="aria-[current=page]:bg-secondary" onClick={() => setParams({ tab: key })}>
-            {label}
+            {TABS[key][0]}
           </Button>
         ))}
       </nav>
       {tab === 'content' && <ContentEditor course={course} />}
       {tab === 'questions' && <QuestionBank courseId={course.id} />}
       {tab === 'quizzes' && <QuizBuilder courseId={course.id} />}
-      {tab === 'assignments' && <GradingBoard courseId={course.id} />}
+      {tab === 'assignments' && <GradingBoard courseId={course.id} canAssign={manages} />}
+      {tab === 'discussion' && profile && <CourseQuestions course={course} userId={profile.id} />}
       {tab === 'report' && <CourseReport courseId={course.id} />}
       {tab === 'settings' && <CourseSettings course={course} />}
     </>

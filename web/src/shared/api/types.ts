@@ -5,7 +5,12 @@ export type Created = { id: string }
 export type LessonType = 'VIDEO' | 'ARTICLE' | 'DOCUMENT' | 'QUIZ'
 export type Attachment = { assetId: string; name: string }
 
-export type Profile = { id: string; email: string; displayName: string; role: 'ADMIN' | 'USER' }
+export type Role = 'ADMIN' | 'INSTRUCTOR' | 'STUDENT'
+export type Permission = 'USER_MANAGE' | 'CATEGORY_MANAGE' | 'COURSE_CREATE' | 'COURSE_ENROLL'
+export type CoursePermission = 'COURSE_MANAGE' | 'SUBMISSION_GRADE' | 'DISCUSSION_MODERATE' | 'REPORT_VIEW'
+export type CourseRole = 'INSTRUCTOR' | 'ASSISTANT'
+export type Profile = { id: string; email: string; displayName: string; role: Role; permissions: Permission[] }
+export type ManagedCourse = CourseSummary & { myRole: CourseRole }
 export type CourseSummary = { id: string; title: string; status: 'DRAFT' | 'PUBLISHED' }
 export type Category = { id: string; name: string }
 
@@ -15,6 +20,8 @@ export type CourseTree = {
   status: 'DRAFT' | 'PUBLISHED'
   categoryId: string | null
   enrollmentCode: string | null
+  myRole: CourseRole
+  permissions: CoursePermission[]
   sections: {
     id: string
     title: string

@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { AppShell } from './AppShell'
+import { RequirePermission } from './RequirePermission'
 
 // Mỗi trang là một gói riêng, chỉ tải khi mở tới
 const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
@@ -7,15 +8,36 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => async ()
 export const routes: RouteObject[] = [
   { path: '/', lazy: page(() => import('@/pages/LandingPage')) },
   { path: '/login', lazy: page(() => import('@/pages/LoginPage')) },
+  { path: '/register', lazy: page(() => import('@/pages/RegisterPage')) },
   {
     element: <AppShell />,
     children: [
-      { path: '/courses', lazy: page(() => import('@/pages/CoursesPage')) },
-      { path: '/learn/:courseId', lazy: page(() => import('@/pages/LearnPage')) },
+      { path: '/home', lazy: page(() => import('@/pages/HomePage')) },
       { path: '/notifications', lazy: page(() => import('@/pages/NotificationsPage')) },
-      { path: '/teach', lazy: page(() => import('@/pages/TeachPage')) },
-      { path: '/teach/:courseId', lazy: page(() => import('@/pages/TeachCoursePage')) },
-      { path: '/admin', lazy: page(() => import('@/pages/AdminPage')) },
+      {
+        element: <RequirePermission anyOf={['COURSE_ENROLL']} />,
+        children: [
+          { path: '/my-courses', lazy: page(() => import('@/pages/MyCoursesPage')) },
+          { path: '/courses', lazy: page(() => import('@/pages/CoursesPage')) },
+          { path: '/learn/:courseId', lazy: page(() => import('@/pages/LearnPage')) },
+        ],
+      },
+      {
+        // Học viên vào được vì có thể được phân công làm trợ giảng
+        element: <RequirePermission anyOf={['COURSE_CREATE', 'COURSE_ENROLL']} />,
+        children: [
+          { path: '/teach', lazy: page(() => import('@/pages/TeachPage')) },
+          { path: '/teach/:courseId', lazy: page(() => import('@/pages/TeachCoursePage')) },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['USER_MANAGE']} />,
+        children: [{ path: '/admin/users', lazy: page(() => import('@/pages/AdminUsersPage')) }],
+      },
+      {
+        element: <RequirePermission anyOf={['CATEGORY_MANAGE']} />,
+        children: [{ path: '/admin/categories', lazy: page(() => import('@/pages/AdminCategoriesPage')) }],
+      },
     ],
   },
   { path: '*', lazy: page(() => import('@/pages/NotFoundPage')) },

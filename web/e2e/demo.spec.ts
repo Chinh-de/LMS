@@ -8,7 +8,7 @@ const password = process.env.SEED_PASSWORD ?? ''
 const title = `Khóa E2E ${Date.now()}`
 const shots = process.env.E2E_SHOTS ?? 'test-results/shots'
 
-async function signIn(browser: Browser, email: string, width = 1440) {
+async function signIn(browser: Browser, email: string, home: string, width = 1440) {
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await context.newPage()
   const problems: string[] = []
@@ -17,7 +17,7 @@ async function signIn(browser: Browser, email: string, width = 1440) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mật khẩu').fill(password)
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
-  await expect(page.getByRole('heading', { name: 'Khóa đang học' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: home })).toBeVisible()
   return { page, problems }
 }
 
@@ -45,10 +45,9 @@ async function addLesson(page: Page, name: string, type: string, fill: () => Pro
 
 test('giảng viên soạn khóa, học viên học xong và nhận chứng chỉ', async ({ browser }) => {
   expect(password, 'đặt biến SEED_PASSWORD').not.toBe('')
-  const teacher = await signIn(browser, 'giangvien@lms.test')
+  const teacher = await signIn(browser, 'giangvien@lms.test', 'Khóa tôi dạy')
   const t = teacher.page
 
-  await t.getByRole('link', { name: 'Giảng dạy' }).click()
   await t.getByLabel('Tên khóa học').fill(title)
   await t.getByRole('button', { name: 'Tạo khóa' }).click()
   await expect(t.getByRole('heading', { level: 1, name: title })).toBeVisible()
@@ -87,9 +86,11 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await expect(t.getByText('Đã xuất bản, học viên đang nhìn thấy.')).toBeVisible()
 
   // Học viên trên màn hình điện thoại
-  const student = await signIn(browser, 'hocvien@lms.test', 375)
+  const student = await signIn(browser, 'hocvien@lms.test', 'Khóa của tôi', 375)
   const s = student.page
-  await snapshot(s, 'hoc-vien-danh-sach-khoa-375')
+  await snapshot(s, 'hoc-vien-khoa-cua-toi-375')
+  await s.getByRole('link', { name: 'Khám phá' }).click()
+  await snapshot(s, 'hoc-vien-kham-pha-375')
   await expect(async () => {
     const card = s.getByRole('listitem').filter({ has: s.getByRole('heading', { name: title }) })
     if (!(await card.count())) {
@@ -131,7 +132,7 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await s.getByRole('button', { name: 'Gửi' }).first().click()
   await expect(s.getByText('Thầy cho em hỏi thêm ạ?')).toBeVisible()
 
-  await s.getByRole('link', { name: 'Khóa học' }).click()
+  await s.getByRole('link', { name: 'Khóa của tôi' }).click()
   const mine = s.getByRole('listitem').filter({ has: s.getByRole('heading', { name: title }) }).first()
   const downloading = s.waitForEvent('download')
   await mine.getByRole('button', { name: 'Tải chứng chỉ' }).click()
@@ -150,9 +151,33 @@ test('giảng viên soạn khóa, học viên học xong và nhận chứng ch�
   await t.goto('/')
   await expect(t.getByRole('heading', { level: 1 })).toBeVisible()
   await snapshot(t, 'trang-gioi-thieu')
+  // Giảng viên trả lời câu hỏi ngay trong trang khóa, không cần đăng ký học
+  await t.goto(`/teach/${courseId}?tab=discussion`)
+  await t.getByLabel('Bài học').selectOption({ label: 'Làm bài kiểm tra' })
+  await expect(t.getByText('Thầy cho em hỏi thêm ạ?')).toBeVisible()
+  await t.getByText('Trả lời', { exact: true }).click()
+  await t.getByRole('textbox', { name: 'Câu trả lời của bạn' }).fill('Em cứ hỏi nhé.')
+  await t.getByRole('button', { name: 'Gửi' }).last().click()
+  await expect(t.getByText('Em cứ hỏi nhé.')).toBeVisible()
+  await snapshot(t, 'giang-vien-hoi-dap')
   await t.goto('/courses')
-  await expect(t.getByRole('heading', { name: 'Tất cả khóa học' })).toBeVisible()
-  await snapshot(t, 'danh-sach-khoa-1440')
+  await expect(t.getByText('403: Tài khoản của bạn không dùng được trang này')).toBeVisible()
 
-  expect([...teacher.problems, ...student.problems], 'lỗi JavaScript trên trang').toEqual([])
+  // Trợ giảng: phân công rồi chỉ thấy chấm bài và hỏi đáp
+  await t.goto(`/teach/${courseId}?tab=settings`)
+  await t.getByLabel('Email').fill('trogiang@lms.test')
+  await t.getByRole('button', { name: 'Thêm', exact: true }).click()
+  await expect(t.getByText(/trogiang@lms.test/)).toBeVisible()
+  const assistant = await signIn(browser, 'trogiang@lms.test', 'Khóa của tôi')
+  const a = assistant.page
+  await a.getByRole('link', { name: 'Khóa tôi hỗ trợ' }).click()
+  await a.getByRole('link', { name: new RegExp(title) }).click()
+  await expect(a.getByRole('navigation', { name: 'Quản lý khóa' }).getByRole('button')).toHaveText(['Bài tập', 'Hỏi đáp'])
+  await expect(a.getByRole('button', { name: 'Tạm ẩn khóa' })).toHaveCount(0)
+  await snapshot(a, 'tro-giang')
+
+  const admin = await signIn(browser, 'admin@lms.test', 'Người dùng')
+  await snapshot(admin.page, 'quan-tri-nguoi-dung')
+
+  expect([...teacher.problems, ...student.problems, ...assistant.problems, ...admin.problems], 'lỗi JavaScript trên trang').toEqual([])
 })

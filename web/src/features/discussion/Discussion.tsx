@@ -19,7 +19,9 @@ type Post = {
   replies: Post[]
 }
 
-export function Discussion({ courseId, lessonId, userId }: { courseId: string; lessonId: string; userId: string }) {
+type Props = { courseId: string; lessonId: string; userId: string; prompt?: string }
+
+export function Discussion({ courseId, lessonId, userId, prompt = 'Đặt câu hỏi về bài này' }: Props) {
   const [page, setPage] = useState(0)
   const client = useQueryClient()
   const key = ['discussion', courseId, lessonId]
@@ -68,7 +70,7 @@ export function Discussion({ courseId, lessonId, userId }: { courseId: string; l
   return (
     <section aria-label="Hỏi đáp" className="space-y-4 border-t border-border pt-6">
       <h2 className="text-xl font-semibold">Hỏi đáp</h2>
-      {composer('Đặt câu hỏi về bài này')}
+      {composer(prompt)}
       <ErrorNote error={write.error ?? remove.error} />
       <QueryView query={posts} isEmpty={(d) => d.total === 0} empty={<Empty title="Chưa có câu hỏi nào" />}>
         {(data) => (

@@ -25,7 +25,7 @@ export function MyCourses() {
   })
 
   return (
-    <QueryView query={query} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa đăng ký khóa nào">Chọn một khóa ở danh sách bên dưới.</Empty>}>
+    <QueryView query={query} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa đăng ký khóa nào">Vào mục Khám phá để chọn khóa.</Empty>}>
       {(data) => (
         <>
           <ErrorNote error={certificate.error} />

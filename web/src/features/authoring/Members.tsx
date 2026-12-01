@@ -44,7 +44,7 @@ export function Members({ courseId }: { courseId: string }) {
           {(id) => (
             <Select id={id} name="role" defaultValue="ASSISTANT">
               <option value="ASSISTANT">Trợ giảng</option>
-              <option value="INSTRUCTOR">Giảng viên</option>
+              <option value="INSTRUCTOR">Giảng viên (cần tài khoản giảng viên)</option>
             </Select>
           )}
         </Field>

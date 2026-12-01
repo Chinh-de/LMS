@@ -21,9 +21,14 @@ export default function LandingPage() {
       <div aria-hidden className="stripes h-3 border-b-2 border-border-strong" />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
         <span className="rounded-lg border-2 border-border-strong bg-primary px-3 py-1 font-heading text-xl font-bold shadow-soft">LMS</span>
-        <Button asChild variant="outline">
-          <Link to="/login">Đăng nhập</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="ghost">
+            <Link to="/register">Đăng ký</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/login">Đăng nhập</Link>
+          </Button>
+        </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <section className="banner my-8 px-6 py-10 sm:my-10 sm:px-10 sm:py-14">
@@ -32,7 +37,7 @@ export default function LandingPage() {
             Nền tảng khóa học trực tuyến cho lớp học: bài sau mở khi xong bài trước, tiến độ và điểm số hiện ngay.
           </p>
           <Button asChild size="lg" className="mt-7">
-            <Link to="/courses">Vào lớp học</Link>
+            <Link to="/home">Vào lớp học</Link>
           </Button>
         </section>
         <div className="grid gap-6 md:grid-cols-2">

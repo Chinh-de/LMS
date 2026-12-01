@@ -10,7 +10,7 @@ import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 import { SubmissionList } from './SubmissionList'
 
 /** Giảng viên giao bài; giảng viên và trợ giảng chấm. */
-export function GradingBoard({ courseId }: { courseId: string }) {
+export function GradingBoard({ courseId, canAssign }: { courseId: string; canAssign: boolean }) {
   const client = useQueryClient()
   const [open, setOpen] = useState<string | null>(null)
   const list = useQuery({ queryKey: ['assignments', courseId], queryFn: () => api<Assignment[]>(`/courses/${courseId}/assignments`) })
@@ -33,7 +33,7 @@ export function GradingBoard({ courseId }: { courseId: string }) {
 
   return (
     <div className="space-y-4">
-      <Panel title="Giao bài tập mới">
+      {canAssign && <Panel title="Giao bài tập mới">
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit((data, form) => create.mutate({ data, form }))}>
           <TextField label="Tên bài tập" name="title" required />
           <TextField label="Hạn nộp" name="dueAt" type="datetime-local" required />
@@ -46,7 +46,7 @@ export function GradingBoard({ courseId }: { courseId: string }) {
             <Button type="submit" disabled={create.isPending}>Giao bài</Button>
           </div>
         </form>
-      </Panel>
+      </Panel>}
       <QueryView query={list} isEmpty={(d) => d.length === 0} empty={<Empty title="Chưa giao bài tập nào" />}>
         {(items) =>
           items.map((assignment) => (
@@ -60,7 +60,7 @@ export function GradingBoard({ courseId }: { courseId: string }) {
               }
             >
               <p className="text-sm text-muted-foreground">Hạn {formatDateTime(assignment.dueAt)}, thang {assignment.maxScore}</p>
-              {open === assignment.id && <SubmissionList assignment={assignment} />}
+              {open === assignment.id && <SubmissionList assignment={assignment} canExtend={canAssign} />}
             </Panel>
           ))
         }

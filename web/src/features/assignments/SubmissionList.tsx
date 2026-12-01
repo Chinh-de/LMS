@@ -21,7 +21,7 @@ type Submission = {
   history: GradeEntry[]
 }
 
-export function SubmissionList({ assignment }: { assignment: Assignment }) {
+export function SubmissionList({ assignment, canExtend }: { assignment: Assignment; canExtend: boolean }) {
   const client = useQueryClient()
   const [page, setPage] = useState(0)
   const key = ['submissions', assignment.id]
@@ -80,7 +80,7 @@ export function SubmissionList({ assignment }: { assignment: Assignment }) {
                         </Button>
                       )}
                     </form>
-                    <details>
+                    {canExtend && <details>
                       <summary className="cursor-pointer py-2 text-link">Gia hạn cho học viên này</summary>
                       <form
                         className="flex flex-wrap items-end gap-2"
@@ -91,7 +91,7 @@ export function SubmissionList({ assignment }: { assignment: Assignment }) {
                         <TextField label="Hạn mới" name="dueAt" type="datetime-local" required />
                         <Button type="submit" variant="outline">Gia hạn</Button>
                       </form>
-                    </details>
+                    </details>}
                   </li>
                 )
               })}
