@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: lms
       POSTGRES_USER: ${DB_USER:-lms}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in backend/.env}
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:

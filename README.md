@@ -6,10 +6,10 @@
 Java 21, Node 24, pnpm 9, Docker Desktop (đang chạy). Maven dùng wrapper có sẵn. FFmpeg dùng cho phần video.
 
 ## Chạy lần đầu
-Tạo `.env` từ `.env.example` và đổi mật khẩu. Các lệnh dưới dùng Git Bash, chạy ở thư mục gốc.
+Tạo `backend/.env` từ `backend/.env.example` và điền các giá trị bí mật; tạo `web/.env` từ `web/.env.example`. Các lệnh dưới dùng Git Bash, chạy ở thư mục gốc.
 
-    docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
-    (set -a; . ./.env; set +a; cd backend && ./mvnw spring-boot:run)
+    docker compose --env-file backend/.env -f infra/docker-compose.yml up -d --wait
+    (cd backend && set -a && . ./.env && set +a && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev)
     (cd web && pnpm install && pnpm dev)
 
 - API: http://localhost:8080/actuator/health
