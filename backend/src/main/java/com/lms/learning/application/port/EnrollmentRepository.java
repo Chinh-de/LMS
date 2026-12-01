@@ -21,6 +21,8 @@ public interface EnrollmentRepository {
     /** Lượt học chưa hoàn thành khóa. */
     List<Enrollment> findUnfinished(UUID courseId);
 
+    List<UUID> studentIds(UUID courseId);
+
     boolean exists(UUID studentId, UUID courseId);
 
     /** Ném ConflictException nếu học viên đã đăng ký khóa này, kể cả khi hai request đến cùng lúc. */

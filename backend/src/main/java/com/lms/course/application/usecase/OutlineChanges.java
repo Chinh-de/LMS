@@ -1,5 +1,6 @@
 package com.lms.course.application.usecase;
 
+import com.lms.course.contracts.LessonAdded;
 import com.lms.course.contracts.CourseOutlineChanged;
 import com.lms.shared.application.EventPublisher;
 
@@ -20,5 +21,10 @@ public class OutlineChanges {
 
     void announce(UUID courseId) {
         publisher.publish(List.of(new CourseOutlineChanged(UUID.randomUUID(), clock.instant(), courseId)));
+    }
+
+    void lessonAdded(UUID courseId, UUID lessonId, String title) {
+        publisher.publish(List.of(
+                new LessonAdded(UUID.randomUUID(), clock.instant(), courseId, lessonId, title)));
     }
 }

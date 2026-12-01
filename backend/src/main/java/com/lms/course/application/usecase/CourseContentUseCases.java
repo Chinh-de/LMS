@@ -51,6 +51,9 @@ public class CourseContentUseCases {
             var content = lessonTypes.create(type, data);
             assets.requireUsable(actorId, course, content);
             course.addLesson(lessonId, sectionId, title.strip(), content);
+            if (course.isPublished()) {
+                changes.lessonAdded(courseId, lessonId, title.strip());
+            }
         });
         return lessonId;
     }

@@ -23,6 +23,8 @@ x-backend-env: &backend-env
   MINIO_ROOT_USER: ${MINIO_ROOT_USER}
   MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
   JWT_SECRET: ${JWT_SECRET}
+  MAIL_HOST: mailpit
+  MAIL_PORT: 1025
 
 services:
   postgres:
@@ -68,6 +70,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # Hộp thư giả cho môi trường dev: xem thư ở http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    environment:
+      MP_SMTP_DISABLE_RDNS: "true"
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-1025}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
 
   api:
     <<: *backend

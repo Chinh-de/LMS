@@ -52,6 +52,11 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     }
 
     @Override
+    public List<UUID> studentIds(UUID courseId) {
+        return jpa.findStudentIds(courseId);
+    }
+
+    @Override
     public boolean exists(UUID studentId, UUID courseId) {
         return jpa.existsByStudentIdAndCourseId(studentId, courseId);
     }

@@ -158,9 +158,9 @@ class QuizAttemptIT {
                 .toArray(CompletableFuture[]::new);
         CompletableFuture.allOf(submissions).get(30, TimeUnit.SECONDS);
 
-        // Mỗi lần chấm phát một QuizGraded, được lưu cho một listener
+        // Mỗi lần chấm phát một QuizGraded với eventId riêng; mỗi listener lưu một bản của cùng nội dung
         assertThat(jdbc.queryForObject("""
-                select count(*) from event_publication
+                select count(distinct serialized_event) from event_publication
                 where event_type like '%QuizGraded' and serialized_event like ?""",
                 Integer.class, "%" + s.quizId() + "%")).isEqualTo(1);
     }

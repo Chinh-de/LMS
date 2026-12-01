@@ -3,6 +3,7 @@ package com.lms.course.application.usecase;
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
 import com.lms.course.contracts.CourseOutlineChanged;
+import com.lms.course.contracts.LessonAdded;
 import com.lms.course.contracts.CourseRole;
 import com.lms.course.contracts.LessonRef;
 import com.lms.course.domain.Attachment;
@@ -289,8 +290,11 @@ class CourseAuthoringTest {
         visibility.unpublish(teacher, courseId);
         article(courseId, one, "C");
 
-        assertThat(published).hasSize(3).allSatisfy(event ->
-                assertThat(((CourseOutlineChanged) event).courseId()).isEqualTo(courseId));
+        assertThat(published).filteredOn(CourseOutlineChanged.class::isInstance).hasSize(3)
+                .allSatisfy(event -> assertThat(((CourseOutlineChanged) event).courseId()).isEqualTo(courseId));
+        // Chỉ bài thêm lúc khóa đang xuất bản mới được báo là bài mới
+        assertThat(published).filteredOn(LessonAdded.class::isInstance).singleElement()
+                .satisfies(event -> assertThat(((LessonAdded) event).title()).isEqualTo("B"));
     }
 
     private UUID asset(UUID owningCourse, boolean video) {

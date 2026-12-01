@@ -1,5 +1,20 @@
 package com.lms.engagement;
 
+import java.util.List;
+import java.time.Clock;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Value;
+import com.lms.learning.contracts.CourseParticipants;
+import com.lms.identity.contracts.UserDirectory;
+import com.lms.engagement.infrastructure.notification.InAppChannel;
+import com.lms.engagement.infrastructure.notification.EmailChannel;
+import com.lms.engagement.application.usecase.SendPendingEmailsUseCase;
+import com.lms.engagement.application.usecase.NotifyUseCase;
+import com.lms.engagement.application.usecase.DiscussionUseCases;
+import com.lms.engagement.application.port.PostStore;
+import com.lms.engagement.application.port.NotificationChannel;
+import com.lms.engagement.application.port.EmailSender;
+import com.lms.engagement.application.port.EmailOutbox;
 import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.engagement.application.port.CourseStatsStore;
 import com.lms.engagement.application.usecase.GetCourseStatsUseCase;
@@ -28,5 +43,37 @@ class EngagementConfig {
     @Bean
     GetCourseStatsUseCase getCourseStatsUseCase(CourseStatsStore stats, CourseMembershipQuery memberships) {
         return new GetCourseStatsUseCase(stats, memberships);
+    }
+
+    @Bean
+    DiscussionUseCases discussionUseCases(PostStore posts, CourseMembershipQuery memberships,
+                                          CourseParticipants participants, UserDirectory users, Clock clock) {
+        return new DiscussionUseCases(posts, memberships, participants, users, clock);
+    }
+
+    @Bean
+    InAppChannel inAppChannel(JdbcTemplate jdbc) {
+        return new InAppChannel(jdbc);
+    }
+
+    @Bean
+    EmailChannel emailChannel(EmailOutbox outbox) {
+        return new EmailChannel(outbox);
+    }
+
+    /** Kênh được bật và tắt bằng cấu hình, không phải sửa use case. */
+    @Bean
+    NotifyUseCase notifyUseCase(List<NotificationChannel> channels,
+                                @Value("${lms.notifications.channels}") List<String> enabled,
+                                UserDirectory users, IdempotentConsumer consumer, UnitOfWork unitOfWork,
+                                Clock clock) {
+        var active = channels.stream().filter(channel -> enabled.contains(channel.name())).toList();
+        return new NotifyUseCase(active, users, consumer, unitOfWork, clock);
+    }
+
+    @Bean
+    SendPendingEmailsUseCase sendPendingEmailsUseCase(EmailOutbox outbox, EmailSender sender,
+                                                      UnitOfWork unitOfWork) {
+        return new SendPendingEmailsUseCase(outbox, sender, unitOfWork);
     }
 }

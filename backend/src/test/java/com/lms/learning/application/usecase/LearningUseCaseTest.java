@@ -55,6 +55,10 @@ class LearningUseCaseTest {
             throw new UnsupportedOperationException();
         }
 
+        public List<UUID> studentIds(UUID courseId) {
+            throw new UnsupportedOperationException();
+        }
+
         public boolean exists(UUID studentId, UUID courseId) {
             return byId.values().stream()
                     .anyMatch(e -> e.studentId().equals(studentId) && e.courseId().equals(courseId));
