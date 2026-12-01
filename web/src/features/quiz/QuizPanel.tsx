@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/shared/api/http'
+import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
 import { ErrorNote } from '@/shared/ui/states'
 import { QuestionInput } from './QuestionInput'
@@ -38,6 +39,7 @@ export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; qu
           <p className="text-muted-foreground">Lượt {attempt.number}. Nếu đạt, bài học sẽ được đánh dấu hoàn thành sau vài giây.</p>
         </div>
       )}
+      {attempt && <AiText key={attempt.attemptId} path={`/attempts/${attempt.attemptId}/feedback`} label="Nhận xét bài làm bằng AI" />}
       <Button onClick={() => start.mutate()} disabled={start.isPending}>
         {attempt ? 'Làm lại' : 'Bắt đầu hoặc làm tiếp'}
       </Button>

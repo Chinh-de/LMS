@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, downloadFile } from '@/shared/api/http'
 import { TextField } from '@/shared/ui/form'
+import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
 import { Panel, ProgressBar } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
@@ -38,6 +39,7 @@ export function CourseReport({ courseId }: { courseId: string }) {
               <Button variant="outline" onClick={() => exporting.mutate('xlsx')} disabled={exporting.isPending}>Xuất Excel</Button>
             </div>
             <ErrorNote error={exporting.error} />
+            {data.studentCount > 0 && <AiText path={`/courses/${courseId}/report/commentary`} label="Nhận xét số liệu bằng AI" />}
             <dl className="grid gap-3 sm:grid-cols-3">
               {[
                 ['Số học viên', data.studentCount],

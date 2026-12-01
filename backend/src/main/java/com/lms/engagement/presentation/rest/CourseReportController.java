@@ -1,6 +1,8 @@
 package com.lms.engagement.presentation.rest;
 
 import com.lms.engagement.application.usecase.CourseReportQuery;
+import com.lms.engagement.application.usecase.ReportCommentaryQuery;
+import org.springframework.web.bind.annotation.PostMapping;
 import com.lms.engagement.domain.CourseReport;
 import com.lms.identity.contracts.CurrentUserProvider;
 import org.springframework.http.HttpHeaders;
@@ -19,9 +21,12 @@ import java.util.UUID;
 class CourseReportController {
 
     private final CourseReportQuery reports;
+    private final ReportCommentaryQuery commentary;
     private final CurrentUserProvider currentUser;
 
-    CourseReportController(CourseReportQuery reports, CurrentUserProvider currentUser) {
+    CourseReportController(CourseReportQuery reports, CurrentUserProvider currentUser,
+                           ReportCommentaryQuery commentary) {
+        this.commentary = commentary;
         this.reports = reports;
         this.currentUser = currentUser;
     }
@@ -29,6 +34,13 @@ class CourseReportController {
     @GetMapping
     CourseReport report(@PathVariable UUID courseId) {
         return reports.report(currentUser.require().id(), courseId);
+    }
+
+    record CommentaryResponse(String text) {}
+
+    @PostMapping("/commentary")
+    CommentaryResponse commentary(@PathVariable UUID courseId) {
+        return new CommentaryResponse(commentary.comment(currentUser.require().id(), courseId));
     }
 
     @GetMapping("/export")

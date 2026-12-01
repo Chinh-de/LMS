@@ -59,7 +59,14 @@ function Workspace({ course }: { course: CourseTree }) {
         ))}
       </nav>
       {tab === 'content' && <ContentEditor course={course} />}
-      {tab === 'questions' && <QuestionBank courseId={course.id} />}
+      {tab === 'questions' && (
+        <QuestionBank
+          courseId={course.id}
+          lessons={course.sections.flatMap((section) => section.lessons)
+            .filter((lesson) => lesson.type === 'ARTICLE')
+            .map((lesson) => ({ id: lesson.id, title: lesson.title, markdown: lesson.data.markdown ?? '' }))}
+        />
+      )}
       {tab === 'quizzes' && <QuizBuilder courseId={course.id} />}
       {tab === 'assignments' && <GradingBoard courseId={course.id} canAssign={manages} />}
       {tab === 'discussion' && profile && <CourseQuestions course={course} userId={profile.id} />}

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api } from '@/shared/api/http'
 import type { Page } from '@/shared/api/types'
 import { formatDateTime } from '@/shared/lib/format'
+import { AiText } from '@/shared/ui/ai-text'
 import { Pager } from '@/shared/ui/layout'
 import { Empty, QueryView } from '@/shared/ui/states'
 
@@ -34,6 +35,7 @@ export function QuizHistory() {
                   <p><Link to={`/learn/${item.courseId}`} className="text-link underline">{item.courseTitle}</Link></p>
                   <p className="text-sm text-muted-foreground">Nộp {formatDateTime(item.submittedAt)}</p>
                 </div>
+                <div className="order-last w-full"><AiText path={`/attempts/${item.attemptId}/feedback`} label="Nhận xét bài làm bằng AI" /></div>
                 <p className={`rounded-md border-2 border-border-strong px-3 py-1 font-bold ${item.passed ? 'bg-secondary' : 'bg-tint-peach'}`}>
                   {item.scorePercent}%, {item.passed ? 'đạt' : 'chưa đạt'}
                 </p>

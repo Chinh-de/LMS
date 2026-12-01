@@ -4,6 +4,7 @@ import Markdown from 'react-markdown'
 import { api } from '@/shared/api/http'
 import { openAsset } from '@/shared/api/media'
 import type { LearningLesson, LessonDetail } from '@/shared/api/types'
+import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
 import { ErrorNote, QueryView } from '@/shared/ui/states'
 import { VideoLesson } from './VideoLesson'
@@ -41,9 +42,12 @@ export function LessonView({ courseId, enrollmentId, lesson, renderQuiz }: Props
             )}
             {content.type === 'ARTICLE' && (
               // react-markdown không render HTML thô
-              <div className="prose-lesson max-w-[65ch]">
-                <Markdown>{content.data.markdown}</Markdown>
-              </div>
+              <>
+                <div className="prose-lesson max-w-[65ch]">
+                  <Markdown>{content.data.markdown}</Markdown>
+                </div>
+                <AiText key={lesson.lessonId} path={`/courses/${courseId}/learning/lessons/${lesson.lessonId}/summary`} label="Tóm tắt bài này bằng AI" />
+              </>
             )}
             {content.type === 'DOCUMENT' && (
               <Button variant="outline" onClick={() => download.mutate(content.data.assetId)}>

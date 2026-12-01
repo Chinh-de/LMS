@@ -20,6 +20,9 @@ import com.lms.assessment.contracts.QuizAccessPolicy;
 import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.application.TextGenerator;
+import com.lms.assessment.application.usecase.DraftQuestionsUseCase;
+import com.lms.assessment.application.usecase.AttemptFeedbackUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -51,6 +54,17 @@ class AssessmentConfig {
     AttemptHistoryQuery attemptHistoryQuery(AttemptRepository attempts, QuizRepository quizzes,
                                             CourseSummaryQuery courses) {
         return new AttemptHistoryQuery(attempts, quizzes, courses);
+    }
+
+    @Bean
+    DraftQuestionsUseCase draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai) {
+        return new DraftQuestionsUseCase(memberships, ai);
+    }
+
+    @Bean
+    AttemptFeedbackUseCase attemptFeedbackUseCase(AttemptRepository attempts, QuizRepository quizzes,
+                                                  UnitOfWork unitOfWork, TextGenerator ai) {
+        return new AttemptFeedbackUseCase(attempts, quizzes, unitOfWork, ai);
     }
 
     @Bean

@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useAiAvailable } from '@/shared/api/ai'
 import { api } from '@/shared/api/http'
 import type { Page } from '@/shared/api/types'
 import { Button } from '@/shared/ui/button'
 import { Pager, Panel } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
+import { AiDrafts, type SourceLesson } from './AiDrafts'
 import { QuestionForm } from './QuestionForm'
 import { DIFFICULTY, QUESTION_TYPE, type BankQuestion, type QuestionDraft } from './types'
 
-export function QuestionBank({ courseId }: { courseId: string }) {
+export function QuestionBank({ courseId, lessons }: { courseId: string; lessons: SourceLesson[] }) {
+  const ai = useAiAvailable()
   const client = useQueryClient()
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
@@ -25,6 +28,15 @@ export function QuestionBank({ courseId }: { courseId: string }) {
   })
 
   return (
+    <div className="space-y-4">
+    {ai && (
+      <AiDrafts
+        courseId={courseId}
+        lessons={lessons}
+        adding={change.isPending}
+        onAdd={(body, onSaved) => change.mutate({ method: 'POST', body }, { onSuccess: onSaved })}
+      />
+    )}
     <Panel title="Ngân hàng câu hỏi" actions={<Button variant="outline" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>}>
       <ErrorNote error={change.error} />
       {editing === 'new' && <QuestionForm pending={change.isPending} onCancel={() => setEditing(null)} onSave={(body) => change.mutate({ method: 'POST', body })} />}
@@ -54,5 +66,6 @@ export function QuestionBank({ courseId }: { courseId: string }) {
         )}
       </QueryView>
     </Panel>
+    </div>
   )
 }

@@ -35,6 +35,8 @@ import com.lms.engagement.application.usecase.ProjectEnrollmentUseCase;
 import com.lms.engagement.application.usecase.ProjectLessonCompletionUseCase;
 import com.lms.shared.application.IdempotentConsumer;
 import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.application.TextGenerator;
+import com.lms.engagement.application.usecase.ReportCommentaryQuery;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -103,6 +105,11 @@ class EngagementConfig {
                                     Clock clock) {
         return new OverviewQueries(permissions, taught, courses, participants, users, courseNumbers,
                 enrollments, clock);
+    }
+
+    @Bean
+    ReportCommentaryQuery reportCommentaryQuery(CourseReportQuery reports, TextGenerator ai) {
+        return new ReportCommentaryQuery(reports, ai);
     }
 
     @Bean

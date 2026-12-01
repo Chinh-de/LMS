@@ -30,6 +30,8 @@ import com.lms.learning.application.usecase.WithdrawUseCase;
 import com.lms.learning.infrastructure.RetryingCompleteLesson;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.application.TextGenerator;
+import com.lms.learning.application.query.LessonSummaryQuery;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -94,6 +96,11 @@ class LearningConfig {
                                         CourseSummaryQuery courses, LessonContentQuery contents,
                                         Clock clock) {
         return new LearningPageQuery(enrollments, outlines, courses, contents, clock);
+    }
+
+    @Bean
+    LessonSummaryQuery lessonSummaryQuery(LearningPageQuery learning, TextGenerator ai) {
+        return new LessonSummaryQuery(learning, ai);
     }
 
     @Bean
