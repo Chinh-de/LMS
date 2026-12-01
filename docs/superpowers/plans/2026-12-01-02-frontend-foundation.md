@@ -8,6 +8,8 @@
 
 **Tech Stack:** React, TypeScript, Vite, TailwindCSS v4, shadcn/ui, TanStack Query, React Router, React Hook Form, Zod, orval, Phosphor Icons, Vitest, Testing Library, MSW, Playwright.
 
+**Mức độ chặt:** trọng tâm kiến trúc nằm ở backend. Frontend cần sạch và tách code khi cần; không thêm luật lint hay cổng kiểm tra mới. Test chỉ cho luồng xác thực và walking skeleton; "Review Focus" và các bước test khác bên dưới là gợi ý. Cổng duyệt mockup được giữ.
+
 **Spec:** `Đặc tả đề tài Nền tảng học trực tuyến.md`; quy ước: `2026-12-01-00-roadmap.md` mục 4.
 
 ## Global Constraints

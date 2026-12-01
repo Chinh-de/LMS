@@ -151,7 +151,7 @@ infrastructure ──► application, domain
 | Từ                | Được dùng                                               |
 | ------------------ | ----------------------------------------------------------- |
 | `domain`         | `domain` cùng module, `shared/kernel`                  |
-| `application`    | `domain`, `application` cùng module, `shared/kernel` |
+| `application`    | `domain`, `application` cùng module, `shared/kernel`, `contracts` |
 | `presentation`   | `application` cùng module, `contracts`                 |
 | `infrastructure` | `application`, `domain`, `shared`, `contracts`      |
 | `contracts`      | Chỉ kiểu dữ liệu và interface thuần                   |

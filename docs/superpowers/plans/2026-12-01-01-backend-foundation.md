@@ -71,7 +71,7 @@ class CleanArchitectureTest {
 }
 ```
 
-Thêm ba rule: `domainDependsOnNothingOuter`, `applicationDoesNotDependOnAdapters`, `presentationDoesNotDependOnInfrastructure` (đúng bảng SRS 3.5), và `contractsAreIsolated` (`..contracts..` không phụ thuộc `domain|application|infrastructure|presentation`). Ngoại lệ duy nhất: `shared.infrastructure` được dùng Spring/JPA.
+Thêm ba rule: `domainDependsOnNothingOuter`, `applicationDoesNotDependOnAdapters`, `presentationDoesNotDependOnInfrastructure` (đúng bảng SRS 3.5; `application` được dùng `contracts`), và `contractsAreIsolated` (`..contracts..` không phụ thuộc `domain|application|infrastructure|presentation`). Ngoại lệ duy nhất: `shared.infrastructure` được dùng Spring/JPA.
 - [ ] Khai báo `allowedDependencies`, đúng theo bảng (`x` nghĩa là `x::contracts`; module nào cũng được dùng `shared`):
 
 | Module | Được phụ thuộc |
