@@ -34,14 +34,14 @@
 
 ### Task 1: Khung dự án và môi trường
 
-**Files:** Create: `.gitignore`, `.env.example`, `infra/docker-compose.yml`, `backend/` (sinh từ Initializr), `backend/src/test/java/com/lms/TestcontainersConfig.java`, `backend/src/test/java/com/lms/ApplicationSmokeTest.java`
+**Files:** Create: `.gitignore`, `.env.example`, `infra/docker-compose.yml`, `backend/` (sinh từ Initializr), `backend/src/test/java/com/lms/TestcontainersConfiguration.java`, `backend/src/test/java/com/lms/LmsApplicationTests.java`
 
-**Interfaces:** Produces: `TestcontainersConfig` (bean PostgreSQL, Redis với `@ServiceConnection`) cho mọi test tích hợp.
+**Interfaces:** Produces: `TestcontainersConfiguration` (bean PostgreSQL, Redis với `@ServiceConnection`) cho mọi test tích hợp.
 
 - [ ] `git init` (thư mục hiện chưa là repo); `.gitignore` loại `target/`, `node_modules/`, `.env`.
 - [ ] Sinh project: `curl -s https://start.spring.io/starter.zip -d type=maven-project -d bootVersion=4.1.3 -d javaVersion=21 -d groupId=com.lms -d artifactId=backend -d packageName=com.lms -d name=Lms -d dependencies=web,validation,data-jpa,flyway,postgresql,data-redis,security,oauth2-resource-server,actuator,modulith,testcontainers -o backend.zip`, giải nén vào `backend/`.
 - [ ] Thêm ArchUnit (`com.tngtech.archunit:archunit-junit5:1.5.1`, test) và JaCoCo.
-- [ ] Viết `ApplicationSmokeTest.contextLoads()` với `@SpringBootTest @Import(TestcontainersConfig.class)`.
+- [ ] Viết `LmsApplicationTests.contextLoads()` với `@SpringBootTest @Import(TestcontainersConfiguration.class)`.
 - [ ] Viết compose: `postgres`, `redis` (ghim tag, có healthcheck).
 - [ ] Run: `cd backend && ./mvnw verify` → `BUILD SUCCESS`.
 - [ ] Commit `chore: scaffold backend and local infrastructure`.

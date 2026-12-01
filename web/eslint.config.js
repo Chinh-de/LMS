@@ -10,6 +10,11 @@ const allow = (from, to) => ({
   allow: { to: { element: { types: to } } },
 })
 
+const publicFeatureApi = (from) => ({
+  from: { element: { types: from } },
+  allow: { to: { element: { type: 'feature', fileInternalPath: 'index.ts' } } },
+})
+
 export default tseslint.config(
   { ignores: ['dist', 'coverage'] },
   js.configs.recommended,
@@ -35,20 +40,13 @@ export default tseslint.config(
         {
           default: 'disallow',
           policies: [
-            allow('app', ['app', 'pages', 'feature', 'shared']),
-            allow('pages', ['pages', 'feature', 'shared']),
+            allow('app', ['app', 'pages', 'shared']),
+            allow('pages', ['pages', 'shared']),
+            // app và pages chỉ thấy cửa công khai của feature, dù viết đường dẫn kiểu nào
+            publicFeatureApi(['app', 'pages']),
             // feature không import feature khác; trong cùng feature được phép mặc định
             allow('feature', ['shared']),
             allow('shared', ['shared']),
-          ],
-        },
-      ],
-      // Ngoài feature chỉ được import qua index.ts; trong feature dùng đường dẫn tương đối
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['@/features/*/*'], message: 'Chỉ import feature qua "@/features/<tên>".' },
           ],
         },
       ],
