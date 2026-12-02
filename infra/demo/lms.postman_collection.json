@@ -2,7 +2,7 @@
   "info": {
     "name": "LMS",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy tuần tự thư mục Đăng nhập trước để lưu token. Điền password (SEED_PASSWORD trong backend/.env), course, lesson, enrollment, quiz, videoAsset sau khi chạy infra/demo/seed_demo.py."
+    "description": "Chạy tuần tự thư mục Đăng nhập trước để lưu token. Điền password (SEED_PASSWORD trong backend/.env), course, lesson, enrollment, quiz, videoAsset sau khi chạy infra/demo/seed_demo.py (yêu cầu Đặt lại mật khẩu cần thêm userId)."
   },
   "variable": [
     {
@@ -47,6 +47,10 @@
     },
     {
       "key": "student",
+      "value": ""
+    },
+    {
+      "key": "userId",
       "value": ""
     }
   ],
@@ -235,6 +239,22 @@
             "method": "GET",
             "header": [],
             "url": "{{api}}/ai/status"
+          }
+        },
+        {
+          "name": "Các môn đang có khóa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/courses/subjects"
+          }
+        },
+        {
+          "name": "Lọc theo môn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/courses?subject=Toán"
           }
         }
       ]
@@ -509,6 +529,53 @@
               "raw": "{\"topic\": \"Kiến trúc\", \"difficulty\": \"EASY\", \"count\": 3, \"sourceText\": \"Nội dung bài đọc\"}"
             }
           }
+        },
+        {
+          "name": "Hộp chấm bài",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/teaching/submissions?graded=false"
+          }
+        },
+        {
+          "name": "Hộp hỏi đáp",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/teaching/questions?unanswered=true"
+          }
+        },
+        {
+          "name": "Đặt môn cho khóa",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/category",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"subject\": \"Toán\"}"
+            }
+          }
         }
       ]
     },
@@ -607,6 +674,95 @@
               }
             ],
             "url": "{{api}}/admin/overview"
+          }
+        },
+        {
+          "name": "Lọc tài khoản",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/admin/users?q=hoc&role=STUDENT&status=ACTIVE"
+          }
+        },
+        {
+          "name": "Đặt lại mật khẩu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/admin/users/{{userId}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"password\": \"{{password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Vai trò và quyền",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/admin/roles"
+          }
+        },
+        {
+          "name": "Cấp quyền danh mục cho giảng viên",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/admin/roles/INSTRUCTOR/permissions/CATEGORY_MANAGE",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"granted\": true}"
+            }
+          }
+        },
+        {
+          "name": "Thu lại",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/admin/roles/INSTRUCTOR/permissions/CATEGORY_MANAGE",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"granted\": false}"
+            }
           }
         }
       ]

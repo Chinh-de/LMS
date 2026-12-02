@@ -1,0 +1,6 @@
+# Dùng chồng lên docker-compose.yml khi phát triển: tạo tài khoản mẫu bằng SEED_PASSWORD trong backend/.env
+services:
+  api:
+    environment:
+      SPRING_PROFILES_ACTIVE: api,dev
+      SEED_PASSWORD: ${SEED_PASSWORD:?set SEED_PASSWORD in backend/.env}

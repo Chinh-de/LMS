@@ -12,3 +12,6 @@ build/
 infra/demo/demo.http
 test-results/
 playwright-report/
+# Web chỉ dùng pnpm
+package-lock.json
+yarn.lock

@@ -39,3 +39,5 @@ chạy, nên thêm bảng và màn hình quản trị chỉ tăng chỗ sai.
 - Hạ vai trò một giảng viên chặn họ tạo khóa mới, nhưng họ vẫn quản lý khóa đang phụ trách cho đến khi
   bị gỡ khỏi khóa.
 - Đăng ký báo "email đã có tài khoản" nên dò được email nào tồn tại. Chưa có xác minh email và giới hạn tần suất.
+
+**Bổ sung:** quyền của vai trò hệ thống chỉnh được, xem ADR-0012.

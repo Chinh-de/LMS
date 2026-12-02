@@ -41,7 +41,7 @@ Hệ thống gồm 5 module nghiệp vụ và 1 module phụ **Identity**. Mỗi
 | M4. Kiểm tra và đánh giá            | Ngân hàng câu hỏi 4 loại (form đơn giản); sinh đề theo ma trận (số câu theo chủ đề và độ khó), đảo câu; làm bài có giờ, tự lưu, tự nộp khi hết giờ; chấm tự động theo nhiều cách; bài tập tự luận nộp file, chấm và nhận xét; hoàn tác lần sửa điểm gần nhất                                            | —                                           |
 | M5. Tương tác, thông báo, báo cáo | Hỏi đáp theo bài học qua REST; thông báo trong app (client lấy định kỳ) và email (thử bằng Mailpit); API thống kê: số học viên, tỉ lệ hoàn thành, điểm trung bình; xuất một báo cáo PDF và Excel gồm tiêu đề, bảng, một biểu đồ đơn giản                                                                             | Hiện bình luận mới theo thời gian thực |
 
-**Tính năng bổ sung (đã làm, plan 04):**
+**Tính năng bổ sung (đã làm):**
 
 | Nhóm | Nội dung |
 | ---- | -------- |
@@ -49,6 +49,10 @@ Hệ thống gồm 5 module nghiệp vụ và 1 module phụ **Identity**. Mỗi
 | Tài khoản, học tập | Hồ sơ cá nhân, đổi mật khẩu; lịch sử làm bài (điểm từng lần, không lộ đáp án); hủy đăng ký (giữ tiến độ) |
 | Người dạy, quản trị | Tổng quan giảng viên (số khóa, số học viên, khóa đông nhất, học viên mới theo tháng); tìm học viên trong lớp; tổng quan quản trị; nhật ký thao tác quản trị ghi qua integration event |
 | AI (tùy chọn) | Soạn câu hỏi nháp (giảng viên duyệt rồi mới vào ngân hàng), tóm tắt bài, nhận xét bài làm, nhận xét số liệu báo cáo. Tắt khi không có API key; không gửi tên, email hay đáp án; hạn mức theo giờ cho mỗi người dùng |
+| Lọc và hộp việc | Môn học cho khóa, lọc danh mục theo lớp và môn; trang Chấm bài và Hỏi đáp gộp mọi khóa của giảng viên, trợ giảng |
+| Quản trị bổ sung | Lọc tài khoản, đặt lại mật khẩu, trang phân quyền vai trò hệ thống (ADR-0012) |
+| Thống kê trên web | Biểu đồ ở trang tổng quan quản trị, tổng quan giảng viên, báo cáo khóa, khóa của tôi, lịch sử làm bài |
+| Độ an toàn, nhắc việc | Đổi hoặc đặt lại mật khẩu làm token cũ hết hiệu lực; nhắc học viên chưa nộp khi bài tập còn dưới 24 giờ |
 | Không làm | Quên mật khẩu, giá và doanh thu, cấu hình hệ thống, admin sửa nội dung khóa, chế độ tối, kéo thả |
 
 **Các bậc làm video:**
@@ -64,7 +68,7 @@ Hệ thống gồm 5 module nghiệp vụ và 1 module phụ **Identity**. Mỗi
 - Ở bậc 2, link chưa được bảo vệ nên chỉ dùng trong môi trường phát triển.
 - Nếu trễ tiến độ, cắt bậc 4 trước. Việc này làm giảm yêu cầu nhiều độ phân giải và file lớn, nên cần giảng viên đồng ý.
 
-**Frontend:** chỉ làm các màn hình trong kịch bản demo; chức năng còn lại trình diễn qua Swagger hoặc Postman.
+**Frontend:** chỉ làm các màn hình trong kịch bản demo; chức năng còn lại trình diễn qua Postman.
 
 **Yêu cầu phi chức năng:**
 
@@ -174,7 +178,7 @@ infrastructure ──► application, domain
 
 ### 3.6. Phân quyền
 
-Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, học viên) và **tư cách trong từng khóa** (giảng viên, trợ giảng). Mỗi vai trò là một tập quyền. Kiểm tra quyền ở use case, không chỉ ở filter. Ví dụ trợ giảng chỉ chấm được khóa được phân công, và không xem được ngân hàng câu hỏi hay báo cáo.
+Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, học viên) và **tư cách trong từng khóa** (giảng viên, trợ giảng). Mỗi vai trò là một tập quyền. Quản trị viên chỉnh được quyền của vai trò hệ thống (ADR-0012), trừ quyền quản lý người dùng; quyền theo khóa cố định. Kiểm tra quyền ở use case, không chỉ ở filter. Ví dụ trợ giảng chỉ chấm được khóa được phân công, và không xem được ngân hàng câu hỏi hay báo cáo.
 
 ### 3.7. Vì sao không chọn kiến trúc khác
 
@@ -199,7 +203,7 @@ Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, họ
 ### 3.9. Tài liệu kiến trúc
 
 - **Sơ đồ** (`docs/architecture/`, nguồn PlantUML, ảnh SVG trong `out/`): C4 Context, Container, Component; deployment; 3 sequence diagram (upload video, nộp bài, xem video).
-- **ADR:** Modular Monolith; Clean Architecture; Spring Boot; giao tiếp giữa module; schema riêng; event và outbox; worker riêng; nguồn video và bảo vệ HLS; phân quyền hai lớp (0009); nhật ký quản trị qua event (0010); tính năng AI sau một port (0011).
+- **ADR:** Modular Monolith; Clean Architecture; Spring Boot; giao tiếp giữa module; schema riêng; event và outbox; worker riêng; nguồn video và bảo vệ HLS; phân quyền hai lớp (0009); nhật ký quản trị qua event (0010); tính năng AI sau một port (0011); quản trị viên chỉnh quyền vai trò (0012).
 
 ## 4. Design pattern
 
@@ -281,7 +285,7 @@ Mỗi người phải giải thích được module mình review chéo.
 | Backend               | Java LTS (21 trở lên), Spring Boot, Maven, Spring Data JPA, Flyway                   |
 | Module và event      | Spring Modulith (kiểm tra ranh giới, Event Publication Registry), ArchUnit           |
 | Job nền, hẹn giờ   | Hàng đợi trên PostgreSQL và lịch của Spring (ADR-0007)                           |
-| Bảo mật, API        | Spring Security + JWT, Argon2 hoặc BCrypt, Jakarta Bean Validation, springdoc-openapi |
+| Bảo mật, API        | Spring Security + JWT, Argon2 hoặc BCrypt, Jakarta Bean Validation |
 | Dữ liệu             | PostgreSQL; Redis và Spring Cache; object storage tương thích S3                   |
 | Video                 | FFmpeg (chỉ cài trong image worker), hls.js, YouTube IFrame Player API               |
 | Phát video            | Playlist ký sẵn và link đọc có chữ ký của S3 (ADR-0008), không dùng Nginx      |
@@ -291,7 +295,7 @@ Mỗi người phải giải thích được module mình review chéo.
 | Kiểm thử            | JUnit 5, Mockito, MockMvc, Testcontainers, JaCoCo, k6                                  |
 | Hạ tầng, tài liệu | Docker Compose, GitHub Actions; PlantUML hoặc draw.io; ADR Markdown                   |
 
-- Chọn phiên bản Spring Boot còn được hỗ trợ và bản Spring Modulith, springdoc tương thích; ghim tag Docker image.
+- Chọn phiên bản Spring Boot còn được hỗ trợ và bản Spring Modulith tương thích; ghim tag Docker image.
 - Object storage: MinIO, image `elestio/minio` ghim theo digest trong `infra/docker-compose.yml`. Code đi qua port `MediaStorage` nên đổi được storage khác.
 - Thư viện tạo PDF, Excel chọn khi làm chứng chỉ và báo cáo. Spring WebSocket chỉ thêm khi làm realtime.
 - Không dùng: Kubernetes, Kafka/RabbitMQ, Elasticsearch, MongoDB, API Gateway.
