@@ -5,6 +5,7 @@ import com.lms.assessment.application.query.CourseScoresQuery;
 import com.lms.media.contracts.MediaAssetQuery;
 import com.lms.assessment.contracts.CourseStudents;
 import com.lms.assessment.application.usecase.AssignmentUseCases;
+import com.lms.assessment.application.usecase.RemindDueAssignmentsUseCase;
 import com.lms.assessment.application.query.SubmissionFileAudience;
 import com.lms.assessment.application.port.AssignmentRepository;
 import com.lms.assessment.application.port.AttemptRepository;
@@ -48,6 +49,13 @@ class AssessmentConfig {
                                     AttemptRepository attempts, QuizAccessPolicy access,
                                     UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
         return new AttemptUseCases(quizzes, questions, attempts, access, unitOfWork, publisher, clock);
+    }
+
+    @Bean
+    RemindDueAssignmentsUseCase remindDueAssignmentsUseCase(AssignmentRepository assignments,
+                                                            UnitOfWork unitOfWork, EventPublisher publisher,
+                                                            Clock clock) {
+        return new RemindDueAssignmentsUseCase(assignments, unitOfWork, publisher, clock);
     }
 
     @Bean

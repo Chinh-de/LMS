@@ -8,6 +8,7 @@ import com.lms.shared.kernel.PageResult;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Bài tập, gia hạn và bài nộp. */
@@ -19,6 +20,12 @@ public interface AssignmentRepository {
 
     /** Thêm mới hoặc ghi đè. */
     void save(Assignment assignment);
+
+    /** Đánh dấu đã nhắc và trả về các bài có hạn chung trong khoảng (now, until] chưa được nhắc. */
+    List<Assignment> claimDueForReminder(Instant now, Instant until);
+
+    /** Học viên đã nộp hoặc được gia hạn. */
+    Set<UUID> settledStudents(UUID assignmentId);
 
     Optional<Instant> extensionFor(UUID assignmentId, UUID studentId);
 

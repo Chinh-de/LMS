@@ -74,6 +74,17 @@ public class User {
         return displayName;
     }
 
+    /** Dấu của mật khẩu hiện tại; token mang dấu này nên đổi mật khẩu là các token cũ hết hiệu lực. */
+    public String credentialsStamp() {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(passwordHash.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest, 0, 8);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public String passwordHash() {
         return passwordHash;
     }

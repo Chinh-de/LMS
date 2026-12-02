@@ -31,6 +31,7 @@ class NimbusTokenIssuer implements TokenIssuer {
         var expiresAt = now.plus(LIFETIME);
         var claims = JwtClaimsSet.builder()
                 .subject(user.id().toString())
+                .claim("cs", user.credentialsStamp())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .build();

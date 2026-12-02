@@ -47,6 +47,8 @@ class AccountAndHistoryIT {
         api.put("/api/v1/auth/me/password", user.token(), change(OLD_PASSWORD, "mat-khau-moi"))
                 .andExpect(status().isNoContent());
 
+        // Token cấp trước khi đổi mật khẩu không dùng được nữa
+        api.get("/api/v1/auth/me", user.token()).andExpect(status().isUnauthorized());
         api.post("/api/v1/auth/login", null, login(user, OLD_PASSWORD))
                 .andExpect(status().isUnprocessableContent());
         api.post("/api/v1/auth/login", null, login(user, "mat-khau-moi")).andExpect(status().isOk());

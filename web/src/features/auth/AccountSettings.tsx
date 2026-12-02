@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import type { Profile } from '@/shared/api/types'
 import { field } from '@/shared/lib/format'
+import { session } from '@/shared/lib/session'
 import { Button } from '@/shared/ui/button'
 import { onSubmit, TextField } from '@/shared/ui/form'
 import { Panel } from '@/shared/ui/layout'
@@ -18,7 +19,8 @@ export function AccountSettings({ profile }: { profile: Profile }) {
   const password = useMutation({
     mutationFn: ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string; form: HTMLFormElement }) =>
       api('/auth/me/password', { method: 'PUT', body: { currentPassword, newPassword } }),
-    onSuccess: (_result, input) => input.form.reset(),
+    // Máy chủ hủy mọi token cũ khi đổi mật khẩu, nên kết thúc phiên để đăng nhập lại
+    onSuccess: () => session.clear(),
   })
 
   return (
@@ -47,7 +49,7 @@ export function AccountSettings({ profile }: { profile: Profile }) {
           <TextField label="Nhập lại mật khẩu mới" name="repeated" type="password" autoComplete="new-password" required />
           {mismatch && <p role="alert" className="text-destructive">Hai lần nhập mật khẩu mới không giống nhau.</p>}
           <ErrorNote error={password.error} />
-          {password.isSuccess && !mismatch && <p role="status">Đã đổi mật khẩu.</p>}
+          <p className="text-sm text-muted-foreground">Đổi xong, bạn cần đăng nhập lại bằng mật khẩu mới.</p>
           <Button type="submit" disabled={password.isPending}>Đổi mật khẩu</Button>
         </form>
       </Panel>

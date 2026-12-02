@@ -1,5 +1,6 @@
 package com.lms.engagement.presentation.event;
 
+import com.lms.assessment.contracts.AssignmentDueSoon;
 import com.lms.assessment.contracts.AssignmentGraded;
 import com.lms.assessment.contracts.AssignmentPublished;
 import com.lms.assessment.contracts.QuizGraded;
@@ -42,6 +43,16 @@ class NotificationEventsListener {
         notify.execute(new NotifyUseCase.Command(event.eventId(), participants.studentIds(event.courseId()),
                 event.courseId(), "Bài tập mới: " + event.title(),
                 "Hạn nộp " + time(event.dueAt()) + " (giờ Việt Nam)."));
+    }
+
+    @ApplicationModuleListener(id = "engagement.notify-assignment-due-soon")
+    void on(AssignmentDueSoon event) {
+        var waiting = participants.studentIds(event.courseId()).stream()
+                .filter(id -> !event.settledStudentIds().contains(id))
+                .toList();
+        notify.execute(new NotifyUseCase.Command(event.eventId(), waiting, event.courseId(),
+                "Sắp đến hạn: " + event.title(),
+                "Bạn chưa nộp. Hạn nộp " + time(event.dueAt()) + " (giờ Việt Nam)."));
     }
 
     @ApplicationModuleListener(id = "engagement.notify-assignment-graded")

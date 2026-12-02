@@ -19,6 +19,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -63,8 +64,26 @@ class JdbcAssignmentRepository implements AssignmentRepository {
                 insert into assessment.assignments (id, course_id, title, instructions, max_score, due_at)
                 values (?, ?, ?, ?, ?, ?)
                 on conflict (id) do update set title = excluded.title, instructions = excluded.instructions,
-                    max_score = excluded.max_score, due_at = excluded.due_at""",
+                    max_score = excluded.max_score, due_at = excluded.due_at,
+                    reminded_at = case when assignments.due_at = excluded.due_at then assignments.reminded_at end""",
                 a.id(), a.courseId(), a.title(), a.instructions(), a.maxScore(), Timestamp.from(a.dueAt()));
+    }
+
+    @Override
+    public List<Assignment> claimDueForReminder(Instant now, Instant until) {
+        return jdbc.query("""
+                update assessment.assignments set reminded_at = ?
+                where reminded_at is null and due_at > ? and due_at <= ?
+                returning *""", ASSIGNMENT, Timestamp.from(now), Timestamp.from(now), Timestamp.from(until));
+    }
+
+    @Override
+    public Set<UUID> settledStudents(UUID assignmentId) {
+        return Set.copyOf(jdbc.queryForList("""
+                select student_id from assessment.submissions where assignment_id = ?
+                union
+                select student_id from assessment.extensions where assignment_id = ?""",
+                UUID.class, assignmentId, assignmentId));
     }
 
     @Override

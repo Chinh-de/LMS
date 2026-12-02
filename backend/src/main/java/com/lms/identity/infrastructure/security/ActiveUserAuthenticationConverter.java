@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** Đọc trạng thái và vai trò từ CSDL ở mỗi request, nên khóa tài khoản có hiệu lực ngay. */
+/** Đọc trạng thái, vai trò và dấu mật khẩu từ CSDL ở mỗi request, nên khóa tài khoản hay đổi mật khẩu có hiệu lực ngay. */
 @Component
 class ActiveUserAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
@@ -27,6 +27,7 @@ class ActiveUserAuthenticationConverter implements Converter<Jwt, AbstractAuthen
     public AbstractAuthenticationToken convert(Jwt jwt) {
         var user = users.findById(UUID.fromString(jwt.getSubject()))
                 .filter(User::isActive)
+                .filter(u -> u.credentialsStamp().equals(jwt.getClaimAsString("cs")))
                 .orElseThrow(() -> new InvalidBearerTokenException("User is not active"));
         var authority = new SimpleGrantedAuthority("ROLE_" + user.role().name());
         return new JwtAuthenticationToken(jwt, List.of(authority));
