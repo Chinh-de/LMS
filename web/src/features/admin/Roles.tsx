@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment } from 'react'
 import { api } from '@/shared/api/http'
-import type { CourseRole, Permission, Role } from '@/shared/api/types'
-import { COURSE_ROLE_LABEL, ROLE_LABEL } from '@/shared/lib/access'
+import type { Permission, Role } from '@/shared/api/types'
+import { ROLE_LABEL } from '@/shared/lib/access'
 import { Panel } from '@/shared/ui/layout'
 import { ErrorNote, QueryView } from '@/shared/ui/states'
 
 type SystemRoleRow = { role: Role; users: number; permissions: Permission[]; fixed: Permission[] }
-type CourseRoleRow = { role: CourseRole; permissions: string[] }
 
 const SYSTEM: [Permission, string, string][] = [
   ['USER_MANAGE', 'Quản lý người dùng', 'Tạo, khóa tài khoản, đổi vai trò, xem nhật ký và phân quyền'],
@@ -15,19 +13,11 @@ const SYSTEM: [Permission, string, string][] = [
   ['COURSE_CREATE', 'Tạo khóa học', 'Tạo khóa và được gán làm giảng viên'],
   ['COURSE_ENROLL', 'Học khóa học', 'Đăng ký học và được gán làm trợ giảng'],
 ]
-const COURSE: [string, string][] = [
-  ['COURSE_MANAGE', 'Soạn nội dung, đề và cài đặt khóa'],
-  ['SUBMISSION_GRADE', 'Chấm bài tập'],
-  ['DISCUSSION_MODERATE', 'Trả lời và xóa nội dung hỏi đáp'],
-  ['REPORT_VIEW', 'Xem báo cáo lớp'],
-]
-
 const cell = 'border-b border-border px-3 py-2 text-center'
 
 export function Roles() {
   const client = useQueryClient()
   const system = useQuery({ queryKey: ['roles'], queryFn: () => api<SystemRoleRow[]>('/admin/roles') })
-  const course = useQuery({ queryKey: ['course-roles'], queryFn: () => api<CourseRoleRow[]>('/course-roles') })
   const change = useMutation({
     mutationFn: (input: { role: Role; permission: Permission; granted: boolean }) =>
       api(`/admin/roles/${input.role}/permissions/${input.permission}`, { method: 'PUT', body: { granted: input.granted } }),
@@ -85,27 +75,6 @@ export function Roles() {
                 </tbody>
               </table>
             </div>
-          )}
-        </QueryView>
-      </Panel>
-      <Panel title="Vai trò trong từng khóa">
-        <p className="mb-3 text-muted-foreground">Cố định. Giảng viên khóa gán trợ giảng ở mục Cài đặt của khóa.</p>
-        <QueryView query={course}>
-          {(roles) => (
-            <dl className="grid gap-3 sm:grid-cols-2">
-              {roles.map((r) => (
-                <Fragment key={r.role}>
-                  <div className="rounded-md border border-border p-3">
-                    <dt className="font-bold">{COURSE_ROLE_LABEL[r.role]}</dt>
-                    <dd>
-                      <ul className="mt-1 list-disc pl-5">
-                        {COURSE.filter(([code]) => r.permissions.includes(code)).map(([code, name]) => <li key={code}>{name}</li>)}
-                      </ul>
-                    </dd>
-                  </div>
-                </Fragment>
-              ))}
-            </dl>
           )}
         </QueryView>
       </Panel>
