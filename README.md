@@ -83,6 +83,7 @@ CI (`.github/workflows/ci.yml`) chạy hai lệnh đầu khi push lên `main` v�
 ## Tài liệu
 | Tài liệu | Ở đâu |
 | --- | --- |
+| Tài liệu kiến trúc tổng hợp | `docs/KIEN-TRUC.md` |
 | Đặc tả đề tài | `Đặc tả đề tài Nền tảng học trực tuyến.md` |
 | Quyết định kiến trúc | `docs/adr/` (0001 đến 0012) |
 | Sơ đồ C4, triển khai, sequence | `docs/architecture/` (nguồn PlantUML, ảnh trong `out/`) |

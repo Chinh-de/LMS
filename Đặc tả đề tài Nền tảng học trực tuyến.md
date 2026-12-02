@@ -229,7 +229,7 @@ Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, họ
 | | Flyweight | Đo được áp lực bộ nhớ do dữ liệu lặp lại |
 | Không tự viết | Singleton | Dùng bean do Spring quản lý, không viết `getInstance()` |
 
-Pattern không đạt điều kiện thì không áp dụng; ghi lý do vào `docs/patterns/` để trả lời khi vấn đáp. Bảng bên dưới là danh sách **ứng viên**.
+Pattern không đạt điều kiện thì không áp dụng; ghi lý do vào `docs/patterns/` để trả lời khi vấn đáp. Bảng bên dưới là danh sách **ứng viên**; kết quả sau khi cài đặt ở `docs/patterns/README.md`.
 
 Pattern là quyết định thiết kế bên trong module, trình bày tách khỏi quyết định kiến trúc. Cột “Nếu không dùng” trả lời câu hỏi vấn đáp: vì sao cần pattern này.
 
