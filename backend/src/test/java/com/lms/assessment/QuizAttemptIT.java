@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
@@ -154,17 +155,24 @@ class QuizAttemptIT {
         var attemptId = UUID.fromString(ApiTestClient.read(started, "$.attemptId"));
         var together = new CyclicBarrier(4);
 
-        var submissions = IntStream.range(0, 4)
-                .mapToObj(i -> CompletableFuture.runAsync(() -> {
-                    try {
-                        together.await(10, TimeUnit.SECONDS);
-                    } catch (Exception e) {
-                        throw new IllegalStateException(e);
-                    }
-                    attemptUseCases.submit(s.student().id(), attemptId, null, null);
-                }))
-                .toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(submissions).get(30, TimeUnit.SECONDS);
+        // Luồng riêng, đủ bốn luồng: commonPool chỉ có (số nhân - 1) luồng nên rào chắn bốn bên sẽ
+        // đứng chờ mãi trên máy ít nhân như runner của CI
+        var pool = Executors.newFixedThreadPool(4);
+        try {
+            var submissions = IntStream.range(0, 4)
+                    .mapToObj(i -> CompletableFuture.runAsync(() -> {
+                        try {
+                            together.await(10, TimeUnit.SECONDS);
+                        } catch (Exception e) {
+                            throw new IllegalStateException(e);
+                        }
+                        attemptUseCases.submit(s.student().id(), attemptId, null, null);
+                    }, pool))
+                    .toArray(CompletableFuture[]::new);
+            CompletableFuture.allOf(submissions).get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
 
         // Mỗi lần chấm phát một QuizGraded với eventId riêng; mỗi listener lưu một bản của cùng nội dung
         assertThat(jdbc.queryForObject("""

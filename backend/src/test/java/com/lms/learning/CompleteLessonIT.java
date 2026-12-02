@@ -16,6 +16,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -91,11 +92,18 @@ class CompleteLessonIT {
             return result;
         }).when(enrollments).findById(any());
 
-        var futures = java.util.stream.Stream.of(new Segment(0, 40), new Segment(40, 80))
-                .map(segment -> CompletableFuture.runAsync(() -> recordWatch.execute(new RecordWatch.Command(
-                        student.id(), enrollmentId, video, 100, segment.to(), java.util.List.of(segment)))))
-                .toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(futures).get(30, TimeUnit.SECONDS);
+        // Luồng riêng, đủ hai luồng: commonPool trên máy một hoặc hai nhân chỉ có một luồng nên
+        // rào chắn hai bên sẽ đứng chờ mãi
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var futures = java.util.stream.Stream.of(new Segment(0, 40), new Segment(40, 80))
+                    .map(segment -> CompletableFuture.runAsync(() -> recordWatch.execute(new RecordWatch.Command(
+                            student.id(), enrollmentId, video, 100, segment.to(), java.util.List.of(segment))), pool))
+                    .toArray(CompletableFuture[]::new);
+            CompletableFuture.allOf(futures).get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
 
         assertThat(loads.get()).as("một bên phải tải lại vì xung đột phiên bản").isEqualTo(3);
         var saved = enrollments.findById(enrollmentId).orElseThrow();
