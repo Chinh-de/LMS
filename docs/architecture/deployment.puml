@@ -1,0 +1,35 @@
+@startuml
+title Sơ đồ triển khai (Docker Compose)
+!include <C4/C4_Deployment>
+Deployment_Node(host, "Máy chủ", "Docker Compose") {
+  Deployment_Node(n1, "Container api", "lms-backend, SPRING_PROFILES_ACTIVE=api") {
+    Container(api, "API", "Spring Boot", "cổng 8080")
+  }
+  Deployment_Node(n2, "Container worker", "lms-worker, giới hạn CPU") {
+    Container(worker, "Worker", "Spring Boot, FFmpeg", "một video mỗi lúc")
+  }
+  Deployment_Node(n3, "Container postgres", "postgres:17") {
+    ContainerDb(db, "PostgreSQL", "", "volume dữ liệu")
+  }
+  Deployment_Node(n4, "Container redis", "redis") {
+    ContainerDb(redis, "Redis", "", "")
+  }
+  Deployment_Node(n5, "Container minio", "MinIO") {
+    ContainerDb(s3, "Object storage", "S3", "cổng 9000, console 9001")
+  }
+  Deployment_Node(n6, "Container mailpit", "Mailpit") {
+    Container(mail, "SMTP thử", "", "cổng 1025, giao diện 8025")
+  }
+}
+Deployment_Node(client, "Trình duyệt", "Chrome") {
+  Container(web, "Web", "React", "tĩnh, phục vụ bởi Vite hoặc máy chủ web")
+}
+Rel(web, api, "REST")
+Rel(web, s3, "Upload, HLS")
+Rel(api, db, "JDBC")
+Rel(worker, db, "JDBC")
+Rel(api, redis, "")
+Rel(api, s3, "")
+Rel(worker, s3, "")
+Rel(api, mail, "SMTP")
+@enduml

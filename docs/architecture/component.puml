@@ -1,0 +1,30 @@
+@startuml
+title C4 mức 3 - Component của API (các module và hướng phụ thuộc)
+!include <C4/C4_Component>
+Container_Boundary(api, "API (một JAR, profile api hoặc worker)") {
+  Component(identity, "identity", "Module", "Tài khoản, JWT, vai trò hệ thống, quyền")
+  Component(course, "course", "Module", "Khóa, chương, bài, thành viên, danh mục, công khai")
+  Component(media, "media", "Module", "Upload, chuyển mã, link phát có hạn")
+  Component(learning, "learning", "Module", "Đăng ký, tiến độ, mở bài, chứng chỉ")
+  Component(assessment, "assessment", "Module", "Ngân hàng câu hỏi, bài kiểm tra, bài tập, chấm điểm")
+  Component(engagement, "engagement", "Module", "Hỏi đáp, thông báo, báo cáo, nhật ký quản trị")
+  Component(shared, "shared", "Module mở", "Kernel, UnitOfWork, EventPublisher, TextGenerator, cấu hình AI")
+}
+Rel(course, media, "contracts")
+Rel(course, identity, "contracts")
+Rel(media, identity, "contracts")
+Rel(learning, course, "contracts")
+Rel(learning, media, "contracts")
+Rel(learning, assessment, "contracts")
+Rel(learning, identity, "contracts")
+Rel(assessment, course, "contracts")
+Rel(assessment, media, "contracts")
+Rel(assessment, identity, "contracts")
+Rel(engagement, identity, "contracts")
+Rel(engagement, media, "contracts")
+Rel(engagement, course, "contracts")
+Rel(engagement, assessment, "contracts")
+Rel(engagement, learning, "contracts")
+note right of shared : Mọi module đều được dùng shared
+note bottom of engagement : Nhận integration event qua outbox từ identity, course, learning, assessment (không phụ thuộc ngược)
+@enduml

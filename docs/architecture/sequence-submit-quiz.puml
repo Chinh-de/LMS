@@ -1,0 +1,29 @@
+@startuml
+title Học viên làm và nộp bài kiểm tra
+actor "Học viên" as S
+participant Web
+participant "API\n(QuizController)" as API
+participant "AttemptUseCases" as UC
+participant "ScoringStrategy" as Score
+database PostgreSQL as DB
+participant "Engagement\n(listener)" as Eng
+S -> Web : bắt đầu bài
+Web -> API : POST /courses/{c}/quizzes/{q}/attempts
+API -> UC : start (kiểm tra đã đăng ký, số lần làm)
+UC -> DB : lưu lần làm và đề đã đảo, hạn nộp
+API --> Web : câu hỏi, không kèm đáp án
+loop trong lúc làm
+  Web -> API : PUT /attempts/{id}/answers (tự lưu)
+  API -> DB : lưu câu trả lời
+end
+S -> Web : nộp (hoặc hết giờ thì server tự nộp)
+Web -> API : POST /attempts/{id}/submission
+API -> UC : submit
+UC -> DB : khóa lần làm, chỉ một lần nộp thành công
+UC -> Score : chấm từng câu theo loại
+Score --> UC : điểm
+UC -> DB : lưu điểm; ghi QuizGraded vào outbox (cùng transaction)
+API --> Web : điểm của lần này
+DB -> Eng : event đã phát (idempotent)
+Eng -> DB : cập nhật thống kê và thông báo
+@enduml

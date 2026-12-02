@@ -29,12 +29,17 @@ course = call('POST', API + '/courses', token, {'title': 'Smoke video'})['id']
 with tempfile.TemporaryDirectory() as folder:
     video = pathlib.Path(folder, 'clip.mp4')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30',
-                    '-f', 'lavfi', '-i', 'sine', '-t', '20', '-c:v', 'libx264', '-preset', 'ultrafast',
+                    '-f', 'lavfi', '-i', 'sine', '-t', os.environ.get('VIDEO_SECONDS', '20'), '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '30',
                     '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
     content = video.read_bytes()
 ticket = call('POST', f'{API}/courses/{course}/media', token,
               {'fileName': 'clip.mp4', 'contentType': 'video/mp4', 'size': len(content)})
-call('PUT', ticket['uploadUrl'], raw=content, content_type='video/mp4')
+if ticket['uploadUrl']:
+    call('PUT', ticket['uploadUrl'], raw=content, content_type='video/mp4')
+else:  # file lớn: cắt theo partSize, PUT từng phần theo thứ tự
+    size = ticket['partSize']
+    for number, url in enumerate(ticket['partUrls']):
+        call('PUT', url, raw=content[number * size:(number + 1) * size], content_type='video/mp4')
 asset = ticket['assetId']
 print('sau xac nhan:', call('POST', f'{API}/media/{asset}/complete', token)['status'])
 started = time.time()

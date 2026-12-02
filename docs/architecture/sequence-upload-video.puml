@@ -1,0 +1,29 @@
+@startuml
+title Upload video và chuyển mã
+actor "Giảng viên" as T
+participant Web
+participant "API\n(MediaController)" as API
+database PostgreSQL as DB
+database MinIO as S3
+participant Worker
+T -> Web : chọn file MP4
+Web -> API : POST /courses/{id}/media
+API -> API : kiểm tra quyền, giới hạn dung lượng
+API -> DB : tạo asset trạng thái UPLOADING
+API --> Web : assetId, uploadUrl có hạn
+Web -> S3 : PUT video gốc (không qua API)
+Web -> API : POST /media/{id}/complete
+API -> S3 : kiểm tra file tồn tại
+API -> DB : asset PROCESSING, xếp vào hàng đợi
+loop mỗi 5 giây
+  Worker -> DB : nhận việc (for update skip locked, lease 2 giờ)
+end
+Worker -> S3 : đọc video gốc
+Worker -> Worker : FFmpeg tạo HLS 720p và 360p
+Worker -> S3 : ghi playlist và segment
+alt thành công
+  Worker -> DB : asset READY, phát MediaReady (outbox)
+else lỗi hoặc quá hạn
+  Worker -> DB : thử lại sau 1 phút, tối đa 3 lần rồi FAILED
+end
+@enduml

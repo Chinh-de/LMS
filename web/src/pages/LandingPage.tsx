@@ -1,4 +1,4 @@
-import { CheckCircle, CloudArrowUp, LockOpen, PlayCircle } from '@phosphor-icons/react'
+import { CheckCircle, CloudArrowUp, FileArrowUp, LockOpen, PlayCircle, Sparkle } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { OpenCourses } from '@/features/catalog'
 import { Button } from '@/shared/ui/button'
@@ -10,6 +10,8 @@ const FEATURES = [
   { icon: PlayCircle, title: 'Video nhớ chỗ đang xem', text: 'Quay lại là xem tiếp. Xem đủ 80% thì bài được tính hoàn thành.', tone: 'bg-background', span: 'md:col-span-2' },
   { icon: CloudArrowUp, title: 'Bài kiểm tra tự lưu', text: 'Câu trả lời được lưu trong lúc làm. Hết giờ hệ thống tự nộp.', tone: 'bg-background', span: 'md:col-span-2' },
   { icon: CheckCircle, title: 'Chứng chỉ khi học xong', text: 'Hoàn thành đủ bài thì tải chứng chỉ PDF có tên của bạn.', tone: 'bg-secondary', span: 'md:col-span-3' },
+  { icon: FileArrowUp, title: 'Bài tập nộp file', text: 'Nộp bài trước hạn, xem điểm và nhận xét của giảng viên hoặc trợ giảng ngay trong khóa.', tone: 'bg-background', span: 'md:col-span-3' },
+  { icon: Sparkle, title: 'Tóm tắt và nhận xét bằng AI', text: 'Tính năng tùy chọn, chỉ có khi nhà trường bật. Nội dung AI luôn được ghi rõ để bạn đối chiếu.', tone: 'bg-tint-peach', span: 'md:col-span-2' },
 ]
 
 export default function LandingPage() {
@@ -52,10 +54,11 @@ export default function LandingPage() {
             <h2 id="teach" className="text-3xl font-bold">Dành cho giảng viên</h2>
             <ul className="mt-4 list-disc space-y-2 pl-5">
               <li>Soạn khóa gồm video, bài đọc, tài liệu và bài kiểm tra.</li>
-              <li>Sinh đề từ ngân hàng câu hỏi theo chủ đề và độ khó.</li>
-              <li>Chấm bài cùng trợ giảng, xuất báo cáo PDF hoặc Excel.</li>
+              <li>Sinh đề từ ngân hàng câu hỏi theo chủ đề và độ khó; có thể nhờ AI soạn câu nháp rồi tự duyệt.</li>
+              <li>Chấm bài tập cùng trợ giảng, tìm học viên trong lớp, xuất báo cáo PDF hoặc Excel.</li>
+              <li>Xem tổng quan: số học viên, khóa đông nhất, học viên mới theo tháng.</li>
             </ul>
-            <p className="mt-4 text-muted-foreground">Tài khoản giảng viên do quản trị viên cấp.</p>
+            <p className="mt-4 text-muted-foreground">Tài khoản giảng viên và trợ giảng do quản trị viên cấp; ai cũng đăng ký học viên được.</p>
           </div>
         </section>
       </main>

@@ -1,0 +1,615 @@
+{
+  "info": {
+    "name": "LMS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy tuần tự thư mục Đăng nhập trước để lưu token. Điền password (SEED_PASSWORD trong backend/.env), course, lesson, enrollment, quiz, videoAsset sau khi chạy infra/demo/seed_demo.py."
+  },
+  "variable": [
+    {
+      "key": "api",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "course",
+      "value": ""
+    },
+    {
+      "key": "lesson",
+      "value": ""
+    },
+    {
+      "key": "enrollment",
+      "value": ""
+    },
+    {
+      "key": "quiz",
+      "value": ""
+    },
+    {
+      "key": "videoAsset",
+      "value": ""
+    },
+    {
+      "key": "admin",
+      "value": ""
+    },
+    {
+      "key": "teacher",
+      "value": ""
+    },
+    {
+      "key": "assistant",
+      "value": ""
+    },
+    {
+      "key": "student",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Đăng nhập",
+      "item": [
+        {
+          "name": "Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"admin@lms.test\", \"password\": \"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('admin', pm.response.json().accessToken)",
+                  "pm.test('200', () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giảng viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"giangvien@lms.test\", \"password\": \"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('teacher', pm.response.json().accessToken)",
+                  "pm.test('200', () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trợ giảng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"trogiang@lms.test\", \"password\": \"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('assistant', pm.response.json().accessToken)",
+                  "pm.test('200', () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Học viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"hocvien@lms.test\", \"password\": \"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('student', pm.response.json().accessToken)",
+                  "pm.test('200', () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng ký học viên mới",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"moi@lms.test\", \"fullName\": \"Học viên mới\", \"password\": \"{{password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Thông tin và danh sách quyền của tôi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Công khai (không cần đăng nhập)",
+      "item": [
+        {
+          "name": "Danh mục",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/categories"
+          }
+        },
+        {
+          "name": "Khóa đã xuất bản, tìm theo tên",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/courses?q=kiến trúc"
+          }
+        },
+        {
+          "name": "Giới thiệu khóa và mục lục",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/courses/{{course}}/preview"
+          }
+        },
+        {
+          "name": "AI có bật không",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/ai/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tài khoản",
+      "item": [
+        {
+          "name": "Đổi họ tên",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\": \"Học viên mẫu\"}"
+            }
+          }
+        },
+        {
+          "name": "Đổi mật khẩu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/auth/me/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"currentPassword\": \"{{password}}\", \"newPassword\": \"{{password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Thông báo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/notifications"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Học tập (học viên)",
+      "item": [
+        {
+          "name": "Khóa đã đăng ký",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/enrollments"
+          }
+        },
+        {
+          "name": "Đăng ký khóa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/enrollments"
+          }
+        },
+        {
+          "name": "Trang học",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/learning"
+          }
+        },
+        {
+          "name": "Hoàn thành bài",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/enrollments/{{enrollment}}/lessons/{{lesson}}/completion"
+          }
+        },
+        {
+          "name": "Xin link phát video (token HMAC trong đường dẫn)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/media/{{videoAsset}}/playback"
+          }
+        },
+        {
+          "name": "Lịch sử làm bài",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/attempts/mine"
+          }
+        },
+        {
+          "name": "Bắt đầu làm bài",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/quizzes/{{quiz}}/attempts"
+          }
+        },
+        {
+          "name": "Hủy đăng ký (giữ tiến độ)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/enrollments/{{enrollment}}"
+          }
+        },
+        {
+          "name": "Chứng chỉ PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/enrollments/{{enrollment}}/certificate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Giảng viên",
+      "item": [
+        {
+          "name": "Khóa tôi dạy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/mine"
+          }
+        },
+        {
+          "name": "Tổng quan giảng dạy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/teaching/overview"
+          }
+        },
+        {
+          "name": "Thống kê khóa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/stats"
+          }
+        },
+        {
+          "name": "Báo cáo khóa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/report"
+          }
+        },
+        {
+          "name": "Xuất báo cáo (PDF hoặc Excel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/report/export?format=pdf"
+          }
+        },
+        {
+          "name": "Soạn câu nháp bằng AI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/question-drafts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"topic\": \"Kiến trúc\", \"difficulty\": \"EASY\", \"count\": 3, \"sourceText\": \"Nội dung bài đọc\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quản trị",
+      "item": [
+        {
+          "name": "Tổng quan hệ thống",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/admin/overview"
+          }
+        },
+        {
+          "name": "Nhật ký thao tác",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/admin/audit-log"
+          }
+        },
+        {
+          "name": "Danh sách tài khoản",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/admin/users"
+          }
+        },
+        {
+          "name": "Cấp tài khoản giảng viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/admin/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"gv2@lms.test\", \"fullName\": \"Giảng viên hai\", \"password\": \"{{password}}\", \"role\": \"INSTRUCTOR\"}"
+            }
+          }
+        },
+        {
+          "name": "Tạo danh mục",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/admin/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Danh mục mới\"}"
+            }
+          }
+        },
+        {
+          "name": "Trợ giảng không xem được tổng quan quản trị (mong đợi 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assistant}}"
+              }
+            ],
+            "url": "{{api}}/admin/overview"
+          }
+        }
+      ]
+    }
+  ]
+}

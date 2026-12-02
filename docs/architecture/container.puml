@@ -1,22 +1,25 @@
 @startuml
-title C4 mức 2 - Container (gồm phần dự kiến, ghi rõ trong mô tả)
+title C4 mức 2 - Container
 !include <C4/C4_Container>
-Person(user, "Người dùng")
+Person(user, "Học viên, giảng viên, trợ giảng, quản trị")
 System_Boundary(lms, "LMS") {
-  Container(web, "Web", "React", "Giao diện")
-  Container(api, "API", "Spring Boot, profile api", "REST, listener event")
-  Container(worker, "Worker", "Spring Boot, profile worker", "Gửi lại event; dự kiến: FFmpeg")
-  ContainerDb(db, "PostgreSQL", "", "Schema theo module, event publication")
-  ContainerDb(redis, "Redis", "", "Dự kiến: cache")
-  Container(nginx, "Nginx", "", "Dự kiến: phát HLS có token")
-  ContainerDb(storage, "Object storage", "S3", "Dự kiến: video, file")
+  Container(web, "Web", "React, Vite", "Giao diện; chỉ hiện chức năng theo danh sách quyền server trả về")
+  Container(api, "API", "Spring Boot, profile api", "REST, listener event, phục vụ playlist ký sẵn")
+  Container(worker, "Worker", "Spring Boot, profile worker", "Nhận việc chuyển mã bằng skip locked, FFmpeg tạo HLS 720p và 360p, gửi lại event")
+  ContainerDb(db, "PostgreSQL", "", "Một schema mỗi module; event publication; hàng đợi video")
+  ContainerDb(redis, "Redis", "", "Cache")
+  ContainerDb(storage, "MinIO", "Tương thích S3", "Video gốc, HLS, ảnh, tài liệu; bucket riêng tư")
+  Container(mail, "Mailpit", "SMTP thử", "Nhận email thông báo khi phát triển")
 }
+System_Ext(ai, "Dịch vụ AI", "Claude hoặc Gemini, tùy chọn")
 Rel(user, web, "HTTPS")
-Rel(web, api, "REST/JSON")
+Rel(web, api, "REST/JSON, JWT")
+Rel(web, storage, "Upload và xem video bằng link ký sẵn")
 Rel(api, db, "JDBC")
 Rel(worker, db, "JDBC")
 Rel(api, redis, "Cache")
-Rel(web, nginx, "HLS")
-Rel(nginx, storage, "Đọc file")
-Rel(worker, storage, "Đọc, ghi file")
+Rel(api, storage, "Cấp link ký, đọc playlist")
+Rel(worker, storage, "Đọc video gốc, ghi HLS")
+Rel(api, mail, "SMTP")
+Rel(api, ai, "HTTPS, chỉ khi người dùng bấm và có API key")
 @enduml

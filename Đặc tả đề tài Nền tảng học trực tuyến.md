@@ -41,6 +41,16 @@ Hệ thống gồm 5 module nghiệp vụ và 1 module phụ **Identity**. Mỗi
 | M4. Kiểm tra và đánh giá            | Ngân hàng câu hỏi 4 loại (form đơn giản); sinh đề theo ma trận (số câu theo chủ đề và độ khó), đảo câu; làm bài có giờ, tự lưu, tự nộp khi hết giờ; chấm tự động theo nhiều cách; bài tập tự luận nộp file, chấm và nhận xét; hoàn tác lần sửa điểm gần nhất                                            | —                                           |
 | M5. Tương tác, thông báo, báo cáo | Hỏi đáp theo bài học qua REST; thông báo trong app (client lấy định kỳ) và email (thử bằng Mailpit); API thống kê: số học viên, tỉ lệ hoàn thành, điểm trung bình; xuất một báo cáo PDF và Excel gồm tiêu đề, bảng, một biểu đồ đơn giản                                                                             | Hiện bình luận mới theo thời gian thực |
 
+**Tính năng bổ sung (đã làm, plan 04):**
+
+| Nhóm | Nội dung |
+| ---- | -------- |
+| Công khai | Landing page; danh mục, danh sách khóa đã xuất bản có tìm theo tên; trang giới thiệu khóa có mô tả, ảnh bìa và mục lục (không lộ nội dung bài), không cần đăng nhập |
+| Tài khoản, học tập | Hồ sơ cá nhân, đổi mật khẩu; lịch sử làm bài (điểm từng lần, không lộ đáp án); hủy đăng ký (giữ tiến độ) |
+| Người dạy, quản trị | Tổng quan giảng viên (số khóa, số học viên, khóa đông nhất, học viên mới theo tháng); tìm học viên trong lớp; tổng quan quản trị; nhật ký thao tác quản trị ghi qua integration event |
+| AI (tùy chọn) | Soạn câu hỏi nháp (giảng viên duyệt rồi mới vào ngân hàng), tóm tắt bài, nhận xét bài làm, nhận xét số liệu báo cáo. Tắt khi không có API key; không gửi tên, email hay đáp án; hạn mức theo giờ cho mỗi người dùng |
+| Không làm | Quên mật khẩu, giá và doanh thu, cấu hình hệ thống, admin sửa nội dung khóa, chế độ tối, kéo thả |
+
 **Các bậc làm video:**
 
 | Bậc | Nội dung                                                                               | Thời điểm                            |
@@ -73,9 +83,9 @@ Hệ thống gồm 5 module nghiệp vụ và 1 module phụ **Identity**. Mỗi
 
 ```
 Trình duyệt (React)
-   │ REST                  │ upload, xem video
+   │ REST                  │ upload, xem video (link ký sẵn)
    ▼                       ▼
- API (Spring Boot)       Nginx ───────► Object storage (tương thích S3)
+ API (Spring Boot) ──────► Object storage (tương thích S3)
    │        │                                 ▲
    ▼        ▼                                 │
 PostgreSQL  Redis (cache)      Worker (FFmpeg) ┘
@@ -84,10 +94,10 @@ PostgreSQL  Redis (cache)      Worker (FFmpeg) ┘
 ```
 
 - Một codebase, một file JAR, chạy hai container với profile `api` và `worker`. Chỉ worker xử lý job.
-- Byte video không đi qua API: client upload thẳng vào storage bằng URL có hạn, video upload được phát qua Nginx.
+- Byte video không đi qua API: client upload thẳng vào storage bằng URL có hạn, video upload được phát bằng playlist ký sẵn (ADR-0008).
 - Worker bị giới hạn CPU, mỗi lúc chuyển mã một video. Video có trạng thái `Processing` → `Ready` hoặc `Failed` (cho thử lại).
 - Giới hạn dung lượng, thời lượng upload; timeout của job đủ dài cho file lớn nhất.
-- Bảo vệ HLS: đường dẫn `/hls/{token}/{expires}/{assetId}/…`, Nginx `secure_link` kiểm tra token. Segment dùng đường dẫn tương đối nên mang theo token. Thời hạn phải đủ dài hoặc có cơ chế cấp lại. Việc ký link đặt sau port `PlaybackUrlSigner` vì S3/CDN thật cần cách ký khác.
+- Bảo vệ HLS (ADR-0008): sau khi kiểm tra quyền, API cấp token HMAC (hạn 4 giờ) nằm trong đường dẫn playlist `/playback/{token}/index.m3u8`; API đọc playlist và thay mỗi segment bằng link đọc có chữ ký của S3, cùng hạn. Bucket luôn riêng tư. Không dùng Nginx `secure_link` vì Nginx phải tự xác thực với storage hoặc phải mở quyền đọc ẩn danh.
 
 ### 3.2. Ranh giới module
 
@@ -180,7 +190,7 @@ Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, họ
 
 | Thuộc tính  | Chiến thuật                          | Bằng chứng                                                                                         |
 | ------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Hiệu năng   | HLS, Nginx, cache, worker riêng       | k6 theo mục 2                                                                                       |
+| Hiệu năng   | HLS, link ký sẵn, cache, worker riêng | k6 theo mục 2                                                                                       |
 | Dễ mở rộng | Port, Strategy, Factory                | Thêm loại bài mới, cho xem diff cả backend và frontend                                         |
 | Tính module  | `contracts`, schema riêng           | Test Spring Modulith và ArchUnit trong CI (không bắt được join SQL chéo schema, phải review) |
 | Tin cậy      | Event registry, idempotency            | Tắt worker giữa chừng, bật lại, dữ liệu vẫn đúng                                           |
@@ -188,8 +198,8 @@ Hai lớp RBAC (ADR-0009): **vai trò hệ thống** (Admin, giảng viên, họ
 
 ### 3.9. Tài liệu kiến trúc
 
-- **Sơ đồ:** C4 (Context, Container, Component), deployment, 3 sequence diagram (upload video, nộp bài, xem video).
-- **ADR:** Modular Monolith; Clean Architecture; Spring Boot; giao tiếp giữa module; schema riêng; event và outbox; worker riêng; nguồn video và bảo vệ HLS; phân quyền hai lớp; projection cho báo cáo.
+- **Sơ đồ** (`docs/architecture/`, nguồn PlantUML, ảnh SVG trong `out/`): C4 Context, Container, Component; deployment; 3 sequence diagram (upload video, nộp bài, xem video).
+- **ADR:** Modular Monolith; Clean Architecture; Spring Boot; giao tiếp giữa module; schema riêng; event và outbox; worker riêng; nguồn video và bảo vệ HLS; phân quyền hai lớp (0009); nhật ký quản trị qua event (0010); tính năng AI sau một port (0011).
 
 ## 4. Design pattern
 
@@ -256,7 +266,7 @@ Mỗi người sở hữu trọn một module nghiệp vụ từ Domain tới AP
 | -------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
 | TV1 (nhóm trưởng) | M3. Học tập và tiến độ             | State, Chain of Responsibility, Iterator, Memento, Visitor                        | Kiến trúc tổng thể, khung module, cơ chế event, ADR, tích hợp    | M1           |
 | TV2                  | M1. Khóa học và nội dung             | Factory Method, Builder, Prototype, Composite, Decorator                          | Quy ước CSDL, Flyway, `UnitOfWork`                                   | M3           |
-| TV3                  | M2. Video và media                      | Adapter, Facade, Proxy, Template Method                                           | Worker nền, Docker Compose, Nginx, load test                            | M5           |
+| TV3                  | M2. Video và media                      | Adapter, Facade, Proxy, Template Method                                           | Worker nền, Docker Compose, load test                            | M5           |
 | TV4                  | M4. Kiểm tra và đánh giá            | Strategy, Command, Flyweight (dùng lại Factory Method, Builder, State, Memento) | Module Identity: xác thực và phân quyền                             | M2           |
 | TV5                  | M5. Tương tác, thông báo, báo cáo | Observer, Bridge, Mediator, Abstract Factory, Singleton                           | CI/CD, tài liệu API, khung frontend (layout, đăng nhập, API client) | M4           |
 
@@ -274,9 +284,10 @@ Mỗi người phải giải thích được module mình review chéo.
 | Bảo mật, API        | Spring Security + JWT, Argon2 hoặc BCrypt, Jakarta Bean Validation, springdoc-openapi |
 | Dữ liệu             | PostgreSQL; Redis và Spring Cache; object storage tương thích S3                   |
 | Video                 | FFmpeg (chỉ cài trong image worker), hls.js, YouTube IFrame Player API               |
-| Reverse proxy         | Nginx (phát HLS, `secure_link`)                                                     |
+| Phát video            | Playlist ký sẵn và link đọc có chữ ký của S3 (ADR-0008), không dùng Nginx      |
 | Email, vận hành     | Spring Mail, Mailpit, Actuator, Logback                                                |
-| Frontend              | React + Vite, TailwindCSS, shadcn/ui, TanStack Query, orval                            |
+| Frontend              | React + Vite, TailwindCSS, shadcn/ui, TanStack Query; API client viết tay           |
+| AI (tùy chọn)       | Claude hoặc Gemini sau một port, chọn bằng biến môi trường (ADR-0011)           |
 | Kiểm thử            | JUnit 5, Mockito, MockMvc, Testcontainers, JaCoCo, k6                                  |
 | Hạ tầng, tài liệu | Docker Compose, GitHub Actions; PlantUML hoặc draw.io; ADR Markdown                   |
 
@@ -303,7 +314,7 @@ backend/src/main/java/com/lms/
     LearningConfig.java
   shared/             # kernel, config, hạ tầng chung
 web/                  # React
-infra/                # docker-compose, nginx
+infra/                # docker-compose, dữ liệu demo, kịch bản đo tải
 docs/
   adr/  architecture/  patterns/
 ```

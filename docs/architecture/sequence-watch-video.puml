@@ -1,0 +1,26 @@
+@startuml
+title Xem video upload bằng link có hạn
+actor "Học viên" as S
+participant Web
+participant "API\n(PlaybackController)" as API
+database PostgreSQL as DB
+database MinIO as S3
+S -> Web : mở bài video
+Web -> API : POST /media/{id}/playback
+API -> DB : kiểm tra quyền và đã đăng ký khóa
+alt không có quyền
+  API --> Web : 403
+else được phép
+  API --> Web : playlistUrl chứa token HMAC (hạn 4 giờ)
+end
+Web -> API : GET /playback/{token}/index.m3u8
+API -> API : kiểm tra chữ ký và hạn token
+API -> S3 : đọc playlist
+API -> API : thay mỗi segment bằng link đọc có chữ ký S3, cùng hạn
+API --> Web : playlist đã ký
+loop mỗi segment
+  Web -> S3 : GET segment bằng link ký (không qua API)
+end
+Web -> API : PUT /enrollments/{e}/lessons/{l}/watch (định kỳ)
+API -> DB : lưu vị trí; đủ 80% thì hoàn thành bài
+@enduml
