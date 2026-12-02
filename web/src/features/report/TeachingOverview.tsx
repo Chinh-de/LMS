@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '@/shared/api/http'
+import { ColumnChart, Donut, DonutTotal, monthPoints } from '@/shared/ui/charts'
 import { BarList, Panel, Stats } from '@/shared/ui/layout'
 import { QueryView } from '@/shared/ui/states'
 
@@ -12,8 +13,6 @@ type Overview = {
   topCourses: { courseId: string; title: string; students: number }[]
   monthly: { month: string; enrollments: number }[]
 }
-
-const monthLabel = (value: string) => `Tháng ${value.slice(5)}/${value.slice(0, 4)}`
 
 export function TeachingOverview() {
   const overview = useQuery({ queryKey: ['teaching-overview'], queryFn: () => api<Overview>('/teaching/overview') })
@@ -28,7 +27,13 @@ export function TeachingOverview() {
             ['Học viên', data.studentCount],
             ['Lượt đăng ký', data.enrollmentCount],
           ]} />
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Panel title="Trạng thái khóa">
+              <Donut
+                parts={[{ key: 'published', label: 'Đã xuất bản', value: data.publishedCount }, { key: 'draft', label: 'Nháp', value: data.courseCount - data.publishedCount }]}
+                caption={<DonutTotal value={data.courseCount} label="khóa" />}
+              />
+            </Panel>
             <Panel title="Khóa đông học viên nhất">
               <BarList items={data.topCourses.map((course) => ({
                 key: course.courseId,
@@ -37,7 +42,7 @@ export function TeachingOverview() {
               }))} />
             </Panel>
             <Panel title="Đăng ký mới theo tháng">
-              <BarList items={data.monthly.map((month) => ({ key: month.month, label: monthLabel(month.month), value: month.enrollments }))} />
+              <ColumnChart points={monthPoints(data.monthly)} unit="lượt đăng ký" />
               <p className="mt-3 text-sm text-muted-foreground">Chỉ tính những người đang còn học.</p>
             </Panel>
           </div>

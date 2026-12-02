@@ -5,7 +5,8 @@ import { api } from '@/shared/api/http'
 import type { Page } from '@/shared/api/types'
 import { formatDateTime } from '@/shared/lib/format'
 import { AiText } from '@/shared/ui/ai-text'
-import { Pager } from '@/shared/ui/layout'
+import { ColumnChart } from '@/shared/ui/charts'
+import { Pager, Panel } from '@/shared/ui/layout'
 import { Empty, QueryView } from '@/shared/ui/states'
 
 type Entry = {
@@ -27,6 +28,11 @@ export function QuizHistory() {
     <QueryView query={history} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa nộp bài kiểm tra nào" />}>
       {(data) => (
         <>
+          <div className="mb-5">
+            <Panel title="Điểm các lượt trên trang này, cũ đến mới">
+              <ColumnChart max={100} unit="phần trăm" points={[...data.items].reverse().map((item) => ({ key: item.attemptId, label: `${item.quizTitle.slice(0, 12)} #${item.number}`, value: item.scorePercent }))} />
+            </Panel>
+          </div>
           <ul className="surface divide-y divide-border">
             {data.items.map((item) => (
               <li key={item.attemptId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">

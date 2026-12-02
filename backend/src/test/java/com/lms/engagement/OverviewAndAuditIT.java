@@ -94,7 +94,9 @@ class OverviewAndAuditIT {
                 .andExpect(jsonPath("$.usersByRole.ADMIN").value(greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.lockedUsers").value(greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.publishedCourses").isNumber())
-                .andExpect(jsonPath("$.enrollments").isNumber());
+                .andExpect(jsonPath("$.enrollments").isNumber())
+                .andExpect(jsonPath("$.monthly.length()").value(6))
+                .andExpect(jsonPath("$.topCourses").isArray());
         api.get("/api/v1/admin/overview", api.newStudent().token()).andExpect(status().isForbidden());
     }
 }

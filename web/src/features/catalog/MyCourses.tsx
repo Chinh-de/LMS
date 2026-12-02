@@ -5,7 +5,8 @@ import { api, downloadFile } from '@/shared/api/http'
 import type { Page } from '@/shared/api/types'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
-import { Pager, ProgressBar } from '@/shared/ui/layout'
+import { ColumnChart, Donut, DonutTotal } from '@/shared/ui/charts'
+import { Pager, Panel, ProgressBar } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 
 type Enrollment = {
@@ -15,6 +16,33 @@ type Enrollment = {
   published: boolean
   progressPercent: number
   completed: boolean
+}
+
+/** Tổng quan việc học, tính trên tối đa 100 khóa đã đăng ký. */
+function LearningSummary() {
+  const all = useQuery({ queryKey: ['enrollments', 'summary'], queryFn: () => api<Page<Enrollment>>('/enrollments?page=0&size=100') })
+  const items = all.data?.items ?? []
+  if (items.length === 0) return null
+  const done = items.filter((e) => e.completed).length
+  const doing = items.filter((e) => !e.completed && e.progressPercent > 0).length
+  const average = Math.round(items.reduce((sum, e) => sum + e.progressPercent, 0) / items.length)
+  return (
+    <div className="mb-5 grid gap-4 lg:grid-cols-2">
+      <Panel title="Tình trạng khóa học">
+        <Donut
+          parts={[
+            { key: 'done', label: 'Hoàn thành', value: done },
+            { key: 'doing', label: 'Đang học', value: doing },
+            { key: 'idle', label: 'Chưa bắt đầu', value: items.length - done - doing },
+          ]}
+          caption={<DonutTotal value={`${average}%`} label="tiến độ TB" />}
+        />
+      </Panel>
+      <Panel title="Tiến độ từng khóa">
+        <ColumnChart max={100} unit="phần trăm" points={items.slice(0, 6).map((e) => ({ key: e.enrollmentId, label: e.title.length > 18 ? `${e.title.slice(0, 17)}…` : e.title, value: e.progressPercent }))} />
+      </Panel>
+    </div>
+  )
 }
 
 export function MyCourses() {
@@ -34,6 +62,7 @@ export function MyCourses() {
     <QueryView query={query} isEmpty={(d) => d.total === 0} empty={<Empty title="Bạn chưa đăng ký khóa nào">Vào mục Khám phá để chọn khóa.</Empty>}>
       {(data) => (
         <>
+          <LearningSummary />
           <ErrorNote error={certificate.error ?? leave.error} />
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.items.map((item) => (

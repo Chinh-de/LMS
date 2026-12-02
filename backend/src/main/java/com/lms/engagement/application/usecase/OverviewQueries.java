@@ -11,6 +11,7 @@ import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.Permission;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -36,7 +37,7 @@ public class OverviewQueries {
                            List<CourseSize> topCourses, List<Month> monthly) {}
 
     public record Admin(Map<String, Long> usersByRole, long lockedUsers, long publishedCourses,
-                        long draftCourses, long enrollments) {}
+                        long draftCourses, long enrollments, List<CourseSize> topCourses, List<Month> monthly) {}
 
     private final UserPermissions permissions;
     private final TaughtCourses taught;
@@ -70,14 +71,9 @@ public class OverviewQueries {
             people.addAll(ids);
             return new CourseSize(course.courseId(), course.title(), ids.size());
         }).toList();
-        var perMonth = summaries.stream()
+        var monthly = monthly(summaries.stream()
                 .flatMap(course -> participants.enrollmentDates(course.courseId()).stream())
-                .collect(Collectors.groupingBy(date -> YearMonth.from(date.atZone(ZONE)), Collectors.counting()));
-        var current = YearMonth.now(clock.withZone(ZONE));
-        var monthly = IntStream.range(0, MONTHS)
-                .mapToObj(index -> current.minusMonths(MONTHS - 1L - index))
-                .map(month -> new Month(month.toString(), perMonth.getOrDefault(month, 0L)))
-                .toList();
+                .toList());
         return new Teaching(summaries.size(),
                 summaries.stream().filter(CourseSummaryQuery.CourseSummary::published).count(),
                 people.size(), sizes.stream().mapToInt(CourseSize::students).sum(),
@@ -92,8 +88,28 @@ public class OverviewQueries {
         require(actorId, Permission.USER_MANAGE, "Chỉ admin được xem");
         var accounts = users.count();
         var totals = courseNumbers.count();
+        var sizes = enrollments.largestCourses(TOP);
+        var top = courses.summaries(List.copyOf(sizes.keySet())).stream()
+                .map(course -> new CourseSize(course.courseId(), course.title(), sizes.get(course.courseId())))
+                .sorted(Comparator.comparingInt(CourseSize::students).reversed().thenComparing(CourseSize::title))
+                .toList();
+        var since = firstMonth().atDay(1).atStartOfDay(ZONE).toInstant();
         return new Admin(accounts.byRole(), accounts.locked(), totals.published(), totals.draft(),
-                enrollments.activeEnrollments());
+                enrollments.activeEnrollments(), top, monthly(enrollments.activeEnrollmentDatesSince(since)));
+    }
+
+    private YearMonth firstMonth() {
+        return YearMonth.now(clock.withZone(ZONE)).minusMonths(MONTHS - 1L);
+    }
+
+    /** Đủ {@value #MONTHS} tháng gần nhất, tháng không có lượt nào vẫn hiện số 0. */
+    private List<Month> monthly(List<Instant> dates) {
+        var counts = dates.stream()
+                .collect(Collectors.groupingBy(date -> YearMonth.from(date.atZone(ZONE)), Collectors.counting()));
+        return IntStream.range(0, MONTHS)
+                .mapToObj(index -> firstMonth().plusMonths(index))
+                .map(month -> new Month(month.toString(), counts.getOrDefault(month, 0L)))
+                .toList();
     }
 
     private void require(UUID actorId, Permission permission, String message) {

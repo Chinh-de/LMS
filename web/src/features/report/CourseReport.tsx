@@ -4,6 +4,7 @@ import { api, downloadFile } from '@/shared/api/http'
 import { TextField } from '@/shared/ui/form'
 import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
+import { ColumnChart, Donut, DonutTotal } from '@/shared/ui/charts'
 import { Panel, ProgressBar } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 
@@ -31,7 +32,9 @@ export function CourseReport({ courseId }: { courseId: string }) {
       {(data) => {
         const needle = plain(search.trim())
         const shown = data.rows.filter((row) => plain(`${row.studentName} ${row.email}`).includes(needle))
-        const most = Math.max(1, ...data.scoreBands.map((b) => b.students))
+        const count = (from: number, to: number) => data.rows.filter((row) => row.progressPercent >= from && row.progressPercent <= to).length
+        const progress = [['0%', 0, 0], ['1-25%', 1, 25], ['26-50%', 26, 50], ['51-75%', 51, 75], ['76-99%', 76, 99], ['100%', 100, 100]] as const
+        const started = data.rows.filter((row) => !row.completed && row.progressPercent > 0).length
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
@@ -52,17 +55,24 @@ export function CourseReport({ courseId }: { courseId: string }) {
                 </div>
               ))}
             </dl>
-            <Panel title="Phân bố điểm">
-              <ul className="space-y-2">
-                {data.scoreBands.map((band) => (
-                  <li key={band.label} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-2">
-                    <span>{band.label}</span>
-                    <span aria-hidden className="h-5 rounded-sm bg-foreground" style={{ width: `${(band.students / most) * 100}%` }} />
-                    <span className="text-right font-bold">{band.students}</span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
+            <div className="grid gap-4 lg:grid-cols-3">
+              <Panel title="Tình trạng học">
+                <Donut
+                  parts={[
+                    { key: 'done', label: 'Hoàn thành', value: data.completedCount },
+                    { key: 'doing', label: 'Đang học', value: started },
+                    { key: 'idle', label: 'Chưa bắt đầu', value: Math.max(0, data.studentCount - data.completedCount - started) },
+                  ]}
+                  caption={<DonutTotal value={data.studentCount} label="học viên" />}
+                />
+              </Panel>
+              <Panel title="Phân bố tiến độ">
+                <ColumnChart points={progress.map(([label, from, to]) => ({ key: label, label, value: count(from, to) }))} unit="học viên" />
+              </Panel>
+              <Panel title="Phân bố điểm">
+                <ColumnChart points={data.scoreBands.map((band) => ({ key: band.label, label: band.label, value: band.students }))} unit="học viên" />
+              </Panel>
+            </div>
             <Panel title="Học viên">
               {data.rows.length > 0 && (
                 <div className="mb-3 max-w-md">
