@@ -62,8 +62,9 @@ class EngagementConfig {
 
     @Bean
     DiscussionUseCases discussionUseCases(PostStore posts, CourseMembershipQuery memberships,
-                                          CourseParticipants participants, UserDirectory users, Clock clock) {
-        return new DiscussionUseCases(posts, memberships, participants, users, clock);
+                                          CourseParticipants participants, UserDirectory users, Clock clock,
+                                          TaughtCourses courses) {
+        return new DiscussionUseCases(posts, memberships, participants, users, clock, courses);
     }
 
     @Bean

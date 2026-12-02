@@ -19,8 +19,8 @@ public class ListUsersQuery {
         this.users = users;
     }
 
-    public PageResult<Item> execute(PageQuery page) {
-        var found = users.findPage(page);
+    public PageResult<Item> execute(String text, SystemRole role, UserStatus status, PageQuery page) {
+        var found = users.findPage(text == null ? "" : text.strip(), role, status, page);
         return new PageResult<>(found.items().stream()
                 .map(u -> new Item(u.id(), u.email().value(), u.displayName(), u.role(), u.status()))
                 .toList(), found.page(), found.size(), found.total());

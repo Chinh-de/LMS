@@ -1,5 +1,6 @@
 package com.lms.identity;
 
+import com.lms.identity.application.usecase.ResetPasswordUseCase;
 import com.lms.identity.application.usecase.ListUsersQuery;
 import com.lms.identity.application.usecase.ProfileUseCases;
 import com.lms.identity.application.usecase.CreateAccountUseCase;
@@ -55,6 +56,12 @@ class IdentityConfig {
     ProfileUseCases profileUseCases(UserRepository users, PasswordHasher hasher, LoginAttempts attempts,
                                     UnitOfWork unitOfWork) {
         return new ProfileUseCases(users, hasher, attempts, unitOfWork);
+    }
+
+    @Bean
+    ResetPasswordUseCase resetPasswordUseCase(UserRepository users, PasswordHasher hasher, UnitOfWork unitOfWork,
+                                              EventPublisher publisher, Clock clock) {
+        return new ResetPasswordUseCase(users, hasher, unitOfWork, publisher, clock);
     }
 
     @Bean

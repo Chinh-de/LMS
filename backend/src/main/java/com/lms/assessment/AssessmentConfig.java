@@ -1,5 +1,7 @@
 package com.lms.assessment;
 
+import com.lms.assessment.application.query.GradingInboxQuery;
+import com.lms.course.contracts.TaughtCourses;
 import com.lms.identity.contracts.UserDirectory;
 import com.lms.assessment.application.query.CourseScoresQuery;
 import com.lms.media.contracts.MediaAssetQuery;
@@ -56,6 +58,12 @@ class AssessmentConfig {
                                                             UnitOfWork unitOfWork, EventPublisher publisher,
                                                             Clock clock) {
         return new RemindDueAssignmentsUseCase(assignments, unitOfWork, publisher, clock);
+    }
+
+    @Bean
+    GradingInboxQuery gradingInboxQuery(AssignmentRepository assignments, TaughtCourses courses,
+                                        UserDirectory users) {
+        return new GradingInboxQuery(assignments, courses, users);
     }
 
     @Bean

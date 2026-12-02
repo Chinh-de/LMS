@@ -1,5 +1,8 @@
 package com.lms.identity.infrastructure.persistence;
 
+import com.lms.identity.domain.user.SystemRole;
+import com.lms.identity.domain.user.UserStatus;
+import java.util.Locale;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
 import com.lms.shared.kernel.PageResult;
@@ -39,8 +42,9 @@ class JpaUserRepository implements UserRepository {
     }
 
     @Override
-    public PageResult<User> findPage(PageQuery page) {
-        var found = jpa.findAll(PageRequest.of(page.page(), page.size(), Sort.by("email")));
+    public PageResult<User> findPage(String text, SystemRole role, UserStatus status, PageQuery page) {
+        var found = jpa.search(text.toLowerCase(Locale.ROOT), role, status,
+                PageRequest.of(page.page(), page.size(), Sort.by("email")));
         return new PageResult<>(found.stream().map(UserJpaEntity::toDomain).toList(),
                 page.page(), page.size(), found.getTotalElements());
     }

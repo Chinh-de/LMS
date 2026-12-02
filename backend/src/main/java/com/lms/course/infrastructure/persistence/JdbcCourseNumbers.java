@@ -32,4 +32,9 @@ class JdbcCourseNumbers implements CourseStatistics, TaughtCourses {
                 "select course_id from course.course_members where user_id = ? and role = 'INSTRUCTOR'",
                 UUID.class, userId);
     }
+
+    @Override
+    public List<UUID> staffedBy(UUID userId) {
+        return jdbc.queryForList("select course_id from course.course_members where user_id = ?", UUID.class, userId);
+    }
 }

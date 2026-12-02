@@ -1,5 +1,6 @@
 package com.lms.engagement.presentation.event;
 
+import com.lms.identity.contracts.AccountPasswordReset;
 import com.lms.course.contracts.CategoryCreated;
 import com.lms.course.contracts.CategoryDeleted;
 import com.lms.engagement.application.usecase.AuditUseCases;
@@ -29,6 +30,11 @@ class AuditEventsListener {
     void on(AccountRoleChanged event) {
         audit.record(event.eventId(), event.occurredAt(), event.actorId(),
                 "Đổi vai trò " + event.email() + ": " + event.from() + " sang " + event.to());
+    }
+
+    @ApplicationModuleListener(id = "engagement.audit-password-reset")
+    void on(AccountPasswordReset event) {
+        audit.record(event.eventId(), event.occurredAt(), event.actorId(), "Đặt lại mật khẩu " + event.email());
     }
 
     @ApplicationModuleListener(id = "engagement.audit-lock-changed")

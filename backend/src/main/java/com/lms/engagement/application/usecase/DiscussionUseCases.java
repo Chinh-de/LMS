@@ -1,5 +1,9 @@
 package com.lms.engagement.application.usecase;
 
+import com.lms.course.contracts.TaughtCourses;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.IntStream;
 import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.engagement.application.port.PostStore;
 import com.lms.engagement.domain.Post;
@@ -24,6 +28,9 @@ public class DiscussionUseCases {
     public record PostView(UUID id, UUID authorId, String authorName, boolean fromStaff, String body,
                            Instant createdAt, boolean deleted, List<PostView> replies) {}
 
+    public record InboxItem(UUID courseId, UUID lessonId, PostView question) {}
+
+    private final TaughtCourses courses;
     private final PostStore posts;
     private final CourseMembershipQuery memberships;
     private final CourseParticipants participants;
@@ -31,7 +38,9 @@ public class DiscussionUseCases {
     private final Clock clock;
 
     public DiscussionUseCases(PostStore posts, CourseMembershipQuery memberships,
-                              CourseParticipants participants, UserDirectory users, Clock clock) {
+                              CourseParticipants participants, UserDirectory users, Clock clock,
+                              TaughtCourses courses) {
+        this.courses = courses;
         this.posts = posts;
         this.memberships = memberships;
         this.participants = participants;
@@ -50,27 +59,44 @@ public class DiscussionUseCases {
     public PageResult<PostView> list(UUID actorId, UUID courseId, UUID lessonId, PageQuery page) {
         requireParticipant(actorId, courseId, lessonId);
         var questions = posts.questions(courseId, lessonId, page);
-        var replies = posts.replies(questions.items().stream().map(Post::id).toList());
+        return new PageResult<>(thread(questions.items()), questions.page(), questions.size(), questions.total());
+    }
 
-        var everyone = new ArrayList<>(questions.items());
+    /** Câu hỏi của mọi khóa mà người này giảng dạy hoặc trợ giảng. */
+    public PageResult<InboxItem> inbox(UUID actorId, UUID courseId, UUID lessonId, boolean unanswered,
+                                       PageQuery page) {
+        var mine = courses.staffedBy(actorId);
+        if (courseId != null && !mine.contains(courseId)) {
+            throw new ForbiddenException("not_course_staff", "Bạn không giảng dạy khóa này");
+        }
+        var found = posts.questionsAcross(courseId == null ? mine : List.of(courseId), lessonId, unanswered, page);
+        var views = thread(found.items());
+        var items = IntStream.range(0, views.size())
+                .mapToObj(i -> new InboxItem(found.items().get(i).courseId(), found.items().get(i).lessonId(),
+                        views.get(i)))
+                .toList();
+        return new PageResult<>(items, found.page(), found.size(), found.total());
+    }
+
+    /** Ghép câu trả lời, tên người viết và đánh dấu người giảng dạy của đúng khóa chứa bài viết. */
+    private List<PostView> thread(List<Post> questions) {
+        var replies = posts.replies(questions.stream().map(Post::id).toList());
+        var everyone = new ArrayList<>(questions);
         everyone.addAll(replies);
-        var authorIds = everyone.stream().map(Post::authorId).collect(Collectors.toSet());
-        var names = users.findByIds(authorIds).stream()
+        var names = users.findByIds(everyone.stream().map(Post::authorId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
-        var staff = authorIds.stream()
-                .filter(id -> memberships.roleOf(id, courseId).isPresent())
+        var staff = everyone.stream()
+                .map(p -> new Authorship(p.authorId(), p.courseId()))
+                .distinct()
+                .filter(a -> memberships.roleOf(a.userId(), a.courseId()).isPresent())
                 .collect(Collectors.toSet());
-
-        var items = questions.items().stream()
-                .map(question -> view(question, names.get(question.authorId()),
-                        staff.contains(question.authorId()),
+        return questions.stream()
+                .map(question -> view(question, names, staff,
                         replies.stream()
                                 .filter(reply -> reply.parentId().equals(question.id()))
-                                .map(reply -> view(reply, names.get(reply.authorId()),
-                                        staff.contains(reply.authorId()), List.of()))
+                                .map(reply -> view(reply, names, staff, List.of()))
                                 .toList()))
                 .toList();
-        return new PageResult<>(items, questions.page(), questions.size(), questions.total());
     }
 
     /** Tác giả xóa bài của mình; giảng viên và trợ giảng xóa được mọi bài trong khóa. */
@@ -82,8 +108,11 @@ public class DiscussionUseCases {
         posts.markDeleted(postId);
     }
 
-    private static PostView view(Post post, String authorName, boolean fromStaff, List<PostView> replies) {
-        return new PostView(post.id(), post.authorId(), authorName, fromStaff,
+    private record Authorship(UUID userId, UUID courseId) {}
+
+    private static PostView view(Post post, Map<UUID, String> names, Set<Authorship> staff, List<PostView> replies) {
+        return new PostView(post.id(), post.authorId(), names.get(post.authorId()),
+                staff.contains(new Authorship(post.authorId(), post.courseId())),
                 post.deleted() ? "" : post.body(), post.createdAt(), post.deleted(), replies);
     }
 

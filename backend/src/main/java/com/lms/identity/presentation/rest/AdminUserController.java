@@ -1,5 +1,7 @@
 package com.lms.identity.presentation.rest;
 
+import com.lms.identity.application.usecase.ResetPasswordUseCase;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.GetMapping;
 import com.lms.shared.kernel.PageResult;
@@ -40,13 +42,19 @@ class AdminUserController {
 
     record CreatedResponse(UUID id) {}
 
+    record ResetPasswordRequest(@NotBlank @Size(min = 8, max = 128) String password) {}
+
+
     private final CreateAccountUseCase accounts;
+    private final ResetPasswordUseCase resetPassword;
     private final UpdateUserUseCase updateUser;
     private final CurrentUserProvider currentUser;
     private final ListUsersQuery listUsers;
 
     AdminUserController(UpdateUserUseCase updateUser, CurrentUserProvider currentUser,
-                        ListUsersQuery listUsers, CreateAccountUseCase accounts) {
+                        ListUsersQuery listUsers, CreateAccountUseCase accounts,
+                        ResetPasswordUseCase resetPassword) {
+        this.resetPassword = resetPassword;
         this.accounts = accounts;
         this.listUsers = listUsers;
         this.updateUser = updateUser;
@@ -54,9 +62,18 @@ class AdminUserController {
     }
 
     @GetMapping
-    PageResult<ListUsersQuery.Item> list(@RequestParam(defaultValue = "0") int page,
+    PageResult<ListUsersQuery.Item> list(@RequestParam(required = false) String q,
+                                         @RequestParam(required = false) SystemRole role,
+                                         @RequestParam(required = false) UserStatus status,
+                                         @RequestParam(defaultValue = "0") int page,
                                          @RequestParam(defaultValue = "20") int size) {
-        return listUsers.execute(new PageQuery(page, size));
+        return listUsers.execute(q, role, status, new PageQuery(page, size));
+    }
+
+    @PutMapping("/{userId}/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@PathVariable UUID userId, @Valid @RequestBody ResetPasswordRequest request) {
+        resetPassword.execute(currentUser.require().id(), userId, request.password());
     }
 
     @PostMapping

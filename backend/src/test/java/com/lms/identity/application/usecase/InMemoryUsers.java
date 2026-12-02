@@ -4,7 +4,9 @@ import com.lms.shared.kernel.PageResult;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.identity.application.port.UserRepository;
 import com.lms.identity.domain.user.Email;
+import com.lms.identity.domain.user.SystemRole;
 import com.lms.identity.domain.user.User;
+import com.lms.identity.domain.user.UserStatus;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -35,7 +37,7 @@ class InMemoryUsers implements UserRepository {
     }
 
     @Override
-    public PageResult<User> findPage(PageQuery page) {
+    public PageResult<User> findPage(String text, SystemRole role, UserStatus status, PageQuery page) {
         throw new UnsupportedOperationException();
     }
 }

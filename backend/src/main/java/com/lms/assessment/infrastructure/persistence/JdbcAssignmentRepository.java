@@ -1,5 +1,8 @@
 package com.lms.assessment.infrastructure.persistence;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import com.lms.assessment.application.port.AssignmentRepository;
 import com.lms.assessment.domain.Assignment;
 import com.lms.assessment.domain.GradeEntry;
@@ -123,6 +126,32 @@ class JdbcAssignmentRepository implements AssignmentRepository {
                 select * from assessment.submissions where assignment_id = ?
                 order by submitted_at, id limit ? offset ?""",
                 SUBMISSION, assignmentId, page.size(), (long) page.page() * page.size());
+        return new PageResult<>(items, page.page(), page.size(), total);
+    }
+
+    @Override
+    public PageResult<Submission> findAcrossCourses(Collection<UUID> courseIds, UUID assignmentId, Boolean graded,
+                                                    PageQuery page) {
+        if (courseIds.isEmpty()) {
+            return new PageResult<>(List.of(), page.page(), page.size(), 0);
+        }
+        var where = new StringBuilder(" from assessment.submissions s"
+                + " join assessment.assignments a on a.id = s.assignment_id where a.course_id in ("
+                + String.join(",", Collections.nCopies(courseIds.size(), "?")) + ")");
+        var args = new ArrayList<Object>(courseIds);
+        if (assignmentId != null) {
+            where.append(" and a.id = ?");
+            args.add(assignmentId);
+        }
+        if (graded != null) {
+            // Dòng cuối của lịch sử điểm quyết định bài đang có điểm hay không
+            where.append(" and (s.history::jsonb -> -1 ->> 'score') is ").append(graded ? "not null" : "null");
+        }
+        long total = jdbc.queryForObject("select count(*)" + where, Long.class, args.toArray());
+        args.add(page.size());
+        args.add((long) page.page() * page.size());
+        var items = jdbc.query("select s.*" + where + " order by s.submitted_at, s.id limit ? offset ?",
+                SUBMISSION, args.toArray());
         return new PageResult<>(items, page.page(), page.size(), total);
     }
 

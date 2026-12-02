@@ -1,5 +1,6 @@
 package com.lms.engagement.infrastructure.persistence;
 
+import java.util.ArrayList;
 import com.lms.engagement.application.port.PostStore;
 import com.lms.engagement.domain.Post;
 import com.lms.shared.kernel.PageQuery;
@@ -56,6 +57,31 @@ class JdbcPostStore implements PostStore {
         long total = jdbc.queryForObject("select count(*)" + where, Long.class, courseId, lessonId);
         var items = jdbc.query("select *" + where + " order by created_at desc, id limit ? offset ?",
                 ROW, courseId, lessonId, page.size(), (long) page.page() * page.size());
+        return new PageResult<>(items, page.page(), page.size(), total);
+    }
+
+    @Override
+    public PageResult<Post> questionsAcross(Collection<UUID> courseIds, UUID lessonId, boolean unanswered,
+                                            PageQuery page) {
+        if (courseIds.isEmpty()) {
+            return new PageResult<>(List.of(), page.page(), page.size(), 0);
+        }
+        var where = new StringBuilder(" from engagement.posts p where p.parent_id is null and not p.deleted"
+                + " and p.course_id in (" + String.join(",", Collections.nCopies(courseIds.size(), "?")) + ")");
+        var args = new ArrayList<Object>(courseIds);
+        if (lessonId != null) {
+            where.append(" and p.lesson_id = ?");
+            args.add(lessonId);
+        }
+        if (unanswered) {
+            where.append(" and not exists (select 1 from engagement.posts r where r.parent_id = p.id"
+                    + " and not r.deleted and r.author_id <> p.author_id)");
+        }
+        long total = jdbc.queryForObject("select count(*)" + where, Long.class, args.toArray());
+        args.add(page.size());
+        args.add((long) page.page() * page.size());
+        var items = jdbc.query("select p.*" + where + " order by p.created_at desc, p.id limit ? offset ?",
+                ROW, args.toArray());
         return new PageResult<>(items, page.page(), page.size(), total);
     }
 

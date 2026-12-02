@@ -20,6 +20,11 @@ public interface PostStore {
     /** Câu hỏi của một bài, mới nhất trước. */
     PageResult<Post> questions(UUID courseId, UUID lessonId, PageQuery page);
 
+    /**
+     * Câu hỏi chưa xóa của nhiều khóa, mới nhất trước. {@code unanswered}: chưa có ai ngoài người hỏi trả lời.
+     */
+    PageResult<Post> questionsAcross(Collection<UUID> courseIds, UUID lessonId, boolean unanswered, PageQuery page);
+
     /** Câu trả lời của các câu hỏi, cũ nhất trước. */
     List<Post> replies(Collection<UUID> questionIds);
 }
