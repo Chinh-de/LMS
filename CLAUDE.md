@@ -30,7 +30,7 @@ Use case mẫu: `learning/application/usecase/CompleteLessonUseCase.java`.
 ## Design pattern
 
 Chỉ dùng pattern GoF khi nghiệp vụ thật sự cần và phù hợp; không ép đủ số.
-Tiêu chí: roadmap mục 3. Mỗi pattern được dùng hoặc bị loại có một file trong `docs/patterns/`.
+Tiêu chí: roadmap mục 3. Chỉ pattern được dùng mới có file trong `docs/patterns/`, kèm trích mã.
 
 ## Hoàn thành một việc
 

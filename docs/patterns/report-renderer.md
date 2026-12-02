@@ -1,11 +1,73 @@
-# Strategy: định dạng báo cáo (và vì sao không dùng Abstract Factory)
+# Strategy: định dạng báo cáo
 
-**Vấn đề:** cùng một báo cáo khóa học phải xuất ra PDF hoặc Excel theo lựa chọn lúc chạy.
+## Vấn đề
+Cùng một báo cáo khóa học phải xuất ra PDF hoặc Excel theo lựa chọn của giảng viên.
 
-**Cài đặt:** port `ReportRenderer` với `PdfReportRenderer`, `ExcelReportRenderer`. `CourseReportQuery` chọn theo
-mã định dạng. Thêm định dạng là thêm một class.
+## Vai trò
+| Vai trò GoF | Trong dự án |
+| --- | --- |
+| Strategy | `ReportRenderer` |
+| ConcreteStrategy | `PdfReportRenderer`, `ExcelReportRenderer` |
+| Context | `CourseReportQuery.export` |
 
-**Không dùng Abstract Factory:** không có họ sản phẩm (tiêu đề, bảng, biểu đồ) được tạo riêng rồi ghép lại;
-mỗi renderer dựng trọn file bằng thư viện của nó, nên không có nguy cơ trộn thành phần hai định dạng.
+## Mã
 
-**Bằng chứng:** `CourseReport` là dữ liệu thuần, hai renderer đọc cùng một đầu vào.
+### 1. Giao diện
+`backend/src/main/java/com/lms/engagement/application/port/ReportRenderer.java`
+
+```java
+/** Một định dạng xuất báo cáo. Thêm định dạng: thêm một cài đặt. */
+public interface ReportRenderer {
+
+    /** Giá trị của tham số {@code format}, cũng là phần mở rộng của file. */
+    String format();
+
+    String contentType();
+
+    byte[] render(CourseReport report);
+}
+```
+
+### 2. Một cài đặt
+`backend/src/main/java/com/lms/engagement/infrastructure/report/ExcelReportRenderer.java`
+
+```java
+@Override
+public String format() {
+    return "xlsx";
+}
+```
+
+`backend/src/main/java/com/lms/engagement/infrastructure/report/ExcelReportRenderer.java`
+
+```java
+@Override
+public byte[] render(CourseReport report) {
+    try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
+        summary(workbook.createSheet("Tổng quan"), report);
+        students(workbook.createSheet("Học viên"), report);
+        workbook.write(output);
+        return output.toByteArray();
+    } catch (IOException e) {
+        throw new UncheckedIOException(e);
+    }
+}
+```
+
+(phần dựng bảng và biểu đồ xem trong file)
+
+### 3. Chọn theo yêu cầu
+`backend/src/main/java/com/lms/engagement/application/usecase/CourseReportQuery.java`
+
+```java
+public Export export(UUID actorId, UUID courseId, String format) {
+    var renderer = renderers.stream().filter(r -> r.format().equals(format)).findFirst()
+            .orElseThrow(() -> new DomainException("unsupported_format",
+                    "Chỉ xuất được pdf hoặc xlsx"));
+    return new Export("bao-cao." + renderer.format(), renderer.contentType(),
+            renderer.render(report(actorId, courseId)));
+}
+```
+
+## Lợi ích
+Thêm định dạng là thêm một class; use case không có `if` theo định dạng.

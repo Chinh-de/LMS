@@ -84,8 +84,8 @@ Chỉ phụ thuộc vào phần `contracts` của module khác.
 
 ## 7. Design pattern
 
-Nguyên tắc: chỉ dùng pattern GoF khi có vấn đề thật mà cách đơn giản hơn không đủ. Bảng đầy đủ 22 ứng viên và
-lý do ở [`patterns/README.md`](patterns/README.md).
+Nguyên tắc: chỉ dùng pattern GoF khi có vấn đề thật mà cách đơn giản hơn không đủ. Giải thích kèm mã ở
+[`patterns/README.md`](patterns/README.md).
 
 | Pattern | Vấn đề | Trong mã |
 | --- | --- | --- |
