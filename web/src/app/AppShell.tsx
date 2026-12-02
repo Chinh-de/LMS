@@ -34,12 +34,21 @@ export function AppShell() {
       <header className="border-b-[3px] border-border-strong bg-background">
         <nav aria-label="Chính" className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2">
           <NavLink to="/" className="mr-3 inline-flex min-h-11 items-center rounded-lg border-2 border-border-strong bg-primary px-3 font-heading text-xl font-bold shadow-soft">LMS</NavLink>
-          {items.map((item) => (
-            <Fragment key={item.to}>
-              {item.group && <span className="ml-2 border-l-2 border-border-strong py-2 pr-1 pl-3 text-sm font-bold text-muted-foreground">{item.group}:</span>}
-              <NavLink to={item.to} end={item.end} className={linkClass}>{item.label}</NavLink>
-            </Fragment>
-          ))}
+          {items.map((item, index) => {
+            // Từ mục mở nhóm trở đi xuống một hàng riêng bên dưới
+            const grouped = items.slice(0, index + 1).some((i) => i.group)
+            return (
+              <Fragment key={item.to}>
+                {item.group && (
+                  <>
+                    <span aria-hidden className="order-1 basis-full border-t-2 border-border" />
+                    <span className="order-1 pr-2 pl-1 text-sm font-bold text-muted-foreground">{item.group}</span>
+                  </>
+                )}
+                <NavLink to={item.to} end={item.end} className={grouped ? `${linkClass} order-1` : linkClass}>{item.label}</NavLink>
+              </Fragment>
+            )
+          })}
           {getsNotices && (
             <NavLink to="/notifications" className={linkClass}>
               Thông báo
