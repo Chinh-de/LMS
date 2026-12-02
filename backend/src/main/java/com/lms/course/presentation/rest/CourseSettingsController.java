@@ -22,7 +22,7 @@ import java.util.UUID;
 class CourseSettingsController {
 
     /** {@code categoryId} bằng null để bỏ phân loại. */
-    record CategoryAssignment(UUID categoryId) {}
+    record CategoryAssignment(UUID categoryId, @Size(max = 50) String subject) {}
 
     record CodeResponse(String code) {}
 
@@ -43,8 +43,8 @@ class CourseSettingsController {
 
     @PutMapping("/category")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void categorize(@PathVariable UUID courseId, @RequestBody CategoryAssignment request) {
-        settings.categorize(actor(), courseId, request.categoryId());
+    void categorize(@PathVariable UUID courseId, @Valid @RequestBody CategoryAssignment request) {
+        settings.categorize(actor(), courseId, request.categoryId(), request.subject());
     }
 
     @PutMapping("/intro")

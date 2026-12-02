@@ -29,7 +29,7 @@ class SecurityConfig {
                         .permitAll()
                         // Khách xem danh mục và trang giới thiệu khóa đã xuất bản
                         .requestMatchers(HttpMethod.GET, "/api/v1/courses", "/api/v1/categories",
-                                "/api/v1/courses/*/preview").permitAll()
+                                "/api/v1/courses/*/preview", "/api/v1/courses/subjects").permitAll()
                         // Token đã ký trong đường dẫn thay cho header đăng nhập
                         .requestMatchers(HttpMethod.GET, "/api/v1/playback/*/*.m3u8").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

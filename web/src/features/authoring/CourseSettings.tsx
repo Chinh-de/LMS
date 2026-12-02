@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router'
 import { api } from '@/shared/api/http'
 import type { Category, CourseTree, Created } from '@/shared/api/types'
 import { Button } from '@/shared/ui/button'
-import { Field, Select } from '@/shared/ui/form'
+import { Field, onSubmit, Select, TextField } from '@/shared/ui/form'
+import { field } from '@/shared/lib/format'
 import { Panel } from '@/shared/ui/layout'
 import { ErrorNote } from '@/shared/ui/states'
 import { CourseIntroForm } from './CourseIntroForm'
@@ -32,6 +33,10 @@ export function CourseSettings({ course }: { course: CourseTree }) {
             </Select>
           )}
         </Field>
+        <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={onSubmit((data) => change.mutate({ path: '/category', method: 'PUT', body: { categoryId: course.categoryId, subject: field(data, 'subject') } }))}>
+          <TextField key={course.subject} label="Môn học" name="subject" maxLength={50} defaultValue={course.subject} />
+          <Button type="submit" variant="outline">Lưu môn</Button>
+        </form>
       </Panel>
       <Panel title="Mã lớp">
         <p className="mb-3">

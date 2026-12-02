@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 /** Dữ liệu cho khách chưa đăng nhập: chỉ khóa đã xuất bản, không có nội dung bài và email. */
 public class PublicCourseQuery {
 
-    public record Card(UUID id, String title, String summary, String categoryName, URI coverUrl) {}
+    public record Card(UUID id, String title, String summary, String categoryName, URI coverUrl, String subject) {}
 
     public record LessonTitle(String title, String type) {}
 
@@ -46,12 +46,16 @@ public class PublicCourseQuery {
         this.images = images;
     }
 
-    public PageResult<Card> search(UUID categoryId, String text, PageQuery page) {
-        var found = catalog.published(categoryId, text, page);
+    public List<String> subjects() {
+        return catalog.publishedSubjects();
+    }
+
+    public PageResult<Card> search(UUID categoryId, String subject, String text, PageQuery page) {
+        var found = catalog.published(categoryId, subject, text, page);
         var names = categoryNames();
         return new PageResult<>(found.items().stream()
                 .map(c -> new Card(c.id(), c.title(), c.summary(),
-                        c.categoryId() == null ? null : names.get(c.categoryId()), cover(c.coverAssetId())))
+                        c.categoryId() == null ? null : names.get(c.categoryId()), cover(c.coverAssetId()), c.subject()))
                 .toList(), found.page(), found.size(), found.total());
     }
 

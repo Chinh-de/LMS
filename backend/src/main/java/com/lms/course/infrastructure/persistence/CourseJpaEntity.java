@@ -38,6 +38,7 @@ class CourseJpaEntity {
     @Column(name = "enrollment_code")
     private String enrollmentCode;
 
+    private String subject;
     private String summary;
     private String description;
     @Column(name = "cover_asset_id")
@@ -70,6 +71,7 @@ class CourseJpaEntity {
         entity.version = course.version();
         entity.categoryId = course.categoryId();
         entity.enrollmentCode = course.enrollmentCode().orElse(null);
+        entity.subject = course.subject();
         entity.summary = course.intro().summary();
         entity.description = course.intro().description();
         entity.coverAssetId = course.intro().coverAssetId();
@@ -80,10 +82,12 @@ class CourseJpaEntity {
     }
 
     Course toDomain() {
-        return Course.restore(id, title, status,
+        var course = Course.restore(id, title, status,
                 sections.stream().map(SectionEmbeddable::toDomain).toList(),
                 lessons.stream().map(LessonEmbeddable::toDomain).toList(),
                 members, categoryId, enrollmentCode,
                 new Intro(summary, description, coverAssetId), version);
+        course.assignSubject(subject);
+        return course;
     }
 }

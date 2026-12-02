@@ -1,5 +1,6 @@
 package com.lms.course.infrastructure.persistence;
 
+import java.util.List;
 import com.lms.course.application.port.CourseCatalog;
 import com.lms.course.domain.CourseStatus;
 import com.lms.shared.kernel.PageQuery;
@@ -22,9 +23,15 @@ class JpaCourseCatalog implements CourseCatalog {
     }
 
     @Override
-    public PageResult<CourseSummary> published(UUID categoryId, String text, PageQuery query) {
+    public List<String> publishedSubjects() {
+        return jpa.subjects(CourseStatus.PUBLISHED);
+    }
+
+    @Override
+    public PageResult<CourseSummary> published(UUID categoryId, String subject, String text, PageQuery query) {
         var needle = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
-        return result(jpa.search(CourseStatus.PUBLISHED, categoryId, needle, pageable(query)), query);
+        return result(jpa.search(CourseStatus.PUBLISHED, categoryId, subject == null ? "" : subject.strip(), needle,
+                pageable(query)), query);
     }
 
     @Override

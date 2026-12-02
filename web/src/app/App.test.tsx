@@ -80,7 +80,7 @@ test('gõ thẳng địa chỉ không đúng quyền thì bị chặn', async ()
 
 test('khách xem được danh mục khóa học mà không phải đăng nhập', async () => {
   vi.stubGlobal('fetch', (url: string) =>
-    reply(200, url.includes('/categories') ? [] : { items: [], page: 0, size: 9, total: 0 }),
+    reply(200, url.includes('/categories') || url.includes('/subjects') ? [] : { items: [], page: 0, size: 9, total: 0 }),
   )
   window.history.pushState({}, '', '/courses')
   render(<App />)

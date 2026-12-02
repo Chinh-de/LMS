@@ -31,10 +31,17 @@ class CourseCatalogController {
     /** Công khai, xem SecurityConfig. */
     @GetMapping
     PageResult<PublicCourseQuery.Card> published(@RequestParam(required = false) UUID categoryId,
+                                                 @RequestParam(defaultValue = "") String subject,
                                                  @RequestParam(defaultValue = "") String q,
                                                  @RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "20") int size) {
-        return publicCourses.search(categoryId, q, new PageQuery(page, size));
+        return publicCourses.search(categoryId, subject, q, new PageQuery(page, size));
+    }
+
+    /** Công khai, xem SecurityConfig. */
+    @GetMapping("/subjects")
+    java.util.List<String> subjects() {
+        return publicCourses.subjects();
     }
 
     /** Công khai, xem SecurityConfig. */

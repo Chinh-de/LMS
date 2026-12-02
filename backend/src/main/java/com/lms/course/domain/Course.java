@@ -31,6 +31,7 @@ public class Course {
     private final Long version;
     private CourseStatus status;
     private UUID categoryId;
+    private String subject = "";
     private String enrollmentCode;
     private String summary = "";
     private String description = "";
@@ -71,6 +72,7 @@ public class Course {
     public Course copy(UUID newCourseId, UUID ownerId) {
         var result = create(newCourseId, title + " (bản sao)", ownerId);
         result.categoryId = categoryId;
+        result.subject = subject;
         result.summary = summary;
         result.description = description;
         result.coverAssetId = coverAssetId;
@@ -124,6 +126,19 @@ public class Course {
 
     public Optional<String> enrollmentCode() {
         return Optional.ofNullable(enrollmentCode);
+    }
+
+    /** Môn học, để lọc danh mục; rỗng là chưa xếp môn. */
+    public void assignSubject(String newSubject) {
+        var name = newSubject.strip();
+        if (name.length() > 50) {
+            throw new DomainException("subject_too_long", "Tên môn tối đa 50 ký tự");
+        }
+        subject = name;
+    }
+
+    public String subject() {
+        return subject;
     }
 
     public UUID categoryId() {

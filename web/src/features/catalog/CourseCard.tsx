@@ -21,6 +21,7 @@ export function CourseCard({ course, action }: { course: CourseCardData; action?
     <Card variant="clay" className="h-full overflow-hidden pt-0 pb-5">
       <CourseCover url={course.coverUrl} title={course.title} />
       <CardContent className="flex h-full flex-col gap-2 px-5">
+        {course.subject && <span className="mr-2 inline-block rounded-md border-2 border-border-strong bg-secondary px-1.5 text-sm font-bold">{course.subject}</span>}
         {course.categoryName && (
           <p className="w-fit rounded-md border-2 border-border-strong bg-tint-peach px-2 text-sm font-bold">{course.categoryName}</p>
         )}

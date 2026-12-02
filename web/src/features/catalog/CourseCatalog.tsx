@@ -5,7 +5,7 @@ import { Pager } from '@/shared/ui/layout'
 import { Empty, QueryView } from '@/shared/ui/states'
 import { field } from '@/shared/lib/format'
 import { CourseCard } from './CourseCard'
-import { useCategories, usePublicCourses } from './publicCourses'
+import { useCategories, usePublicCourses, useSubjects } from './publicCourses'
 import { useEnrolledIds } from './useEnrolledIds'
 
 /** Tìm kiếm nằm trên địa chỉ trang để chia sẻ được và nút quay lại hoạt động đúng. */
@@ -14,12 +14,14 @@ export function CourseCatalog({ isStudent }: { isStudent: boolean }) {
   const text = params.get('q') ?? ''
   const categoryId = params.get('category') ?? ''
   const page = Number(params.get('page') ?? 0) || 0
+  const subject = params.get('subject') ?? ''
   const categories = useCategories()
-  const courses = usePublicCourses(page, 9, text, categoryId)
+  const subjects = useSubjects()
+  const courses = usePublicCourses(page, 9, text, categoryId, subject)
   const enrolled = useEnrolledIds(isStudent)
 
-  const show = (next: { q?: string; category?: string; page?: number }) => {
-    const merged = { q: text, category: categoryId, page: 0, ...next }
+  const show = (next: { q?: string; category?: string; subject?: string; page?: number }) => {
+    const merged = { q: text, category: categoryId, subject, page: 0, ...next }
     setParams(Object.fromEntries(Object.entries(merged).filter(([, value]) => value).map(([key, value]) => [key, String(value)])))
   }
 
@@ -30,18 +32,26 @@ export function CourseCatalog({ isStudent }: { isStudent: boolean }) {
           <TextField key={text} label="Tìm khóa học" name="q" type="search" maxLength={100} defaultValue={text} />
         </div>
         <label className="space-y-1.5">
-          <span className="block text-sm">Danh mục</span>
+          <span className="block text-sm">Lớp</span>
           <Select className="w-auto" value={categoryId} onChange={(e) => show({ category: e.target.value })}>
             <option value="">Tất cả</option>
             {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </label>
+        <label className="space-y-1.5">
+          <span className="block text-sm">Môn học</span>
+          <Select className="w-auto" value={subject} onChange={(e) => show({ subject: e.target.value })}>
+            <option value="">Tất cả</option>
+            {subjects.data?.map((name) => <option key={name} value={name}>{name}</option>)}
+          </Select>
+        </label>
         <Button type="submit">Tìm</Button>
+        {(text || categoryId || subject) && <Button type="button" variant="ghost" onClick={() => setParams({})}>Xóa lọc</Button>}
       </form>
       <QueryView
         query={courses}
         isEmpty={(d) => d.total === 0}
-        empty={<Empty title={text || categoryId ? 'Không tìm thấy khóa phù hợp' : 'Chưa có khóa học nào được xuất bản'} />}
+        empty={<Empty title={text || categoryId || subject ? 'Không tìm thấy khóa phù hợp' : 'Chưa có khóa học nào được xuất bản'} />}
       >
         {(data) => (
           <>

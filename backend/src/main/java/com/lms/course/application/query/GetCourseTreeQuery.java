@@ -23,7 +23,7 @@ public class GetCourseTreeQuery {
     public record CourseTree(UUID id, String title, String status, UUID categoryId,
                              String enrollmentCode, List<SectionView> sections,
                              MemberRole myRole, Set<CoursePermission> permissions,
-                             String summary, String description, UUID coverAssetId) {}
+                             String summary, String description, UUID coverAssetId, String subject) {}
 
     private final CourseRepository courses;
 
@@ -49,6 +49,6 @@ public class GetCourseTreeQuery {
                 myRole.permissions().contains(CoursePermission.COURSE_MANAGE)
                         ? course.enrollmentCode().orElse(null) : null,
                 sections, myRole, myRole.permissions(), course.intro().summary(),
-                course.intro().description(), course.intro().coverAssetId());
+                course.intro().description(), course.intro().coverAssetId(), course.subject());
     }
 }

@@ -33,12 +33,16 @@ public class CourseSettingsUseCases {
         this.unitOfWork = unitOfWork;
     }
 
-    public void categorize(UUID actorId, UUID courseId, UUID categoryId) {
+    /** {@code subject} bằng null nghĩa là giữ môn đang có. */
+    public void categorize(UUID actorId, UUID courseId, UUID categoryId, String subject) {
         change(actorId, courseId, course -> {
             if (categoryId != null && !categories.exists(categoryId)) {
                 throw new NotFoundException("category_not_found", "Không tìm thấy danh mục");
             }
             course.categorize(categoryId);
+            if (subject != null) {
+                course.assignSubject(subject);
+            }
         });
     }
 
