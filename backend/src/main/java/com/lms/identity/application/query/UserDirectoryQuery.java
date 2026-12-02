@@ -18,7 +18,10 @@ public class UserDirectoryQuery implements UserDirectory, UserPermissions {
 
     private final UserRepository users;
 
-    public UserDirectoryQuery(UserRepository users) {
+    private final RolePolicy policy;
+
+    public UserDirectoryQuery(UserRepository users, RolePolicy policy) {
+        this.policy = policy;
         this.users = users;
     }
 
@@ -33,7 +36,7 @@ public class UserDirectoryQuery implements UserDirectory, UserPermissions {
 
     @Override
     public boolean allows(UUID userId, Permission permission) {
-        return users.findById(userId).filter(u -> u.allows(permission)).isPresent();
+        return users.findById(userId).filter(u -> policy.allows(u, permission)).isPresent();
     }
 
     @Override

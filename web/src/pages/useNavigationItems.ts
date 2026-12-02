@@ -21,7 +21,7 @@ export function useNavigationItems(profile: Profile | undefined): NavigationItem
     // Gộp một mục để menu vừa một hàng; các việc con nằm trong trang
     items.push({ to: '/teach', label: 'Trợ giảng' })
   }
-  if (can(profile, 'USER_MANAGE')) items.push({ to: '/admin/overview', label: 'Tổng quan' }, { to: '/admin/users', label: 'Người dùng' })
+  if (can(profile, 'USER_MANAGE')) items.push({ to: '/admin/overview', label: 'Tổng quan' }, { to: '/admin/users', label: 'Người dùng' }, { to: '/admin/roles', label: 'Phân quyền' })
   if (can(profile, 'CATEGORY_MANAGE')) items.push({ to: '/admin/categories', label: 'Danh mục' })
   if (can(profile, 'USER_MANAGE')) items.push({ to: '/admin/audit-log', label: 'Nhật ký' })
   return items

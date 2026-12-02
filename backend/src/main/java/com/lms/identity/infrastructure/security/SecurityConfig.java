@@ -32,6 +32,8 @@ class SecurityConfig {
                                 "/api/v1/courses/*/preview", "/api/v1/courses/subjects").permitAll()
                         // Token đã ký trong đường dẫn thay cho header đăng nhập
                         .requestMatchers(HttpMethod.GET, "/api/v1/playback/*/*.m3u8").permitAll()
+                        // Danh mục theo quyền cấp được cho vai trò khác; use case kiểm tra quyền
+                        .requestMatchers("/api/v1/admin/categories", "/api/v1/admin/categories/*").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server

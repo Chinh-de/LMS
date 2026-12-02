@@ -1,5 +1,10 @@
 package com.lms.identity;
 
+import com.lms.identity.application.port.RolePermissionStore;
+import com.lms.identity.application.query.RolePolicy;
+import com.lms.identity.application.query.RoleOverviewQuery;
+import com.lms.identity.application.usecase.ChangeRolePermissionUseCase;
+import com.lms.identity.contracts.UserStatistics;
 import com.lms.identity.application.usecase.ResetPasswordUseCase;
 import com.lms.identity.application.usecase.ListUsersQuery;
 import com.lms.identity.application.usecase.ProfileUseCases;
@@ -30,13 +35,13 @@ class IdentityConfig {
     }
 
     @Bean
-    UserDirectoryQuery userDirectoryQuery(UserRepository users) {
-        return new UserDirectoryQuery(users);
+    UserDirectoryQuery userDirectoryQuery(UserRepository users, RolePolicy policy) {
+        return new UserDirectoryQuery(users, policy);
     }
 
     @Bean
-    GetProfileUseCase getProfileUseCase(UserRepository users) {
-        return new GetProfileUseCase(users);
+    GetProfileUseCase getProfileUseCase(UserRepository users, RolePolicy policy) {
+        return new GetProfileUseCase(users, policy);
     }
 
     @Bean
@@ -62,6 +67,23 @@ class IdentityConfig {
     ResetPasswordUseCase resetPasswordUseCase(UserRepository users, PasswordHasher hasher, UnitOfWork unitOfWork,
                                               EventPublisher publisher, Clock clock) {
         return new ResetPasswordUseCase(users, hasher, unitOfWork, publisher, clock);
+    }
+
+    @Bean
+    RolePolicy rolePolicy(RolePermissionStore store) {
+        return new RolePolicy(store);
+    }
+
+    @Bean
+    RoleOverviewQuery roleOverviewQuery(RolePolicy policy, UserStatistics statistics) {
+        return new RoleOverviewQuery(policy, statistics);
+    }
+
+    @Bean
+    ChangeRolePermissionUseCase changeRolePermissionUseCase(UserRepository users, RolePermissionStore store,
+                                                            RolePolicy policy, UnitOfWork unitOfWork,
+                                                            EventPublisher publisher, Clock clock) {
+        return new ChangeRolePermissionUseCase(users, store, policy, unitOfWork, publisher, clock);
     }
 
     @Bean
