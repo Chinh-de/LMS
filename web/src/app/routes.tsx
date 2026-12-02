@@ -36,6 +36,8 @@ export const routes: RouteObject[] = [
         element: <RequirePermission anyOf={['COURSE_CREATE', 'COURSE_ENROLL']} />,
         children: [
           { path: '/teach', lazy: page(() => import('@/pages/TeachPage')) },
+          { path: '/teach/grading', lazy: page(() => import('@/pages/GradingPage')) },
+          { path: '/teach/questions', lazy: page(() => import('@/pages/QuestionsPage')) },
           { path: '/teach/:courseId', lazy: page(() => import('@/pages/TeachCoursePage')) },
         ],
       },

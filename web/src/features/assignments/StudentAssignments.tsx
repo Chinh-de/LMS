@@ -6,6 +6,7 @@ import { field, formatDateTime } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Field, onSubmit, Textarea } from '@/shared/ui/form'
 import { Panel } from '@/shared/ui/layout'
+import { Markdown } from '@/shared/ui/markdown'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 
 type MySubmission = {
@@ -48,7 +49,7 @@ function AssignmentCard({ courseId, assignment }: { courseId: string; assignment
 
   return (
     <Panel title={assignment.title}>
-      <p className="mb-3 whitespace-pre-wrap">{assignment.instructions}</p>
+      <Markdown className="mb-3">{assignment.instructions}</Markdown>
       <QueryView query={mine}>
         {(work) => (
           <div className="space-y-3">
@@ -64,8 +65,8 @@ function AssignmentCard({ courseId, assignment }: { courseId: string; assignment
             {work.score !== null ? (
               <div className="rounded-md border-2 border-border-strong bg-muted p-3">
                 <p className="font-bold">Điểm: {work.score}/{assignment.maxScore}</p>
-                {work.comment && <p className="whitespace-pre-wrap">Nhận xét: {work.comment}</p>}
-                <p className="mt-2 whitespace-pre-wrap text-muted-foreground">Bài đã nộp: {work.text}</p>
+                {work.comment && <><p className="font-bold">Nhận xét</p><Markdown>{work.comment}</Markdown></>}
+                <p className="mt-2 text-muted-foreground">Bài đã nộp</p><Markdown>{work.text}</Markdown>
               </div>
             ) : (
               <form
@@ -75,7 +76,7 @@ function AssignmentCard({ courseId, assignment }: { courseId: string; assignment
                   submit.mutate({ text: field(data, 'text'), picked: picked.size ? picked : null, kept: work.files })
                 })}
               >
-                <Field label="Bài làm">{(id) => <Textarea id={id} name="text" defaultValue={work.text} maxLength={10000} />}</Field>
+                <Field label="Bài làm" hint="Viết được Markdown">{(id) => <Textarea id={id} name="text" defaultValue={work.text} maxLength={10000} />}</Field>
                 <Field label="File đính kèm" hint="PDF, PNG hoặc JPEG">
                   {(id) => <input id={id} name="file" type="file" accept="application/pdf,image/png,image/jpeg" className="block min-h-11 w-full" />}
                 </Field>

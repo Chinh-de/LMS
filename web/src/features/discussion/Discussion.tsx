@@ -2,22 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import type { Page } from '@/shared/api/types'
-import { field, formatDateTime } from '@/shared/lib/format'
+import { field } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { onSubmit, Textarea } from '@/shared/ui/form'
 import { Pager } from '@/shared/ui/layout'
+import { type Post, PostBody } from '@/shared/ui/post'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
-
-type Post = {
-  id: string
-  authorId: string
-  authorName: string
-  fromStaff: boolean
-  body: string
-  createdAt: string
-  deleted: boolean
-  replies: Post[]
-}
 
 type Props = { courseId: string; lessonId: string; userId: string; prompt?: string }
 
@@ -54,11 +44,7 @@ export function Discussion({ courseId, lessonId, userId, prompt = 'Đặt câu h
   )
   const entry = (post: Post) => (
     <div>
-      <p className="text-sm text-muted-foreground">
-        <strong className="text-foreground">{post.authorName}</strong>
-        {post.fromStaff && ' (giảng dạy)'}, {formatDateTime(post.createdAt)}
-      </p>
-      <p className="break-words whitespace-pre-wrap">{post.deleted ? <em>Nội dung đã được xóa.</em> : post.body}</p>
+      <PostBody post={post} />
       {!post.deleted && post.authorId === userId && (
         <Button variant="link" size="sm" className="px-0" onClick={() => window.confirm('Xóa nội dung này?') && remove.mutate(post.id)}>
           Xóa

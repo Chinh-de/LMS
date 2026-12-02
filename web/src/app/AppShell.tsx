@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useProfile } from '@/pages/session'
 import { UnreadBadge } from '@/pages/UnreadBadge'
@@ -34,7 +35,10 @@ export function AppShell() {
         <nav aria-label="Chính" className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2">
           <NavLink to="/" className="mr-3 inline-flex min-h-11 items-center rounded-lg border-2 border-border-strong bg-primary px-3 font-heading text-xl font-bold shadow-soft">LMS</NavLink>
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} className={linkClass}>{item.label}</NavLink>
+            <Fragment key={item.to}>
+              {item.group && <span className="ml-2 border-l-2 border-border-strong py-2 pr-1 pl-3 text-sm font-bold text-muted-foreground">{item.group}:</span>}
+              <NavLink to={item.to} end={item.end} className={linkClass}>{item.label}</NavLink>
+            </Fragment>
           ))}
           {getsNotices && (
             <NavLink to="/notifications" className={linkClass}>

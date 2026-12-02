@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import type { Page, Profile, Role } from '@/shared/api/types'
@@ -17,9 +17,17 @@ const roleOptions = Object.entries(ROLE_LABEL).map(([value, label]) => (
 
 export function Accounts({ selfId }: { selfId: string }) {
   const client = useQueryClient()
-  const [page, setPage] = useState(0)
+  const [filter, setFilter] = useState({ q: '', role: '', status: '', page: 0 })
+  const change = (next: Partial<typeof filter>) => setFilter({ ...filter, page: 0, ...next })
+  const params = new URLSearchParams({ page: String(filter.page), size: '20' })
+  for (const key of ['q', 'role', 'status'] as const) if (filter[key]) params.set(key, filter[key])
   const refresh = () => client.invalidateQueries({ queryKey: ['users'] })
-  const users = useQuery({ queryKey: ['users', page], queryFn: () => api<Page<Account>>(`/admin/users?page=${page}&size=20`) })
+  const users = useQuery({ queryKey: ['users', params.toString()], queryFn: () => api<Page<Account>>(`/admin/users?${params}`), placeholderData: keepPreviousData })
+  const reset = useMutation({
+    mutationFn: ({ id, password }: { id: string; password: string; form: HTMLFormElement }) =>
+      api(`/admin/users/${id}/password`, { method: 'PUT', body: { password } }),
+    onSuccess: (_result, input) => input.form.reset(),
+  })
   const update = useMutation({
     mutationFn: ({ id, ...body }: { id: string; status?: string; role?: Role }) => api(`/admin/users/${id}`, { method: 'PATCH', body }),
     onSuccess: refresh,
@@ -52,10 +60,17 @@ export function Accounts({ selfId }: { selfId: string }) {
         </form>
       </Panel>
       <Panel title="Danh sách tài khoản">
-        <ErrorNote error={update.error} />
+        <div className="mb-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+          <TextField label="Tìm theo tên hoặc email" type="search" value={filter.q} onChange={(e) => change({ q: e.target.value })} />
+          <Field label="Lọc vai trò">{(id) => <Select id={id} value={filter.role} onChange={(e) => change({ role: e.target.value })}><option value="">Mọi vai trò</option>{roleOptions}</Select>}</Field>
+          <Field label="Lọc trạng thái">{(id) => <Select id={id} value={filter.status} onChange={(e) => change({ status: e.target.value })}><option value="">Mọi trạng thái</option><option value="ACTIVE">Đang hoạt động</option><option value="LOCKED">Đã khóa</option></Select>}</Field>
+        </div>
+        <ErrorNote error={update.error ?? reset.error} />
+        {reset.isSuccess && <p role="status">Đã đặt lại mật khẩu.</p>}
         <QueryView query={users}>
           {(data) => (
             <>
+              <p className="text-sm text-muted-foreground">{data.total} tài khoản</p>
               <ul className="divide-y divide-border">
                 {data.items.map((user) => (
                   <li key={user.id} className="flex flex-wrap items-center gap-2 py-2">
@@ -81,12 +96,19 @@ export function Accounts({ selfId }: { selfId: string }) {
                         <Button variant="outline" size="sm" onClick={() => update.mutate({ id: user.id, status: user.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' })}>
                           {user.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}
                         </Button>
+                        <details className="w-full">
+                          <summary className="cursor-pointer py-1 text-sm text-link">Đặt lại mật khẩu</summary>
+                          <form className="flex flex-wrap items-end gap-2" onSubmit={onSubmit((data, form) => reset.mutate({ id: user.id, password: String(data.get('password')), form }))}>
+                            <TextField label={`Mật khẩu mới cho ${user.email}`} name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+                            <Button type="submit" variant="outline" size="sm" disabled={reset.isPending}>Đặt lại</Button>
+                          </form>
+                        </details>
                       </>
                     )}
                   </li>
                 ))}
               </ul>
-              <Pager page={data.page} size={data.size} total={data.total} onPage={setPage} />
+              <Pager page={data.page} size={data.size} total={data.total} onPage={(page) => setFilter({ ...filter, page })} />
             </>
           )}
         </QueryView>

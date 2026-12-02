@@ -6,6 +6,7 @@ import { field, formatDateTime, fromLocalInput } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { onSubmit, TextField, Textarea, Field } from '@/shared/ui/form'
 import { Panel } from '@/shared/ui/layout'
+import { Markdown } from '@/shared/ui/markdown'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 import { SubmissionList } from './SubmissionList'
 
@@ -39,7 +40,7 @@ export function GradingBoard({ courseId, canAssign }: { courseId: string; canAss
           <TextField label="Hạn nộp" name="dueAt" type="datetime-local" required />
           <TextField label="Thang điểm" name="maxScore" type="number" min={1} max={1000} defaultValue={10} required />
           <div className="sm:col-span-2">
-            <Field label="Yêu cầu">{(id) => <Textarea id={id} name="instructions" />}</Field>
+            <Field label="Yêu cầu" hint="Viết được Markdown">{(id) => <Textarea id={id} name="instructions" />}</Field>
           </div>
           <div className="space-y-2 sm:col-span-2">
             <ErrorNote error={create.error} />
@@ -60,6 +61,7 @@ export function GradingBoard({ courseId, canAssign }: { courseId: string; canAss
               }
             >
               <p className="text-sm text-muted-foreground">Hạn {formatDateTime(assignment.dueAt)}, thang {assignment.maxScore}</p>
+              {assignment.instructions && <Markdown className="mt-2">{assignment.instructions}</Markdown>}
               {open === assignment.id && <SubmissionList assignment={assignment} canExtend={canAssign} />}
             </Panel>
           ))

@@ -59,7 +59,7 @@ const menu = async () => {
 
 test.each([
   ['STUDENT', ['COURSE_ENROLL'], '/my-courses', ['Khóa của tôi', 'Khám phá', 'Lịch sử làm bài', 'Thông báo']],
-  ['INSTRUCTOR', ['COURSE_CREATE'], '/teach', ['Khóa tôi dạy', 'Thông báo']],
+  ['INSTRUCTOR', ['COURSE_CREATE'], '/teach', ['Khóa tôi dạy', 'Chấm bài', 'Hỏi đáp', 'Thông báo']],
   ['ADMIN', ['USER_MANAGE', 'CATEGORY_MANAGE'], '/admin/overview', ['Tổng quan', 'Người dùng', 'Danh mục', 'Nhật ký']],
 ])('%s có trang đầu và menu riêng', async (role, permissions, home, links) => {
   signedInAs(role, permissions)

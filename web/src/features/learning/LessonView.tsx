@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import Markdown from 'react-markdown'
 import { api } from '@/shared/api/http'
 import { openAsset } from '@/shared/api/media'
 import type { LearningLesson, LessonDetail } from '@/shared/api/types'
@@ -8,6 +7,7 @@ import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
 import { ErrorNote, QueryView } from '@/shared/ui/states'
 import { VideoLesson } from './VideoLesson'
+import { Markdown } from '@/shared/ui/markdown'
 
 type Props = {
   courseId: string
@@ -43,9 +43,7 @@ export function LessonView({ courseId, enrollmentId, lesson, renderQuiz }: Props
             {content.type === 'ARTICLE' && (
               // react-markdown không render HTML thô
               <>
-                <div className="prose-lesson max-w-[65ch]">
-                  <Markdown>{content.data.markdown}</Markdown>
-                </div>
+                <Markdown>{content.data.markdown ?? ''}</Markdown>
                 <AiText key={lesson.lessonId} path={`/courses/${courseId}/learning/lessons/${lesson.lessonId}/summary`} label="Tóm tắt bài này bằng AI" />
               </>
             )}

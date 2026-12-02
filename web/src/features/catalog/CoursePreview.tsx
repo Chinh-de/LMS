@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import Markdown from 'react-markdown'
 import { api } from '@/shared/api/http'
 import type { LessonType } from '@/shared/api/types'
 import { Panel } from '@/shared/ui/layout'
 import { QueryView } from '@/shared/ui/states'
 import { CourseCover } from './CourseCard'
+import { Markdown } from '@/shared/ui/markdown'
 
 type Preview = {
   id: string
@@ -40,7 +40,7 @@ export function CoursePreview({ courseId, renderAction }: { courseId: string; re
               </header>
               {course.description && (
                 <Panel title="Về khóa học">
-                  <div className="prose-lesson max-w-[65ch]"><Markdown>{course.description}</Markdown></div>
+                  <Markdown>{course.description}</Markdown>
                 </Panel>
               )}
               <Panel title={`Nội dung khóa học (${lessonCount} bài)`}>
