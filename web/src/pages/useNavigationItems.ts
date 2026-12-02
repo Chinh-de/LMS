@@ -3,8 +3,7 @@ import { api } from '@/shared/api/http'
 import type { ManagedCourse, Page, Profile } from '@/shared/api/types'
 import { can } from '@/shared/lib/access'
 
-/** {@code group}: tên nhóm đứng trước mục đầu tiên, để việc học và việc trợ giảng không lẫn vào nhau. */
-export type NavigationItem = { to: string; label: string; group?: string; end?: boolean }
+export type NavigationItem = { to: string; label: string }
 
 /** Menu theo quyền. Mục trợ giảng chỉ hiện khi học viên thật sự được phân công. */
 export function useNavigationItems(profile: Profile | undefined): NavigationItem[] {
@@ -16,13 +15,11 @@ export function useNavigationItems(profile: Profile | undefined): NavigationItem
   })
   const items: NavigationItem[] = []
   if (student) items.push({ to: '/my-courses', label: 'Khóa của tôi' }, { to: '/courses', label: 'Khám phá' }, { to: '/history', label: 'Lịch sử làm bài' })
-  const teaches = can(profile, 'COURSE_CREATE')
-  if (teaches || (student && (assisting.data?.total ?? 0) > 0)) {
-    items.push(
-      { to: '/teach', label: teaches ? 'Khóa tôi dạy' : 'Khóa hỗ trợ', group: teaches ? undefined : 'Trợ giảng', end: true },
-      { to: '/teach/grading', label: 'Chấm bài' },
-      { to: '/teach/questions', label: 'Hỏi đáp' },
-    )
+  if (can(profile, 'COURSE_CREATE')) {
+    items.push({ to: '/teach', label: 'Khóa tôi dạy' }, { to: '/teach/grading', label: 'Chấm bài' }, { to: '/teach/questions', label: 'Hỏi đáp' })
+  } else if (student && (assisting.data?.total ?? 0) > 0) {
+    // Gộp một mục để menu vừa một hàng; các việc con nằm trong trang
+    items.push({ to: '/teach', label: 'Trợ giảng' })
   }
   if (can(profile, 'USER_MANAGE')) items.push({ to: '/admin/overview', label: 'Tổng quan' }, { to: '/admin/users', label: 'Người dùng' })
   if (can(profile, 'CATEGORY_MANAGE')) items.push({ to: '/admin/categories', label: 'Danh mục' })

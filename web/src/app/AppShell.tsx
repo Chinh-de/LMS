@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useProfile } from '@/pages/session'
 import { UnreadBadge } from '@/pages/UnreadBadge'
@@ -34,21 +33,10 @@ export function AppShell() {
       <header className="border-b-[3px] border-border-strong bg-background">
         <nav aria-label="Chính" className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2">
           <NavLink to="/" className="mr-3 inline-flex min-h-11 items-center rounded-lg border-2 border-border-strong bg-primary px-3 font-heading text-xl font-bold shadow-soft">LMS</NavLink>
-          {items.map((item, index) => {
-            // Từ mục mở nhóm trở đi xuống một hàng riêng bên dưới
-            const grouped = items.slice(0, index + 1).some((i) => i.group)
-            return (
-              <Fragment key={item.to}>
-                {item.group && (
-                  <>
-                    <span aria-hidden className="order-1 basis-full border-t-2 border-border" />
-                    <span className="order-1 pr-2 pl-1 text-sm font-bold text-muted-foreground">{item.group}</span>
-                  </>
-                )}
-                <NavLink to={item.to} end={item.end} className={grouped ? `${linkClass} order-1` : linkClass}>{item.label}</NavLink>
-              </Fragment>
-            )
-          })}
+          {items.map((item) => (
+            // Giảng viên có mục con /teach/..., nên "Khóa tôi dạy" chỉ sáng ở đúng trang của nó
+            <NavLink key={item.to} to={item.to} end={item.to === '/teach' && items.some((i) => i.to === '/teach/grading')} className={linkClass}>{item.label}</NavLink>
+          ))}
           {getsNotices && (
             <NavLink to="/notifications" className={linkClass}>
               Thông báo
