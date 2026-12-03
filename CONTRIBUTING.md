@@ -29,7 +29,7 @@ Dành cho người trong nhóm. Agent đọc `AGENTS.md`; hai file nói cùng m�
 6. Reviewer duyệt → squash merge → xóa nhánh. Issue tự đóng.
 
 ## PR
-- Tối đa 400 dòng mã sản phẩm, một mục đích, một module. CI chặn nếu vượt.
+- Tối đa 400 dòng thêm vào mã sản phẩm (`scripts/pr-size.sh` đếm), một mục đích, một module. CI chặn nếu vượt.
 - Tính năng lớn: chuỗi PR nối tiếp (domain → persistence → REST → web), PR sau ghi `Depends on #x`.
 - Mỗi người tối đa 3 PR đang mở.
 - Tiêu đề: `feat(course): sắp xếp lại bài (#12)`. Không có dòng ghi công AI.
