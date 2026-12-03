@@ -1,0 +1,29 @@
+name: Bug
+description: Hành vi sai so với đặc tả hoặc tiêu chí chấp nhận.
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options: [shared, identity, course, media, learning, assessment, engagement, web, infra]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      description: Request (method, đường dẫn, body) hoặc thao tác trên web, tài khoản dùng.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Mong đợi và thực tế
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log hoặc ảnh chụp
+      render: text
