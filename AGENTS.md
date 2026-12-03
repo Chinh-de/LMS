@@ -1,0 +1,84 @@
+# AGENTS.md: LMS
+
+Hướng dẫn cho agent (Claude Code, Codex, Cursor...) và cho người. File `AGENTS.md` gần file đang sửa nhất được ưu
+tiên: mỗi module backend và `web/` có file riêng.
+
+## Dự án
+Nền tảng học trực tuyến cho đồ án Kiến trúc phần mềm. Modular Monolith; trong mỗi module là Clean Architecture.
+Backend Java 21, Spring Boot 4.1, Spring Modulith; web React, Vite, Tailwind v4, shadcn/ui.
+
+Nhóm đang **làm lại từ đầu trong một tuần** (03–10/12/2026). Kế hoạch, phân công, lịch: `docs/team/KE-HOACH.md`.
+
+| Cần biết | Ở đâu |
+| --- | --- |
+| Yêu cầu | `Đặc tả đề tài Nền tảng học trực tuyến.md` |
+| Kiến trúc tổng hợp | `docs/KIEN-TRUC.md`; quyết định ở `docs/adr/` |
+| Contract và event giữa module | `docs/contracts/` |
+| Pattern đã chọn | `docs/patterns/` |
+| REST (đường dẫn, JSON) | `infra/demo/lms.postman_collection.json` |
+| Giao diện | `design-system/lms/MASTER.md` |
+| Quy trình làm việc của người | `CONTRIBUTING.md` |
+
+## Bản tham chiếu `reference-v1`
+Tag `reference-v1` là hệ thống đầy đủ trước khi làm lại. Dùng để học, không chép nguyên file.
+
+    git show reference-v1:backend/src/main/java/com/lms/learning/application/usecase/CompleteLessonUseCase.java
+    git ls-tree -r --name-only reference-v1 -- backend/src/main/java/com/lms/course
+    git diff main reference-v1 --stat -- backend/src/main/java/com/lms/course
+
+Viết lại theo lát nhỏ (mục "Quy tắc PR"), kèm test, và hiểu từng dòng: nhóm phải bảo vệ code này khi vấn đáp.
+
+## Lệnh
+
+    docker compose --env-file backend/.env -f infra/docker-compose.yml up -d --wait   # hạ tầng
+    (cd backend && ./mvnw verify)              # kiến trúc, unit, tích hợp (cần Docker), độ phủ
+    (cd backend && ./mvnw test -Dtest=CourseTest)   # một test
+    (cd web && pnpm check)                     # kiểu, lint, test, build; chỉ dùng pnpm
+    (cd web && pnpm dev)
+
+## Kiến trúc: luật (CI kiểm tra, trừ mục "review")
+
+Module: `identity`, `course`, `media`, `learning`, `assessment`, `engagement`, cộng `shared`.
+Mỗi module: `contracts/`, `domain/`, `application/` (`usecase/`, `port/`, `query/`), `infrastructure/`,
+`presentation/` (`rest/`, `event/`), `<Module>Config.java`.
+
+1. `domain`, `application` không import Spring, Jakarta, Hibernate, Jackson.
+2. Module khác chỉ dùng `contracts/` của nhau; `allowedDependencies` ở `package-info.java`; không phụ thuộc vòng;
+   `presentation` không gọi `infrastructure`.
+3. Controller chỉ validate, gọi use case, map response; không `@Transactional`; không trả aggregate. (review)
+4. Transaction qua `UnitOfWork`; integration event phát qua `EventPublisher` trong cùng transaction.
+5. Listener dùng `@ApplicationModuleListener(id = "...")` và idempotent qua `IdempotentConsumer`. (review)
+6. Quyền theo khóa kiểm tra trong use case. (review + test)
+7. Mỗi module một schema; không join hay FK chéo schema; migration đặt tên `V<yyyyMMddHHmm>__<module>_<việc>.sql`. (review)
+8. Không tạo interface khi không có lý do (port ra ngoài, SPI giữa module, hoặc từ hai cách làm). (review)
+9. Pattern GoF chỉ dùng khi nghiệp vụ cần; có pattern thì có file `docs/patterns/` kèm trích mã. (review)
+
+Use case mẫu: `CompleteLessonUseCase` (xem ở `reference-v1` nếu chưa có trên `main`).
+
+## Contract đóng băng
+`contracts/` của mọi module giữ nguyên như `reference-v1` trong tuần làm lại. Mỗi contract có một stub trong module
+chủ để app chạy khi bản thật chưa xong. Chỉ được **thêm** vào contract, qua issue `contract-change` và được bên
+dùng duyệt; không đổi tên, không xóa, không đổi kiểu. Không sửa module của người khác: mở issue cho chủ module.
+
+## Quy trình cho agent
+1. Bắt đầu từ một issue: `/start-task <số issue>`. Không có issue thì hỏi người dùng.
+2. Nhánh `<type>/<issue>-<slug>` từ `origin/main` mới nhất (`feat`, `fix`, `refactor`, `chore`, `docs`, `test`).
+3. Test trước, thấy fail, rồi mới viết code. Chạy lệnh kiểm tra của phần đã sửa.
+4. Commit theo Conventional Commits, scope là module: `feat(course): sắp xếp lại bài (#12)`.
+   Không thêm dòng ghi công AI (`Co-Authored-By`, "Generated with").
+5. Trước khi push: `/lms-review`. Hook chặn push nếu HEAD chưa được review.
+6. Mở PR theo `.github/pull_request_template.md`, gắn `Closes #<issue>`.
+
+## Quy tắc PR
+- Một PR một mục đích; không trộn refactor với tính năng.
+- Tối đa **400 dòng thay đổi trong mã sản phẩm** (không tính test, lockfile, file sinh, file xóa). CI chặn nếu vượt,
+  trừ khi có nhãn `size-exception` và lý do trong PR.
+- Tính năng lớn tách thành PR nối tiếp: (1) domain + use case + unit test, (2) persistence + migration + IT,
+  (3) REST + test controller, (4) web. PR sau đặt base là nhánh PR trước và ghi `Depends on #x`.
+- Mỗi PR chỉ chạm một module (cộng màn hình web của module đó).
+
+## Không làm
+- Không push lên `main`, không `--force`, không `--no-verify`.
+- Không chạy `npm` hay `yarn` trong `web/`.
+- Không commit `.env`, khóa API, dữ liệu thật.
+- Không thêm thư viện mới khi chưa ghi lý do trong PR.

@@ -1,0 +1,37 @@
+name: Contract change
+description: Xin thêm vào contract của module khác (query, SPI, event, DTO) hoặc shared.
+title: "contract(<module>): "
+labels: ["contract-change"]
+body:
+  - type: input
+    id: owner
+    attributes:
+      label: Module chủ của contract
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: Cần gì và để làm gì
+      description: Tên phương thức hoặc trường, kiểu dữ liệu, ví dụ gọi.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Loại thay đổi
+      options:
+        - Thêm (phương thức, event, trường mới), không ảnh hưởng bên đang dùng
+        - Đổi hoặc xóa (cần ADR và mọi bên dùng duyệt)
+    validations:
+      required: true
+  - type: textarea
+    id: consumers
+    attributes:
+      label: Bên dùng bị ảnh hưởng
+      description: Xem docs/contracts/README.md.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Trong lúc chờ, tôi dùng
+      description: Stub, fake, hay tạm bỏ qua tiêu chí nào.

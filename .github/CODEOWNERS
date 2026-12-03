@@ -1,0 +1,76 @@
+# Chủ sở hữu và người review bắt buộc. Dòng khớp SAU CÙNG thắng, nên dòng chung ở trên, dòng cụ thể ở dưới.
+# Phúc @minucedev, Huy @HuyTrieuNg, Định @Chinh-de, Phong @LeTrungPhong, Mirinda @NSM177
+
+*                                           @minucedev
+
+# Quy trình, công cụ, tài liệu chung
+/AGENTS.md                                  @minucedev @NSM177
+/CLAUDE.md                                  @minucedev @NSM177
+/CONTRIBUTING.md                            @minucedev @NSM177
+/.github/                                   @NSM177 @minucedev
+/.claude/                                   @minucedev @NSM177
+/.githooks/                                 @minucedev @NSM177
+/scripts/                                   @minucedev @NSM177
+/docs/adr/                                  @minucedev @HuyTrieuNg @Chinh-de @LeTrungPhong @NSM177
+/docs/team/                                 @minucedev
+
+# Hạ tầng
+/infra/                                     @Chinh-de
+/infra/demo/                                @LeTrungPhong
+/backend/pom.xml                            @minucedev @Chinh-de
+
+# Backend: chủ module + người review chéo
+/backend/src/main/java/com/lms/shared/      @minucedev @HuyTrieuNg
+/backend/src/main/java/com/lms/shared/infrastructure/ai/  @Chinh-de
+/backend/src/main/java/com/lms/identity/    @minucedev @NSM177
+/backend/src/main/java/com/lms/course/      @HuyTrieuNg @minucedev
+/backend/src/main/java/com/lms/media/       @Chinh-de @LeTrungPhong
+/backend/src/main/java/com/lms/learning/    @minucedev @HuyTrieuNg
+/backend/src/main/java/com/lms/assessment/  @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/engagement/  @NSM177 @Chinh-de
+/backend/src/test/java/com/lms/architecture/  @minucedev
+
+/backend/src/test/java/com/lms/identity/    @minucedev
+/backend/src/test/java/com/lms/course/      @HuyTrieuNg
+/backend/src/test/java/com/lms/media/       @Chinh-de
+/backend/src/test/java/com/lms/learning/    @minucedev
+/backend/src/test/java/com/lms/assessment/  @LeTrungPhong
+/backend/src/test/java/com/lms/engagement/  @NSM177
+
+# Contract: chủ module + mọi bên dùng (docs/contracts/README.md)
+/backend/src/main/java/com/lms/identity/contracts/    @minucedev @HuyTrieuNg @Chinh-de @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/course/contracts/      @HuyTrieuNg @minucedev @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/media/contracts/       @Chinh-de @HuyTrieuNg @minucedev @LeTrungPhong
+/backend/src/main/java/com/lms/learning/contracts/    @minucedev @NSM177 @LeTrungPhong @Chinh-de
+/backend/src/main/java/com/lms/assessment/contracts/  @LeTrungPhong @minucedev @NSM177 @HuyTrieuNg
+/backend/src/main/java/com/lms/shared/kernel/         @minucedev @HuyTrieuNg @Chinh-de @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/shared/application/    @minucedev @HuyTrieuNg @Chinh-de @LeTrungPhong @NSM177
+
+# Web
+/web/                                       @NSM177
+/web/src/features/auth/                     @minucedev
+/web/src/features/learning/                 @minucedev
+/web/src/features/learning/player/          @Chinh-de
+/web/src/features/catalog/                  @HuyTrieuNg
+/web/src/features/authoring/                @HuyTrieuNg
+/web/src/features/authoring/AssetUpload.tsx @Chinh-de
+/web/src/features/bank/                     @LeTrungPhong
+/web/src/features/quiz/                     @LeTrungPhong
+/web/src/features/assignments/              @LeTrungPhong
+/web/src/features/discussion/               @NSM177
+/web/src/features/notifications/            @NSM177
+/web/src/features/report/                   @NSM177
+/web/src/features/admin/                    @NSM177
+/web/src/pages/Login*                       @minucedev
+/web/src/pages/Register*                    @minucedev
+/web/src/pages/Account*                     @minucedev
+/web/src/pages/Learn*                       @minucedev
+/web/src/pages/MyCourses*                   @minucedev
+/web/src/pages/Courses*                     @HuyTrieuNg
+/web/src/pages/CourseIntro*                 @HuyTrieuNg
+/web/src/pages/Teach*                       @HuyTrieuNg
+/web/src/pages/QuizHistory*                 @LeTrungPhong
+/web/src/pages/Grading*                     @LeTrungPhong
+/web/src/pages/Admin*                       @NSM177
+/web/src/pages/Notifications*               @NSM177
+/web/src/pages/*Questions*                  @NSM177
