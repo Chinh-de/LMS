@@ -4,8 +4,36 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 jobs:
+  pr-hygiene:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Tiêu đề theo Conventional Commits, scope là module: feat(course): ...
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            refactor
+            chore
+            docs
+            test
+          requireScope: false
+      # Tối đa 400 dòng thêm trong mã sản phẩm; nhãn size-exception để bỏ qua
+      - name: PR size
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'size-exception') }}
+        run: bash scripts/pr-size.sh "origin/${{ github.base_ref }}"
+
   backend:
     runs-on: ubuntu-latest
     defaults:
