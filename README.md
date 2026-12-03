@@ -1,5 +1,11 @@
 # Nền tảng học trực tuyến
 
+> **Đang làm lại (03–10/12/2026).** Nhóm viết lại phần ruột từng module; `main` hiện chỉ có nền móng, `contracts/`
+> và stub. Hệ thống đầy đủ ở tag `reference-v1`. Kế hoạch: `docs/team/KE-HOACH.md`; quy trình: `CONTRIBUTING.md`.
+> Trong lúc identity còn là stub: không có đăng nhập, gửi header `X-User-Id: <uuid>` để giả làm người dùng.
+> CSDL dev cũ phải xóa (`docker compose ... down -v`) vì migration của module đã được gỡ.
+> Phần dưới mô tả hệ thống ở `reference-v1`.
+
 Hệ thống học trực tuyến cỡ nhỏ cho đồ án môn Kiến trúc phần mềm: Modular Monolith, bên trong mỗi module theo
 Clean Architecture. Backend Java 21 và Spring Boot, web React.
 
