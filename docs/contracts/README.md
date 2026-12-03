@@ -1,0 +1,39 @@
+# Contract giữa các module
+
+Module chỉ nói chuyện với nhau qua `contracts/` (ADR-0004). Trong tuần làm lại, contract **đóng băng** theo bản
+`reference-v1`: chỉ được thêm, qua `/contract-change`. Event: xem `events.md`.
+
+- **Query**: module chủ khai báo và cài đặt; bên khác gọi để lấy câu trả lời ngay.
+- **SPI**: bên cần hỏi khai báo trong `contracts/` của mình, bên biết câu trả lời cài đặt. Dùng khi gọi thẳng sẽ
+  tạo vòng phụ thuộc.
+- Mỗi contract có **stub** trong module cài đặt (trả rỗng hoặc mặc định) để app chạy khi bản thật chưa xong. Chủ
+  module thay stub bằng bản thật; bên dùng không sửa gì.
+
+| Contract | Loại | Khai báo ở | Cài đặt ở | Bên dùng |
+| --- | --- | --- | --- | --- |
+| `CurrentUserProvider` | query | identity | identity | mọi module |
+| `UserDirectory` | query | identity | identity | course, learning, assessment, engagement |
+| `UserPermissions` | query | identity | identity | course, learning, engagement |
+| `UserStatistics` | query | identity | identity | engagement |
+| `CourseOutlineQuery` | query | course | course | learning |
+| `CourseMembershipQuery` | query | course | course | learning, assessment, engagement |
+| `CourseSummaryQuery` | query | course | course | learning, assessment, engagement |
+| `TaughtCourses` | query | course | course | assessment, engagement |
+| `LessonContentQuery` | query | course | course | learning |
+| `CourseEnrollmentPolicy` | query | course | course | learning |
+| `CourseAssetUsageQuery` | query | course | course | learning |
+| `CourseStatistics` | query | course | course | engagement |
+| `QuizCatalog` | SPI | course | assessment | course |
+| `MediaAssetQuery` | query | media | media | course, assessment |
+| `PublicImageLinks` | query | media | media | course |
+| `MediaUploadPolicy` | query | media | media | course |
+| `MediaAudience` | SPI | media | course, learning, assessment | media |
+| `MediaContributorPolicy` | SPI | media | learning | media |
+| `CourseParticipants` | query | learning | learning | engagement |
+| `EnrollmentStatistics` | query | learning | learning | engagement |
+| `CourseScores` | query | assessment | assessment | engagement |
+| `CourseStudents` | SPI | assessment | learning | assessment |
+| `QuizAccessPolicy` | SPI | assessment | learning | assessment |
+
+Kiểu dữ liệu đi kèm (`CurrentUser`, `UserSummary`, `CourseOutline`, `LessonRef`, `CourseRole`...) nằm cùng gói
+`contracts/` và cũng đóng băng.
