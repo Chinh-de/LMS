@@ -71,7 +71,8 @@ dùng duyệt; không đổi tên, không xóa, không đổi kiểu. Không s�
 
 ## Quy tắc PR
 - Một PR một mục đích; không trộn refactor với tính năng.
-- Tối đa **400 dòng thay đổi trong mã sản phẩm** (không tính test, lockfile, file sinh, file xóa). CI chặn nếu vượt,
+- Tối đa **400 dòng thêm vào mã sản phẩm** (không tính test, tài liệu, lockfile, file sinh, dòng xóa; đếm bằng
+  `scripts/pr-size.sh`). CI chặn nếu vượt,
   trừ khi có nhãn `size-exception` và lý do trong PR.
 - Tính năng lớn tách thành PR nối tiếp: (1) domain + use case + unit test, (2) persistence + migration + IT,
   (3) REST + test controller, (4) web. PR sau đặt base là nhánh PR trước và ghi `Depends on #x`.
