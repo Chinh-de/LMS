@@ -1,8 +1,8 @@
 package com.lms.media.presentation.rest;
 
 import com.lms.identity.contracts.CurrentUserProvider;
-import com.lms.media.application.usecase.IssuePlaybackUseCase;
-import com.lms.media.application.usecase.ReadPlaylistUseCase;
+import com.lms.media.application.usecase.IssuePlayback;
+import com.lms.media.application.usecase.ReadPlaylist;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,11 +24,11 @@ class PlaybackController {
 
     record DownloadResponse(URI url) {}
 
-    private final IssuePlaybackUseCase issue;
-    private final ReadPlaylistUseCase readPlaylist;
+    private final IssuePlayback issue;
+    private final ReadPlaylist readPlaylist;
     private final CurrentUserProvider currentUser;
 
-    PlaybackController(IssuePlaybackUseCase issue, ReadPlaylistUseCase readPlaylist,
+    PlaybackController(IssuePlayback issue, ReadPlaylist readPlaylist,
                        CurrentUserProvider currentUser) {
         this.issue = issue;
         this.readPlaylist = readPlaylist;
@@ -37,13 +37,13 @@ class PlaybackController {
 
     @PostMapping("/media/{assetId}/playback")
     PlaybackResponse playback(@PathVariable UUID assetId) {
-        var playback = issue.execute(currentUser.require().id(), assetId);
+        var playback = issue.execute(new IssuePlayback.Command(currentUser.require().id(), assetId));
         return new PlaybackResponse("/api/v1/playback/" + playback.token() + "/index.m3u8", playback.expiresAt());
     }
 
     @PostMapping("/media/{assetId}/download")
     DownloadResponse download(@PathVariable UUID assetId) {
-        return new DownloadResponse(issue.download(currentUser.require().id(), assetId));
+        return new DownloadResponse(issue.download(new IssuePlayback.Command(currentUser.require().id(), assetId)));
     }
 
     /** Không yêu cầu đăng nhập: token đã ký trong đường dẫn là quyền truy cập. */
@@ -52,6 +52,6 @@ class PlaybackController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.apple.mpegurl"))
                 .cacheControl(CacheControl.noStore())
-                .body(readPlaylist.execute(token, name));
+                .body(readPlaylist.execute(new ReadPlaylist.Command(token, name)));
     }
 }

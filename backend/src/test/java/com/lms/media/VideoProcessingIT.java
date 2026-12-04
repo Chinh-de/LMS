@@ -3,7 +3,7 @@ package com.lms.media;
 import com.lms.TestcontainersConfiguration;
 import com.lms.media.application.port.MediaStorage;
 import com.lms.media.application.port.ProcessingQueue;
-import com.lms.media.application.usecase.ProcessVideoUseCase;
+import com.lms.media.application.usecase.ProcessVideo;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
 import com.lms.support.TestVideos;
@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class VideoProcessingIT {
 
     @Autowired WebApplicationContext context;
-    @Autowired ProcessVideoUseCase processVideo;
+    @Autowired ProcessVideo processVideo;
     @Autowired ProcessingQueue queue;
     @Autowired MediaStorage storage;
     @Autowired JdbcTemplate jdbc;

@@ -1,6 +1,6 @@
-package com.lms.media.infrastructure;
+package com.lms.media.presentation.schedule;
 
-import com.lms.media.application.usecase.ProcessVideoUseCase;
+import com.lms.media.application.usecase.ProcessVideo;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 @Profile("worker")
 class VideoProcessingSchedule {
 
-    private final ProcessVideoUseCase processVideo;
+    private final ProcessVideo processVideo;
 
-    VideoProcessingSchedule(ProcessVideoUseCase processVideo) {
+    VideoProcessingSchedule(ProcessVideo processVideo) {
         this.processVideo = processVideo;
     }
 

@@ -55,12 +55,13 @@ class UploadUseCasesTest {
     private final CompleteUploadUseCase complete = new CompleteUploadUseCase(
             assets, storage, policy, (user, course) -> false, unitOfWork, published::addAll, Clock.systemUTC());
 
-    private StartUploadUseCase.Ticket ticket(String type, long size) {
-        return start.execute(new StartUploadUseCase.Command(teacher, courseId, "file.bin", type, size));
+    private StartUpload.Result ticket(String type, long size) {
+        return start.execute(new StartUpload.Command(teacher, courseId, "file.bin", type, size));
     }
 
     private MediaStatus finish(UUID assetId) {
-        return complete.execute(teacher, assetId);
+        return MediaStatus.valueOf(
+                complete.execute(new CompleteUpload.Command(teacher, assetId)).status());
     }
 
     private void clientUploads(UUID assetId, byte[] bytes) {
@@ -74,7 +75,7 @@ class UploadUseCasesTest {
 
     @Test
     void onlyAllowedUsersCanStartAnUpload() {
-        assertThatThrownBy(() -> start.execute(new StartUploadUseCase.Command(
+        assertThatThrownBy(() -> start.execute(new StartUpload.Command(
                 UUID.randomUUID(), courseId, "a.pdf", "application/pdf", 10)))
                 .isInstanceOf(ForbiddenException.class);
     }
@@ -155,7 +156,7 @@ class UploadUseCasesTest {
     void largeFilesAreSplitIntoParts() {
         var small = new StartUploadUseCase(assets, storage, policy, (user, course) -> false, unitOfWork, 100);
 
-        var ticket = small.execute(new StartUploadUseCase.Command(
+        var ticket = small.execute(new StartUpload.Command(
                 teacher, courseId, "a.pdf", "application/pdf", 250));
 
         assertThat(ticket.uploadUrl()).isNull();

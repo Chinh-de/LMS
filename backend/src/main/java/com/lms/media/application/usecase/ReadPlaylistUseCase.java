@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
  * Viết lại playlist: mỗi segment thành link đọc có chữ ký của storage, hết hạn cùng lúc với token.
  * Bucket luôn riêng tư và byte video không đi qua API.
  */
-public class ReadPlaylistUseCase {
+public class ReadPlaylistUseCase implements ReadPlaylist {
 
     /** {@code index} là playlist tổng; video xử lý từ trước chỉ có nó và nó trỏ thẳng tới segment. */
     private static final Set<String> PLAYLISTS = Set.of("index", "v720", "v360");
@@ -35,9 +35,11 @@ public class ReadPlaylistUseCase {
         this.clock = clock;
     }
 
-    public String execute(String token, String name) {
+    @Override
+    public String execute(Command command) {
+        var name = command.name();
         var now = clock.instant();
-        var grant = tokens.verify(token)
+        var grant = tokens.verify(command.token())
                 .filter(g -> g.expiresAt().isAfter(now))
                 .orElseThrow(() -> new ForbiddenException("invalid_playback_link",
                         "Link xem không hợp lệ hoặc đã hết hạn"));
