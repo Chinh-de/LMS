@@ -14,19 +14,10 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.UUID;
 
-public class StartUploadUseCase {
+public class StartUploadUseCase implements StartUpload {
 
     // Đủ dài để tải file lớn qua mạng chậm
     private static final Duration UPLOAD_TTL = Duration.ofHours(1);
-
-    public record Command(UUID actorId, UUID courseId, String fileName, String contentType, long size) {}
-
-    /**
-     * File nhỏ: một {@code uploadUrl}. File lớn hơn một phần: {@code uploadUrl} null, client cắt file
-     * theo {@code partSize} và PUT từng phần vào {@code partUrls} theo thứ tự.
-     */
-    public record Ticket(UUID assetId, URI uploadUrl, String contentType, long partSize,
-                         List<URI> partUrls) {}
 
     private final MediaAssetRepository assets;
     private final MediaStorage storage;
@@ -46,7 +37,8 @@ public class StartUploadUseCase {
         this.unitOfWork = unitOfWork;
     }
 
-    public Ticket execute(Command command) {
+    @Override
+    public Result execute(Command command) {
         var kind = FileKind.of(command.contentType());
         UploadAccess.requireStart(policy, contributors, command.actorId(), command.courseId(),
                 kind.needsProcessing());
@@ -59,10 +51,10 @@ public class StartUploadUseCase {
         return ticket(asset, command.contentType());
     }
 
-    private Ticket ticket(MediaAsset asset, String contentType) {
+    private Result ticket(MediaAsset asset, String contentType) {
         if (asset.size() <= partSize) {
             var url = storage.presignUpload(asset.uploadKey(), contentType, asset.size(), UPLOAD_TTL);
-            return new Ticket(asset.id(), url, contentType, asset.size(), List.of());
+            return new Result(asset.id(), url, contentType, asset.size(), List.of());
         }
         var uploadId = storage.startMultipart(asset.uploadKey(), contentType);
         int parts = (int) ((asset.size() + partSize - 1) / partSize);
@@ -70,6 +62,6 @@ public class StartUploadUseCase {
                 .mapToObj(number -> storage.presignPart(asset.uploadKey(), uploadId, number,
                         Math.min(partSize, asset.size() - (number - 1) * partSize), UPLOAD_TTL))
                 .toList();
-        return new Ticket(asset.id(), null, contentType, partSize, urls);
+        return new Result(asset.id(), null, contentType, partSize, urls);
     }
 }

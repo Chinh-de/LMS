@@ -9,7 +9,7 @@ import com.lms.shared.kernel.DomainException;
 
 import java.util.UUID;
 
-public class RetryProcessingUseCase {
+public class RetryProcessingUseCase implements RetryProcessing {
 
     private final MediaAssetRepository assets;
     private final MediaStorage storage;
@@ -26,9 +26,11 @@ public class RetryProcessingUseCase {
         this.unitOfWork = unitOfWork;
     }
 
-    public void execute(UUID actorId, UUID assetId) {
+    @Override
+    public void execute(Command command) {
+        var assetId = command.assetId();
         unitOfWork.execute(() -> {
-            var asset = UploadAccess.load(assets, policy, actorId, assetId);
+            var asset = UploadAccess.load(assets, policy, command.actorId(), assetId);
             asset.retryProcessing();
             // Video bị loại lúc kiểm tra upload đã bị xóa nguồn nên không xử lý lại được
             if (storage.size(asset.storageKey()).isEmpty()) {

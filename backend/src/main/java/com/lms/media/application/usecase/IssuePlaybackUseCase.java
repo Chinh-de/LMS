@@ -7,18 +7,14 @@ import com.lms.shared.kernel.DomainException;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.UUID;
 
 /** Cấp quyền phát video hoặc link tải tài liệu sau khi kiểm tra người xem. */
-public class IssuePlaybackUseCase {
+public class IssuePlaybackUseCase implements IssuePlayback {
 
     // Đủ dài cho một bài giảng, kể cả khi tạm dừng lâu
     static final Duration PLAYBACK_TTL = Duration.ofHours(4);
     private static final Duration DOWNLOAD_TTL = Duration.ofMinutes(5);
-
-    public record Playback(String token, Instant expiresAt) {}
 
     private final ViewAccess access;
     private final MediaStorage storage;
@@ -32,17 +28,20 @@ public class IssuePlaybackUseCase {
         this.clock = clock;
     }
 
-    public Playback execute(UUID actorId, UUID assetId) {
-        var asset = access.requireReady(actorId, assetId);
+    @Override
+    public Result execute(Command command) {
+        var assetId = command.assetId();
+        var asset = access.requireReady(command.actorId(), assetId);
         if (!asset.kind().needsProcessing()) {
             throw new DomainException("not_a_video", "File này không phải video");
         }
         var expiresAt = clock.instant().plus(PLAYBACK_TTL).truncatedTo(ChronoUnit.SECONDS);
-        return new Playback(tokens.issue(assetId, expiresAt), expiresAt);
+        return new Result(tokens.issue(assetId, expiresAt), expiresAt);
     }
 
-    public URI download(UUID actorId, UUID assetId) {
-        var asset = access.requireReady(actorId, assetId);
+    @Override
+    public URI download(Command command) {
+        var asset = access.requireReady(command.actorId(), command.assetId());
         if (asset.kind().needsProcessing()) {
             throw new DomainException("video_not_downloadable", "Video chỉ xem trực tuyến");
         }

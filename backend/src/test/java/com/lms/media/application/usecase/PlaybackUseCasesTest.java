@@ -85,7 +85,8 @@ class PlaybackUseCasesTest {
     void outsidersGetNoLink() {
         var asset = video(true);
 
-        assertThatThrownBy(() -> issueAt(now).execute(UUID.randomUUID(), asset.id()))
+        assertThatThrownBy(() -> issueAt(now).execute(
+                new IssuePlayback.Command(UUID.randomUUID(), asset.id())))
                 .isInstanceOf(ForbiddenException.class);
     }
 
@@ -93,15 +94,15 @@ class PlaybackUseCasesTest {
     void videoStillProcessingCannotBePlayed() {
         var asset = video(false);
 
-        assertCode(() -> issueAt(now).execute(viewer, asset.id()), "asset_not_ready");
+        assertCode(() -> issueAt(now).execute(new IssuePlayback.Command(viewer, asset.id())), "asset_not_ready");
     }
 
     @Test
     void playlistSegmentsBecomeSignedStorageLinks() {
         var asset = video(true);
-        var playback = issueAt(now).execute(viewer, asset.id());
+        var playback = issueAt(now).execute(new IssuePlayback.Command(viewer, asset.id()));
 
-        var playlist = readAt(now).execute(playback.token(), "index");
+        var playlist = readAt(now).execute(new ReadPlaylist.Command(playback.token(), "index"));
 
         assertThat(playlist.lines()).contains("#EXTM3U", "#EXT-X-ENDLIST",
                 "http://storage.test/" + asset.hlsPrefix() + "seg_00000.ts?signed");
@@ -115,23 +116,25 @@ class PlaybackUseCasesTest {
                 "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\nv360.m3u8\n".getBytes(StandardCharsets.UTF_8));
         storage.objects.put(asset.hlsPrefix() + "v360.m3u8",
                 "#EXTM3U\nv360_00000.ts\n".getBytes(StandardCharsets.UTF_8));
-        var token = issueAt(now).execute(viewer, asset.id()).token();
+        var token = issueAt(now).execute(new IssuePlayback.Command(viewer, asset.id())).token();
 
-        assertThat(readAt(now).execute(token, "index").lines()).contains("v360.m3u8");
-        assertThat(readAt(now).execute(token, "v360").lines())
+        assertThat(readAt(now).execute(new ReadPlaylist.Command(token, "index")).lines()).contains("v360.m3u8");
+        assertThat(readAt(now).execute(new ReadPlaylist.Command(token, "v360")).lines())
                 .contains("http://storage.test/" + asset.hlsPrefix() + "v360_00000.ts?signed");
-        assertThatThrownBy(() -> readAt(now).execute(token, "secret"))
+        assertThatThrownBy(() -> readAt(now).execute(new ReadPlaylist.Command(token, "secret")))
                 .isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void expiredOrUnknownTokenIsRejected() {
         var asset = video(true);
-        var playback = issueAt(now).execute(viewer, asset.id());
+        var playback = issueAt(now).execute(new IssuePlayback.Command(viewer, asset.id()));
 
-        assertThatThrownBy(() -> readAt(playback.expiresAt().plusSeconds(1)).execute(playback.token(), "index"))
+        assertThatThrownBy(() -> readAt(playback.expiresAt().plusSeconds(1))
+                .execute(new ReadPlaylist.Command(playback.token(), "index")))
                 .isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> readAt(now).execute("garbage", "index")).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> readAt(now).execute(new ReadPlaylist.Command("garbage", "index")))
+                .isInstanceOf(ForbiddenException.class);
     }
 
     @Test
@@ -139,8 +142,9 @@ class PlaybackUseCasesTest {
         var asset = video(true);
         storage.objects.put(asset.hlsPrefix() + "index.m3u8",
                 "#EXTM3U\n../../assets/other\n".getBytes(StandardCharsets.UTF_8));
-        var token = issueAt(now).execute(viewer, asset.id()).token();
+        var token = issueAt(now).execute(new IssuePlayback.Command(viewer, asset.id())).token();
 
-        assertThatThrownBy(() -> readAt(now).execute(token, "index")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> readAt(now).execute(new ReadPlaylist.Command(token, "index")))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

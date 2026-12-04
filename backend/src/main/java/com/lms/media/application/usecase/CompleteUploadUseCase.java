@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Xác nhận client đã tải xong: chuyển file ra khỏi vùng upload rồi kiểm tra chính bản đã chuyển. */
-public class CompleteUploadUseCase {
+public class CompleteUploadUseCase implements CompleteUpload {
 
     private final MediaAssetRepository assets;
     private final MediaStorage storage;
@@ -39,7 +39,12 @@ public class CompleteUploadUseCase {
         this.clock = clock;
     }
 
-    public MediaStatus execute(UUID actorId, UUID assetId) {
+    @Override
+    public Result execute(Command command) {
+        return new Result(complete(command.actorId(), command.assetId()).name());
+    }
+
+    private MediaStatus complete(UUID actorId, UUID assetId) {
         var asset = UploadAccess.loadOwnOrManaged(assets, policy, contributors, actorId, assetId);
         if (!asset.awaitsUpload()) {
             return asset.status();

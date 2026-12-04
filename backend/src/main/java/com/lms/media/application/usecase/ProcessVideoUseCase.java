@@ -23,7 +23,7 @@ import java.util.UUID;
  * Chuyển một video sang HLS. An toàn khi chạy lại: đường dẫn đầu ra cố định, playlist được
  * tải lên sau cùng, và video chỉ thành READY khi mọi file đã có.
  */
-public class ProcessVideoUseCase {
+public class ProcessVideoUseCase implements ProcessVideo {
 
     static final int MAX_ATTEMPTS = 3;
     /** Phải dài hơn thời hạn chuyển mã, để video đang chạy không bị worker khác nhận. */
@@ -53,7 +53,7 @@ public class ProcessVideoUseCase {
         this.clock = clock;
     }
 
-    /** @return false nếu không có việc */
+    @Override
     public boolean processNext() {
         queue.findAbandoned(MAX_ATTEMPTS).forEach(this::markFailed);
         var job = queue.claimNext(LEASE, MAX_ATTEMPTS);
