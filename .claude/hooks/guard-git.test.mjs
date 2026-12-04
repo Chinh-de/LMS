@@ -92,4 +92,13 @@ for (const command of [
   test(`đang ở main thì chặn: ${command}`, () => assert.equal(runInRepo(command).status, 2))
 }
 
+for (const command of [
+  'git commit -m x && git push origin feat/1-x',
+  'git switch feat/1-x; git push',
+  'git push origin :',
+  'git push origin feat/1-x:heads/main',
+]) {
+  test(`đã review vẫn chặn: ${command}`, () => assert.equal(runInRepo(command).status, 2))
+}
+
 test('git commit -n bị chặn', () => assert.equal(runInRepo('git commit -nm x').status, 2))

@@ -68,6 +68,7 @@ Gateway trống thì tạo đơn trả lỗi.
 - [ ] `CoursePurchases` thật, xóa `PaymentStubs`.
 - [ ] `PaymentSucceeded` ghi cùng transaction với đơn.
 - [ ] Cổng giả không bật được khi gateway để trống.
+- [ ] Cổng `stripe` không khởi động khi khóa webhook trống hoặc là `dev-webhook-secret`.
 - [ ] Demo: đặt giá -> mua -> thành công và thất bại.
 
 ## Phần của learning (Định, đã cài đặt)

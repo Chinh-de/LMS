@@ -77,9 +77,10 @@ function checkPush(args) {
   if (args.some((a) => /^--(force|mirror)/.test(a) || /^-[a-zA-Z]*f/.test(a)) || refs.some((r) => r.startsWith('+'))) {
     block('Không force push. Nếu cần viết lại lịch sử nhánh của mình, hỏi người dùng trước.')
   }
+  if (refs.includes(':')) block('Refspec ":" đẩy mọi nhánh trùng tên, gồm cả main. Ghi rõ tên nhánh.')
   const current = () => git('rev-parse', '--abbrev-ref', 'HEAD')
   const targets = refs.map((r) => {
-    const target = r.split(':').at(-1).replace(/^refs\/heads\//, '')
+    const target = r.split(':').at(-1).replace(/^(refs\/)?heads\//, '')
     return target === 'HEAD' || target === '@' ? current() : target
   })
   if (refs.length === 0 && !args.includes('--tags')) targets.push(current())
@@ -91,6 +92,9 @@ function checkPush(args) {
   sources.forEach(requireStamp)
 }
 
+// Dấu review được kiểm trước khi dòng lệnh chạy, nên lệnh đổi HEAD đứng trước push làm phép kiểm vô nghĩa
+const MOVES_HEAD = /^(commit|merge|rebase|cherry-pick|revert|pull|reset|am|checkout|switch)$/
+let moved = false
 for (const words of split(command)) {
   if (/^(npm|yarn)$/.test(words[0]) && /^(i|install|add|run|ci|exec)$/.test(words[1] ?? '')) {
     block('Web chỉ dùng pnpm. Không chạy npm hay yarn.')
@@ -99,7 +103,11 @@ for (const words of split(command)) {
   if (call?.name === 'commit' && call.args.some((a) => a === '--no-verify' || /^-[a-ln-z]*n/.test(a))) {
     block('Không dùng --no-verify khi commit.')
   }
-  if (call?.name === 'push') checkPush(call.args)
+  if (call?.name === 'push') {
+    if (moved) block('Không push chung dòng với lệnh đổi HEAD (commit, merge, switch...). Chạy push thành lệnh riêng.')
+    checkPush(call.args)
+  }
+  moved ||= MOVES_HEAD.test(call?.name ?? '')
 }
 
 if (/\bgit\b[^\n]*\bcommit\b/.test(command) && /(Co-Authored-By:\s*Claude|Generated with \[?Claude)/i.test(command)) {
