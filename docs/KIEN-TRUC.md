@@ -117,6 +117,8 @@ bảng đọc (projection) cho thống kê, registry loại bài.
 | 0010 | Nhật ký quản trị qua event |
 | 0011 | Tính năng AI sau một port |
 | 0012 | Quản trị viên chỉnh quyền vai trò |
+| 0013 | Thêm payment, promotion, review, flashcard thành module riêng |
+| 0014 | Clean Architecture đầy đủ trong mỗi module |
 
 ## 9. Kiểm chứng
 
