@@ -10,6 +10,9 @@ import com.lms.engagement.application.usecase.ManageAudit;
 import com.lms.engagement.application.usecase.ViewOverviews;
 import com.lms.engagement.application.usecase.CommentOnReport;
 import com.lms.engagement.application.usecase.ViewCourseReport;
+import com.lms.engagement.application.usecase.ReadNotifications;
+import com.lms.engagement.application.usecase.NotificationInboxUseCases;
+import com.lms.engagement.application.port.NotificationInbox;
 import com.lms.engagement.infrastructure.report.PdfReportRenderer;
 import com.lms.engagement.infrastructure.report.ExcelReportRenderer;
 import com.lms.engagement.application.usecase.CourseReportQuery;
@@ -75,6 +78,11 @@ class EngagementConfig {
                                           CourseParticipants participants, UserDirectory users, Clock clock,
                                           TaughtCourses courses) {
         return new DiscussionUseCases(posts, memberships, participants, users, clock, courses);
+    }
+
+    @Bean
+    ReadNotifications readNotifications(NotificationInbox inbox) {
+        return new NotificationInboxUseCases(inbox);
     }
 
     @Bean

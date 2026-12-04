@@ -5,6 +5,8 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /** Luật giữa các tầng bên trong module (docs/DAC-TA.md mục 6.3). */
@@ -40,6 +42,15 @@ class CleanArchitectureTest {
     static final ArchRule presentationDoesNotDependOnInfrastructure = noClasses()
             .that().resideInAPackage("..presentation..")
             .should().dependOnClassesThat().resideInAPackage("com.lms..infrastructure..")
+            .allowEmptyShould(true);
+
+    /** ADR-0014: presentation chỉ đi qua input interface. */
+    @ArchTest
+    static final ArchRule presentationUsesInputInterfaces = noClasses()
+            .that().resideInAPackage("com.lms..presentation..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.lms..domain..", "com.lms..application.port..")
+            .orShould().dependOnClassesThat(resideInAPackage("com.lms..application..")
+                    .and(nameMatching(".*(UseCase|UseCases|Query|Queries)")))
             .allowEmptyShould(true);
 
     @ArchTest

@@ -15,7 +15,8 @@ trong `backend/src/test/java/com/lms/learning`. Module mới: đọc `docs/modul
 - Phụ thuộc qua constructor: port trong `application/port/`, query của module khác trong `contracts/`,
   `UnitOfWork`, `EventPublisher`, `Clock`. Không annotation Spring; không import Spring/Jakarta/Jackson.
 - Thân: `unitOfWork.execute(() -> { tải aggregate; kiểm quyền; gọi phương thức domain; lưu; phát event; trả Result })`.
-- Kiểm quyền bằng `CurrentUser` và query thành viên khóa, ném `ForbiddenException`; không tìm thấy thì
+- Id người dùng đi trong `Command` (controller lấy từ `CurrentUserProvider`). Use case kiểm quyền bằng
+  `UserPermissions` và query thành viên khóa, ném `ForbiddenException`; không tìm thấy thì
   `NotFoundException`; vi phạm luật nghiệp vụ thì `DomainException(code, message tiếng Việt)`.
 - Bất biến nằm trong aggregate (`domain/`), không trong use case.
 - Đăng ký bean trong `<Module>Config.java`, kiểu trả về là interface.

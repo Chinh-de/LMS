@@ -19,4 +19,5 @@ Sơ đồ đầy đủ có output boundary và presenter (đã thử với đăn
 ## Hệ quả
 - Nhiều interface chỉ có một cài đặt.
 - Đầu ra gắn với giá trị trả về; thêm kiểu đầu ra khác thì controller tự đổi.
-- Module mới theo từ đầu, module cũ chuyển dần; ArchUnit chặn `presentation` phụ thuộc cài đặt khi chuyển xong.
+- Sáu module cũ đã chuyển xong (04/12/2026); ArchUnit chặn `presentation` phụ thuộc `domain`, `application.port`
+  và class `*UseCase`, `*Query` (kể cả số nhiều).
