@@ -42,11 +42,11 @@ Dành cho người trong nhóm. Agent đọc `AGENTS.md`; hai file nói cùng m�
 
 | Người | Module | Review chéo |
 | --- | --- | --- |
-| Phúc @minucedev | shared, identity, learning | course |
-| Huy @HuyTrieuNg | course | learning, shared |
-| Định @Chinh-de | media, hạ tầng, AI | engagement |
-| Phong @LeTrungPhong | assessment | media |
-| Mirinda @NSM177 | engagement, web khung, CI, admin UI | assessment, identity |
+| Định @Chinh-de | shared, identity, course, media, learning, assessment, engagement, hạ tầng | payment, promotion |
+| Phúc @minucedev | payment | promotion |
+| Huy @HuyTrieuNg | promotion | payment |
+| Phong @LeTrungPhong | flashcard | review |
+| Mirinda @NSM177 | review | flashcard |
 
 ## Cần thứ của module khác
 Không sửa module người khác. Mở issue mẫu **Contract change**, giao cho chủ module, nhắn trong nhóm. Trong lúc chờ,

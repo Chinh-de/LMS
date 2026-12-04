@@ -1,17 +1,18 @@
 # AGENTS.md: LMS
 
-Hướng dẫn cho agent (Claude Code, Codex, Cursor...) và cho người. File `AGENTS.md` gần file đang sửa nhất được ưu
-tiên: mỗi module backend và `web/` có file riêng.
+Hướng dẫn cho agent (Claude Code, Codex, Cursor...) và cho người. `web/` có `AGENTS.md` riêng. Làm một trong bốn
+module mới thì đọc `docs/modules/<module>.md`.
 
 ## Dự án
 Nền tảng học trực tuyến cho đồ án Kiến trúc phần mềm. Modular Monolith; trong mỗi module là Clean Architecture.
 Backend Java 21, Spring Boot 4.1, Spring Modulith; web React, Vite, Tailwind v4, shadcn/ui.
 
-Nhóm đang **làm lại từ đầu trong một tuần** (03–10/12/2026). Kế hoạch, phân công, lịch: `docs/team/KE-HOACH.md`.
+Hệ thống 6 module đã chạy đủ (tag `reference-v1`). Nhóm đang thêm 4 module `payment`, `promotion`, `review`,
+`flashcard` (04–10/12/2026). Kế hoạch, phân công, lịch: `docs/team/KE-HOACH.md`.
 
 | Cần biết | Ở đâu |
 | --- | --- |
-| Yêu cầu | `Đặc tả đề tài Nền tảng học trực tuyến.md` |
+| Yêu cầu | `docs/DAC-TA.md`; module mới: `docs/modules/<module>.md` |
 | Kiến trúc tổng hợp | `docs/KIEN-TRUC.md`; quyết định ở `docs/adr/` |
 | Contract và event giữa module | `docs/contracts/` |
 | Pattern đã chọn | `docs/patterns/` |
@@ -20,13 +21,9 @@ Nhóm đang **làm lại từ đầu trong một tuần** (03–10/12/2026). K�
 | Quy trình làm việc của người | `CONTRIBUTING.md` |
 
 ## Bản tham chiếu `reference-v1`
-Tag `reference-v1` là hệ thống đầy đủ trước khi làm lại. Dùng để học, không chép nguyên file.
-
-    git show reference-v1:backend/src/main/java/com/lms/learning/application/usecase/CompleteLessonUseCase.java
-    git ls-tree -r --name-only reference-v1 -- backend/src/main/java/com/lms/course
-    git diff main reference-v1 --stat -- backend/src/main/java/com/lms/course
-
-Viết lại theo lát nhỏ (mục "Quy tắc PR"), kèm test, và hiểu từng dòng: nhóm phải bảo vệ code này khi vấn đáp.
+Tag `reference-v1` là hệ thống 6 module trước khi thêm module mới. Dùng module cũ trong code làm mẫu, không chép
+nguyên file. Viết theo lát nhỏ (mục "Quy tắc PR"), kèm test, và hiểu từng dòng: nhóm phải bảo vệ code này khi
+vấn đáp.
 
 ## Lệnh
 
@@ -38,7 +35,8 @@ Viết lại theo lát nhỏ (mục "Quy tắc PR"), kèm test, và hiểu từn
 
 ## Kiến trúc: luật (CI kiểm tra, trừ mục "review")
 
-Module: `identity`, `course`, `media`, `learning`, `assessment`, `engagement`, cộng `shared`.
+Module: `identity`, `course`, `media`, `learning`, `assessment`, `engagement`, `payment`, `promotion`,
+`review`, `flashcard`, cộng `shared`.
 Mỗi module: `contracts/`, `domain/`, `application/` (`usecase/`, `port/`, `query/`), `infrastructure/`,
 `presentation/` (`rest/`, `event/`), `<Module>Config.java`.
 
@@ -53,12 +51,12 @@ Mỗi module: `contracts/`, `domain/`, `application/` (`usecase/`, `port/`, `que
 8. Không tạo interface khi không có lý do (port ra ngoài, SPI giữa module, hoặc từ hai cách làm). (review)
 9. Pattern GoF chỉ dùng khi nghiệp vụ cần; có pattern thì có file `docs/patterns/` kèm trích mã. (review)
 
-Use case mẫu: `CompleteLessonUseCase` (xem ở `reference-v1` nếu chưa có trên `main`).
+Use case mẫu: `learning/application/usecase/CompleteLessonUseCase.java`.
 
 ## Contract đóng băng
-`contracts/` của mọi module giữ nguyên như `reference-v1` trong tuần làm lại. Mỗi contract có một stub trong module
-chủ để app chạy khi bản thật chưa xong. Chỉ được **thêm** vào contract, qua issue `contract-change` và được bên
-dùng duyệt; không đổi tên, không xóa, không đổi kiểu. Không sửa module của người khác: mở issue cho chủ module.
+`contracts/` đã có không đổi tên, không xóa, không đổi kiểu. Chỉ được **thêm**, qua issue `contract-change` và được
+bên dùng duyệt. Contract chưa có bản thật thì module cài đặt giữ một stub trong `infrastructure/stub/`. Không sửa
+module của người khác: mở issue cho chủ module.
 
 ## Quy trình cho agent
 1. Bắt đầu từ một issue: `/start-task <số issue>`. Không có issue thì hỏi người dùng.

@@ -22,5 +22,6 @@ liệu (outbox, ADR-0006), giao ít nhất một lần, không bảo đảm th�
 | `AssignmentPublished` | assessment | `courseId`, `assignmentId`, `title`, `dueAt` | engagement: thông báo |
 | `AssignmentGraded` | assessment | `studentId`, `courseId`, `assignmentId`, `title`, `score`, `maxScore` | engagement: thông báo |
 | `AssignmentDueSoon` | assessment (worker) | `courseId`, `assignmentId`, `title`, `dueAt`, `settledStudentIds` | engagement: nhắc học viên chưa nộp |
+| `PaymentSucceeded` | payment | `orderId`, `userId`, `courseId`, `amountVnd`, `couponCode` | learning: ghi danh; promotion: ghi lượt dùng mã |
 
 Thêm event mới: theo `/contract-change`, thêm một dòng vào bảng này trong cùng PR.

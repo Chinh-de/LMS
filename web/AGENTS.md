@@ -14,19 +14,13 @@ Giao diện theo `../design-system/lms/MASTER.md`; không emoji; icon từ `@pho
 - `src/shared/`: `api/http.ts` (client gọi API), `ui/` (component shadcn), `lib/`, `styles/`.
 
 ## Ai sở hữu feature nào
-| Feature | Chủ |
-| --- | --- |
-| `auth`, `learning` (trừ `player/`) | Phúc |
-| `catalog`, `authoring` (trừ `AssetUpload`) | Huy |
-| `learning/player`, `authoring/AssetUpload` | Định |
-| `bank`, `quiz`, `assignments` | Phong |
-| `discussion`, `notifications`, `report`, `admin`, `app/`, `shared/` | Mirinda |
-
-Trang trong `pages/` thuộc chủ của feature chính mà trang đó ghép.
+Feature `payment`, `promotion`, `review`, `flashcard` thuộc chủ module cùng tên. Mọi thứ còn lại thuộc Định.
+Route, menu, quyền, trang và chỗ cắm component đã có sẵn: chủ module chỉ sửa trong feature và trang của mình.
+Cần sửa khung hay `shared/` thì mở issue.
 
 ## Quy ước
 - Gọi API qua `shared/api/http.ts`; đường dẫn và JSON khớp `infra/demo/lms.postman_collection.json`.
 - Dữ liệu server qua TanStack Query; không tự cache bằng `useState` + `useEffect`.
 - Ẩn hiện chức năng theo danh sách quyền server trả (`/auth/me`, cây khóa), không tự suy từ vai trò.
 - Test component bằng Testing Library cạnh file (`*.test.tsx`).
-- Tham chiếu: `git ls-tree -r --name-only reference-v1 -- web/src/features/<tên>`.
+- Mẫu: đọc một feature cũ trong `src/features/`.

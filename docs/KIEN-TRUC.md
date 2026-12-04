@@ -47,9 +47,13 @@ tự nộp bài hết giờ và nhắc hạn.
 | identity | Tài khoản, đăng nhập, vai trò, quyền | shared |
 | course | Khóa, chương, bài, thành viên, danh mục, môn | media, identity |
 | media | Upload, chuyển mã, link phát | identity |
-| learning | Đăng ký, tiến độ, mở bài, chứng chỉ | course, media, assessment, identity |
+| learning | Đăng ký, tiến độ, mở bài, chứng chỉ | course, media, assessment, payment, identity |
 | assessment | Câu hỏi, kiểm tra, bài tập, chấm điểm | course, media, identity |
 | engagement | Hỏi đáp, thông báo, báo cáo, nhật ký | identity, media, course, assessment, learning |
+| payment | Giá khóa, đơn hàng, cổng thanh toán | course, identity |
+| promotion | Mã giảm giá | payment, course, identity |
+| review | Đánh giá khóa | learning, course, identity |
+| flashcard | Bộ thẻ, ôn ngắt quãng | learning, course, identity |
 | shared | Kernel và hạ tầng chung | (mọi module dùng được) |
 
 Chỉ phụ thuộc vào phần `contracts` của module khác.

@@ -5,11 +5,11 @@ description: Quy trình xin hoặc làm thay đổi contract giữa các module 
 
 # /contract-change
 
-Contract đóng băng trong tuần làm lại: chỉ được **thêm**. Không đổi tên, xóa, hay đổi kiểu.
+Contract đã có chỉ được **thêm**. Không đổi tên, xóa, hay đổi kiểu.
 
 ## Khi mình là bên cần
 1. Kiểm tra lại: `docs/contracts/README.md` và `contracts/` của module kia có sẵn thứ cần chưa (đọc cả bản
-   `reference-v1`).
+   code hiện tại).
 2. Chưa có: tạo issue theo mẫu `contract-change`, giao cho chủ module (xem `.github/CODEOWNERS`):
    `gh issue create --template contract-change.yml` hoặc điền body tương đương bằng `--body-file`.
 3. Không sửa module của người khác. Trong lúc chờ, viết code mình qua fake trong test và ghi trong PR tiêu chí

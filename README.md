@@ -1,11 +1,5 @@
 # Nền tảng học trực tuyến
 
-> **Đang làm lại (03–10/12/2026).** Nhóm viết lại phần ruột từng module; `main` hiện chỉ có nền móng, `contracts/`
-> và stub. Hệ thống đầy đủ ở tag `reference-v1`. Kế hoạch: `docs/team/KE-HOACH.md`; quy trình: `CONTRIBUTING.md`.
-> Trong lúc identity còn là stub: không có đăng nhập, gửi header `X-User-Id: <uuid>` để giả làm người dùng.
-> CSDL dev cũ phải xóa (`docker compose ... down -v`) vì migration của module đã được gỡ.
-> Phần dưới mô tả hệ thống ở `reference-v1`.
-
 Hệ thống học trực tuyến cỡ nhỏ cho đồ án môn Kiến trúc phần mềm: Modular Monolith, bên trong mỗi module theo
 Clean Architecture. Backend Java 21 và Spring Boot, web React.
 
@@ -83,21 +77,23 @@ CI (`.github/workflows/ci.yml`) chạy hai lệnh đầu khi push lên `main` v�
     backend/        mã Java; mỗi module: contracts, domain, application, infrastructure, presentation
     web/            React, Vite, Tailwind, shadcn/ui
     infra/          docker-compose, dữ liệu mẫu (demo), đo tải (loadtest), kịch bản thử (smoke)
-    docs/           adr, architecture, patterns, kế hoạch
+    docs/           đặc tả, adr, architecture, contracts, modules, patterns, kế hoạch
     design-system/  quy ước giao diện
 
 ## Tài liệu
 | Tài liệu | Ở đâu |
 | --- | --- |
 | Tài liệu kiến trúc tổng hợp | `docs/KIEN-TRUC.md` |
-| Đặc tả đề tài | `Đặc tả đề tài Nền tảng học trực tuyến.md` |
-| Quyết định kiến trúc | `docs/adr/` (0001 đến 0012) |
+| Đặc tả đề tài | `docs/DAC-TA.md` |
+| Đặc tả module mới | `docs/modules/` |
+| Quyết định kiến trúc | `docs/adr/` (0001 đến 0013) |
 | Sơ đồ C4, triển khai, sequence | `docs/architecture/` (nguồn PlantUML, ảnh trong `out/`) |
 | Design pattern dùng và bỏ | `docs/patterns/` |
 | Kết quả đo tải | `infra/loadtest/KET-QUA.md` |
 | Postman | `infra/demo/lms.postman_collection.json` |
 | REST Client | `infra/demo/demo.http` (sinh bởi `seed_demo.py`) |
-| Quy tắc viết mã | `CLAUDE.md` |
+| Quy tắc viết mã | `AGENTS.md` |
+| Kế hoạch, phân công | `docs/team/KE-HOACH.md` |
 
 ## Giới hạn đã biết
 - Đăng ký không xác minh email; không có quên mật khẩu (quản trị viên đặt lại).

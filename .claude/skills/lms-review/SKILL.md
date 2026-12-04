@@ -29,7 +29,7 @@ Không sửa code trong lúc review; báo cáo xong mới hỏi người dùng c
 Đưa mỗi agent: diff (`git diff <BASE>...HEAD`), danh sách file, và đường dẫn tài liệu cần đọc. Không đưa kết luận
 của mình. Mỗi agent trả danh sách phát hiện: file:dòng, mô tả, mức (`blocking` | `should` | `nit`), lý do.
 
-1. **Tiêu chuẩn**: đọc `AGENTS.md` gốc, `AGENTS.md` của module bị chạm, `web/AGENTS.md` nếu có web. Kiểm 9 luật
+1. **Tiêu chuẩn**: đọc `AGENTS.md` gốc, `docs/modules/<module>.md` của module bị chạm (nếu có), `web/AGENTS.md` nếu có web. Kiểm 9 luật
    kiến trúc, nhất là các luật "(review)": controller mỏng, listener idempotent, quyền trong use case, không join
    chéo schema, không interface thừa, pattern có lý do. Test viết cho mọi tiêu chí chấp nhận.
 2. **Đặc tả**: so diff với tiêu chí chấp nhận của issue và mục liên quan trong đặc tả. Tiêu chí nào chưa có test

@@ -5,8 +5,8 @@ description: Dựng một use case backend mới trong dự án LMS theo mẫu C
 
 # /new-usecase <module> <TênUseCase>
 
-Đọc mẫu trước: `git show reference-v1:backend/src/main/java/com/lms/learning/application/usecase/CompleteLessonUseCase.java`
-và test của nó (`git ls-tree -r --name-only reference-v1 -- backend/src/test/java/com/lms/learning`).
+Đọc mẫu trước: `backend/src/main/java/com/lms/learning/application/usecase/CompleteLessonUseCase.java` và test của nó
+trong `backend/src/test/java/com/lms/learning`. Module mới: đọc `docs/modules/<module>.md`.
 
 ## Hình dạng
 - File `backend/src/main/java/com/lms/<module>/application/usecase/<Tên>UseCase.java`, một class, một phương thức

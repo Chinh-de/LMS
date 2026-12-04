@@ -1,0 +1,8 @@
+package com.lms.review;
+
+import org.springframework.context.annotation.Configuration;
+
+/** Nối port với adapter và khai báo bean use case của module review. */
+@Configuration(proxyBeanMethods = false)
+class ReviewConfig {
+}

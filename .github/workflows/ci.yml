@@ -29,6 +29,13 @@ jobs:
             docs
             test
           requireScope: false
+      # Không commit nào ghi công AI
+      - name: No AI attribution
+        run: |
+          if git log --format=%B "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"               | grep -iE '^co-authored-by:.*(claude|anthropic)|generated with .*claude code'; then
+            echo "Có commit ghi công AI." >&2
+            exit 1
+          fi
       # Tối đa 400 dòng thêm trong mã sản phẩm; nhãn size-exception để bỏ qua
       - name: PR size
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'size-exception') }}
