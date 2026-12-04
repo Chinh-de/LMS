@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Mỗi bài tập được nhắc một lần khi còn chưa tới một ngày; đổi hạn chung thì được nhắc lại. */
-public class RemindDueAssignmentsUseCase {
+public class RemindDueAssignmentsUseCase implements RemindDueAssignments {
 
     private static final Duration WINDOW = Duration.ofHours(24);
 
@@ -28,6 +28,7 @@ public class RemindDueAssignmentsUseCase {
         this.clock = clock;
     }
 
+    @Override
     public void execute() {
         unitOfWork.execute(() -> {
             var now = clock.instant();

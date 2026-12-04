@@ -1,6 +1,6 @@
-package com.lms.assessment.infrastructure;
+package com.lms.assessment.presentation.schedule;
 
-import com.lms.assessment.application.usecase.RemindDueAssignmentsUseCase;
+import com.lms.assessment.application.usecase.RemindDueAssignments;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component;
 @Profile("worker")
 class ReminderSchedule {
 
-    private final RemindDueAssignmentsUseCase reminders;
+    private final RemindDueAssignments reminders;
 
-    ReminderSchedule(RemindDueAssignmentsUseCase reminders) {
+    ReminderSchedule(RemindDueAssignments reminders) {
         this.reminders = reminders;
     }
 

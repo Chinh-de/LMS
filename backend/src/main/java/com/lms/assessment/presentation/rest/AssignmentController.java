@@ -1,8 +1,6 @@
 package com.lms.assessment.presentation.rest;
 
-import com.lms.assessment.application.usecase.AssignmentUseCases;
-import com.lms.assessment.domain.Assignment;
-import com.lms.assessment.domain.SubmittedFile;
+import com.lms.assessment.application.usecase.ManageAssignments;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
@@ -31,32 +29,54 @@ class AssignmentController {
 
     record ExtensionRequest(@NotNull Instant dueAt) {}
 
-    record SubmitRequest(String text, @NotNull List<SubmittedFile> files) {}
+    record SubmitRequest(String text, @NotNull List<ManageAssignments.File> files) {}
 
     record GradeRequest(@NotNull Integer score, String comment) {}
 
-    private final AssignmentUseCases assignments;
+    record AssignmentResponse(UUID id, UUID courseId, String title, String instructions, int maxScore,
+                              Instant dueAt) {
+
+        static AssignmentResponse of(ManageAssignments.Item a) {
+            return new AssignmentResponse(a.id(), a.courseId(), a.title(), a.instructions(), a.maxScore(),
+                    a.dueAt());
+        }
+    }
+
+    record MySubmissionResponse(Instant dueAt, String text, List<ManageAssignments.File> files,
+                                Instant submittedAt, Integer score, String comment) {}
+
+    record SubmissionResponse(UUID id, UUID studentId, String studentName, String text,
+                              List<ManageAssignments.File> files, Instant submittedAt, Integer score,
+                              List<ManageAssignments.GradeEntry> history) {
+
+        static SubmissionResponse of(ManageAssignments.SubmissionDetail s) {
+            return new SubmissionResponse(s.id(), s.studentId(), s.studentName(), s.text(), s.files(),
+                    s.submittedAt(), s.score(), s.history());
+        }
+    }
+
+    private final ManageAssignments assignments;
     private final CurrentUserProvider currentUser;
 
-    AssignmentController(AssignmentUseCases assignments, CurrentUserProvider currentUser) {
+    AssignmentController(ManageAssignments assignments, CurrentUserProvider currentUser) {
         this.assignments = assignments;
         this.currentUser = currentUser;
     }
 
     @GetMapping("/courses/{courseId}/assignments")
-    List<Assignment> list(@PathVariable UUID courseId) {
-        return assignments.list(actor(), courseId);
+    List<AssignmentResponse> list(@PathVariable UUID courseId) {
+        return assignments.list(actor(), courseId).stream().map(AssignmentResponse::of).toList();
     }
 
     @PostMapping("/courses/{courseId}/assignments")
     @ResponseStatus(HttpStatus.CREATED)
-    CreatedResponse create(@PathVariable UUID courseId, @RequestBody AssignmentUseCases.Draft draft) {
+    CreatedResponse create(@PathVariable UUID courseId, @RequestBody ManageAssignments.Draft draft) {
         return new CreatedResponse(assignments.create(actor(), courseId, draft));
     }
 
     @PutMapping("/assignments/{assignmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void update(@PathVariable UUID assignmentId, @RequestBody AssignmentUseCases.Draft draft) {
+    void update(@PathVariable UUID assignmentId, @RequestBody ManageAssignments.Draft draft) {
         assignments.update(actor(), assignmentId, draft);
     }
 
@@ -68,8 +88,9 @@ class AssignmentController {
     }
 
     @GetMapping("/assignments/{assignmentId}/submission")
-    AssignmentUseCases.MySubmission mine(@PathVariable UUID assignmentId) {
-        return assignments.mine(actor(), assignmentId);
+    MySubmissionResponse mine(@PathVariable UUID assignmentId) {
+        var s = assignments.mine(actor(), assignmentId);
+        return new MySubmissionResponse(s.dueAt(), s.text(), s.files(), s.submittedAt(), s.score(), s.comment());
     }
 
     @PutMapping("/assignments/{assignmentId}/submission")
@@ -79,15 +100,17 @@ class AssignmentController {
     }
 
     @GetMapping("/assignments/{assignmentId}/submissions")
-    PageResult<AssignmentUseCases.SubmissionDetail> submissions(
+    PageResult<SubmissionResponse> submissions(
             @PathVariable UUID assignmentId, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return assignments.submissions(actor(), assignmentId, new PageQuery(page, size));
+        var found = assignments.submissions(actor(), assignmentId, new PageQuery(page, size));
+        return new PageResult<>(found.items().stream().map(SubmissionResponse::of).toList(),
+                found.page(), found.size(), found.total());
     }
 
     @GetMapping("/submissions/{submissionId}")
-    AssignmentUseCases.SubmissionDetail submission(@PathVariable UUID submissionId) {
-        return assignments.submission(actor(), submissionId);
+    SubmissionResponse submission(@PathVariable UUID submissionId) {
+        return SubmissionResponse.of(assignments.submission(actor(), submissionId));
     }
 
     @PutMapping("/submissions/{submissionId}/grade")

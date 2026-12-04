@@ -1,6 +1,6 @@
 package com.lms.assessment.presentation.rest;
 
-import com.lms.assessment.application.usecase.AttemptFeedbackUseCase;
+import com.lms.assessment.application.usecase.GiveAttemptFeedback;
 import com.lms.assessment.application.usecase.DraftQuestionsUseCase;
 import com.lms.assessment.domain.Difficulty;
 import com.lms.identity.contracts.CurrentUserProvider;
@@ -27,10 +27,10 @@ class AssessmentAiController {
     record FeedbackResponse(String text) {}
 
     private final DraftQuestionsUseCase drafts;
-    private final AttemptFeedbackUseCase feedback;
+    private final GiveAttemptFeedback feedback;
     private final CurrentUserProvider currentUser;
 
-    AssessmentAiController(DraftQuestionsUseCase drafts, AttemptFeedbackUseCase feedback,
+    AssessmentAiController(DraftQuestionsUseCase drafts, GiveAttemptFeedback feedback,
                            CurrentUserProvider currentUser) {
         this.drafts = drafts;
         this.feedback = feedback;

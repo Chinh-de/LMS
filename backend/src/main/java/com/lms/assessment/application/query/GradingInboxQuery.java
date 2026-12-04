@@ -1,10 +1,9 @@
 package com.lms.assessment.application.query;
 
 import com.lms.assessment.application.port.AssignmentRepository;
+import com.lms.assessment.application.usecase.AssignmentUseCases;
 import com.lms.assessment.domain.Assignment;
-import com.lms.assessment.domain.GradeEntry;
 import com.lms.assessment.domain.Submission;
-import com.lms.assessment.domain.SubmittedFile;
 import com.lms.course.contracts.TaughtCourses;
 import com.lms.identity.contracts.UserDirectory;
 import com.lms.identity.contracts.UserSummary;
@@ -12,18 +11,12 @@ import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
 
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Bài nộp cần chấm của mọi khóa mà người này giảng dạy hoặc trợ giảng. */
-public class GradingInboxQuery {
-
-    public record Item(UUID id, UUID courseId, UUID assignmentId, String assignmentTitle, int maxScore,
-                       UUID studentId, String studentName, String text, List<SubmittedFile> files,
-                       Instant submittedAt, Integer score, List<GradeEntry> history) {}
+public class GradingInboxQuery implements ViewGradingInbox {
 
     private final AssignmentRepository assignments;
     private final TaughtCourses courses;
@@ -35,6 +28,7 @@ public class GradingInboxQuery {
         this.users = users;
     }
 
+    @Override
     public PageResult<Item> execute(UUID actorId, UUID courseId, UUID assignmentId, Boolean graded,
                                     PageQuery page) {
         var mine = courses.staffedBy(actorId);
@@ -51,7 +45,8 @@ public class GradingInboxQuery {
                     id -> assignments.findById(id).orElseThrow());
             return new Item(s.id(), assignment.courseId(), assignment.id(), assignment.title(),
                     assignment.maxScore(), s.studentId(), names.getOrDefault(s.studentId(), ""), s.text(),
-                    s.files(), s.submittedAt(), s.grade().map(GradeEntry::score).orElse(null), s.history());
+                    AssignmentUseCases.files(s.files()), s.submittedAt(),
+                    s.grade().map(entry -> entry.score()).orElse(null), AssignmentUseCases.history(s.history()));
         }).toList();
         return new PageResult<>(items, found.page(), found.size(), found.total());
     }

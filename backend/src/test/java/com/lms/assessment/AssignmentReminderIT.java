@@ -1,7 +1,7 @@
 package com.lms.assessment;
 
 import com.lms.TestcontainersConfiguration;
-import com.lms.assessment.application.usecase.RemindDueAssignmentsUseCase;
+import com.lms.assessment.application.usecase.RemindDueAssignments;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class AssignmentReminderIT {
     private static final String TITLES = "$.page.items[*].title";
 
     @Autowired WebApplicationContext context;
-    @Autowired RemindDueAssignmentsUseCase reminders;
+    @Autowired RemindDueAssignments reminders;
 
     @Test
     void onlyStudentsWhoHaveNotSubmittedAreRemindedOnce() throws Exception {

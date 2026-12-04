@@ -8,7 +8,6 @@ import com.lms.assessment.contracts.AssignmentGraded;
 import com.lms.assessment.contracts.AssignmentPublished;
 import com.lms.assessment.contracts.CourseStudents;
 import com.lms.assessment.domain.Assignment;
-import com.lms.assessment.domain.GradeEntry;
 import com.lms.assessment.domain.Submission;
 import com.lms.assessment.domain.SubmittedFile;
 import com.lms.course.contracts.CourseMembershipQuery;
@@ -27,18 +26,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** Bài tập tự luận: giảng viên giao và gia hạn, học viên nộp, giảng viên và trợ giảng chấm. */
-public class AssignmentUseCases {
-
-    public record Draft(String title, String instructions, int maxScore, Instant dueAt) {}
-
-    /** Những gì học viên thấy về bài của mình: không có lịch sử chấm. */
-    public record MySubmission(Instant dueAt, String text, List<SubmittedFile> files, Instant submittedAt,
-                               Integer score, String comment) {}
-
-    public record SubmissionDetail(UUID id, UUID studentId, String studentName, String text,
-                                   List<SubmittedFile> files, Instant submittedAt, Integer score,
-                                   List<GradeEntry> history) {}
+public class AssignmentUseCases implements ManageAssignments {
 
     private final AssignmentRepository assignments;
     private final CourseMembershipQuery memberships;
@@ -64,6 +52,7 @@ public class AssignmentUseCases {
         this.clock = clock;
     }
 
+    @Override
     public UUID create(UUID actorId, UUID courseId, Draft draft) {
         staff.requireInstructor(actorId, courseId);
         var assignment = build(UUID.randomUUID(), courseId, draft);
@@ -75,19 +64,24 @@ public class AssignmentUseCases {
         });
     }
 
+    @Override
     public void update(UUID actorId, UUID assignmentId, Draft draft) {
         var current = assignment(assignmentId);
         staff.requireInstructor(actorId, current.courseId());
         assignments.save(build(assignmentId, current.courseId(), draft));
     }
 
-    public List<Assignment> list(UUID actorId, UUID courseId) {
+    @Override
+    public List<Item> list(UUID actorId, UUID courseId) {
         if (memberships.roleOf(actorId, courseId).isEmpty() && !students.isStudent(actorId, courseId)) {
             throw new ForbiddenException("not_in_course", "Bạn không thuộc khóa này");
         }
-        return assignments.findByCourse(courseId);
+        return assignments.findByCourse(courseId).stream()
+                .map(a -> new Item(a.id(), a.courseId(), a.title(), a.instructions(), a.maxScore(), a.dueAt()))
+                .toList();
     }
 
+    @Override
     public void extend(UUID actorId, UUID assignmentId, UUID studentId, Instant dueAt) {
         var assignment = assignment(assignmentId);
         staff.requireInstructor(actorId, assignment.courseId());
@@ -100,14 +94,16 @@ public class AssignmentUseCases {
         assignments.extend(assignmentId, studentId, dueAt);
     }
 
-    public void submit(UUID studentId, UUID assignmentId, String text, List<SubmittedFile> files) {
+    @Override
+    public void submit(UUID studentId, UUID assignmentId, String text, List<File> files) {
         var assignment = assignmentForStudent(studentId, assignmentId);
         files.forEach(file -> requireOwnFile(studentId, assignment.courseId(), file.assetId()));
         unitOfWork.execute(() -> {
             var existing = assignments.findSubmissionForUpdate(assignmentId, studentId);
             var submission = existing.orElseGet(
                     () -> Submission.empty(UUID.randomUUID(), assignmentId, studentId));
-            submission.submit(text, files, dueFor(assignment, studentId), clock.instant());
+            var submitted = files.stream().map(f -> new SubmittedFile(f.assetId(), f.name())).toList();
+            submission.submit(text, submitted, dueFor(assignment, studentId), clock.instant());
             if (existing.isPresent()) {
                 assignments.saveSubmission(submission);
             } else {
@@ -117,22 +113,25 @@ public class AssignmentUseCases {
         });
     }
 
+    @Override
     public MySubmission mine(UUID studentId, UUID assignmentId) {
         var assignment = assignmentForStudent(studentId, assignmentId);
         var due = dueFor(assignment, studentId);
         return unitOfWork.execute(() -> assignments.findSubmissionForUpdate(assignmentId, studentId)
-                .map(s -> new MySubmission(due, s.text(), s.files(), s.submittedAt(),
-                        s.grade().map(GradeEntry::score).orElse(null),
-                        s.grade().map(GradeEntry::comment).orElse(null)))
+                .map(s -> new MySubmission(due, s.text(), files(s.files()), s.submittedAt(),
+                        s.grade().map(entry -> entry.score()).orElse(null),
+                        s.grade().map(entry -> entry.comment()).orElse(null)))
                 .orElseGet(() -> new MySubmission(due, "", List.of(), null, null, null)));
     }
 
+    @Override
     public PageResult<SubmissionDetail> submissions(UUID actorId, UUID assignmentId, PageQuery page) {
         staff.requireStaff(actorId, assignment(assignmentId).courseId());
         var found = assignments.findSubmissions(assignmentId, page);
         return new PageResult<>(describe(found.items()), found.page(), found.size(), found.total());
     }
 
+    @Override
     public SubmissionDetail submission(UUID actorId, UUID submissionId) {
         return unitOfWork.execute(() -> {
             var submission = lock(submissionId);
@@ -141,11 +140,13 @@ public class AssignmentUseCases {
         });
     }
 
+    @Override
     public void grade(UUID actorId, UUID submissionId, int score, String comment) {
         changeGrade(actorId, submissionId, (submission) -> submission.grade(score, comment, actorId,
                 assignment(submission.assignmentId()).maxScore(), clock.instant()));
     }
 
+    @Override
     public void undoGrade(UUID actorId, UUID submissionId) {
         changeGrade(actorId, submissionId, submission -> submission.undoLastGrade(actorId, clock.instant()));
     }
@@ -155,8 +156,18 @@ public class AssignmentUseCases {
                 .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
         return items.stream()
                 .map(s -> new SubmissionDetail(s.id(), s.studentId(), names.getOrDefault(s.studentId(), ""),
-                        s.text(), s.files(), s.submittedAt(),
-                        s.grade().map(GradeEntry::score).orElse(null), s.history()))
+                        s.text(), files(s.files()), s.submittedAt(),
+                        s.grade().map(entry -> entry.score()).orElse(null), history(s.history())))
+                .toList();
+    }
+
+    public static List<File> files(List<SubmittedFile> files) {
+        return files.stream().map(f -> new File(f.assetId(), f.name())).toList();
+    }
+
+    public static List<GradeEntry> history(List<com.lms.assessment.domain.GradeEntry> history) {
+        return history.stream()
+                .map(e -> new GradeEntry(e.score(), e.comment(), e.graderId(), e.at(), e.undo()))
                 .toList();
     }
 
