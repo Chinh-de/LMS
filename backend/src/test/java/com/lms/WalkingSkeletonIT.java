@@ -1,9 +1,9 @@
 package com.lms;
 
-import com.lms.learning.application.usecase.CompleteLesson;
-import com.lms.learning.contracts.LessonCompleted;
-import com.lms.shared.application.EventPublisher;
-import com.lms.shared.application.UnitOfWork;
+import com.lms.application.usecase.learning.CompleteLesson;
+import com.lms.application.event.learning.LessonCompleted;
+import com.lms.application.shared.EventPublisher;
+import com.lms.application.shared.UnitOfWork;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
 import org.junit.jupiter.api.Test;
