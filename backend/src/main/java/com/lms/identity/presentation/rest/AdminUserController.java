@@ -1,16 +1,16 @@
 package com.lms.identity.presentation.rest;
 
-import com.lms.identity.application.usecase.ResetPasswordUseCase;
+import com.lms.identity.application.usecase.ResetPassword;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.GetMapping;
 import com.lms.shared.kernel.PageResult;
 import com.lms.shared.kernel.PageQuery;
-import com.lms.identity.application.usecase.ListUsersQuery;
-import com.lms.identity.application.usecase.UpdateUserUseCase;
+import com.lms.identity.application.usecase.ListUsers;
+import com.lms.identity.application.usecase.UpdateUser;
 import com.lms.identity.contracts.CurrentUserProvider;
-import com.lms.identity.domain.user.SystemRole;
-import com.lms.identity.domain.user.UserStatus;
+import com.lms.identity.application.usecase.AccountRole;
+import com.lms.identity.application.usecase.AccountStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.lms.identity.application.usecase.CreateAccountUseCase;
+import com.lms.identity.application.usecase.CreateAccount;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -33,27 +33,28 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/users")
 class AdminUserController {
 
-    record UpdateUserRequest(UserStatus status, SystemRole role) {}
+    record UpdateUserRequest(AccountStatus status, AccountRole role) {}
 
     record CreateUserRequest(@NotBlank @Email @Size(max = 254) String email,
                              @NotBlank @Size(max = 200) String displayName,
                              @NotBlank @Size(min = 8, max = 128) String password,
-                             @NotNull SystemRole role) {}
+                             @NotNull AccountRole role) {}
 
     record CreatedResponse(UUID id) {}
 
     record ResetPasswordRequest(@NotBlank @Size(min = 8, max = 128) String password) {}
 
+    record UserResponse(UUID id, String email, String displayName, AccountRole role, AccountStatus status) {}
 
-    private final CreateAccountUseCase accounts;
-    private final ResetPasswordUseCase resetPassword;
-    private final UpdateUserUseCase updateUser;
+    private final CreateAccount accounts;
+    private final ResetPassword resetPassword;
+    private final UpdateUser updateUser;
     private final CurrentUserProvider currentUser;
-    private final ListUsersQuery listUsers;
+    private final ListUsers listUsers;
 
-    AdminUserController(UpdateUserUseCase updateUser, CurrentUserProvider currentUser,
-                        ListUsersQuery listUsers, CreateAccountUseCase accounts,
-                        ResetPasswordUseCase resetPassword) {
+    AdminUserController(UpdateUser updateUser, CurrentUserProvider currentUser,
+                        ListUsers listUsers, CreateAccount accounts,
+                        ResetPassword resetPassword) {
         this.resetPassword = resetPassword;
         this.accounts = accounts;
         this.listUsers = listUsers;
@@ -62,12 +63,15 @@ class AdminUserController {
     }
 
     @GetMapping
-    PageResult<ListUsersQuery.Item> list(@RequestParam(required = false) String q,
-                                         @RequestParam(required = false) SystemRole role,
-                                         @RequestParam(required = false) UserStatus status,
-                                         @RequestParam(defaultValue = "0") int page,
-                                         @RequestParam(defaultValue = "20") int size) {
-        return listUsers.execute(q, role, status, new PageQuery(page, size));
+    PageResult<UserResponse> list(@RequestParam(required = false) String q,
+                                  @RequestParam(required = false) AccountRole role,
+                                  @RequestParam(required = false) AccountStatus status,
+                                  @RequestParam(defaultValue = "0") int page,
+                                  @RequestParam(defaultValue = "20") int size) {
+        var found = listUsers.execute(q, role, status, new PageQuery(page, size));
+        return new PageResult<>(found.items().stream()
+                .map(u -> new UserResponse(u.id(), u.email(), u.displayName(), u.role(), u.status()))
+                .toList(), found.page(), found.size(), found.total());
     }
 
     @PutMapping("/{userId}/password")
@@ -79,7 +83,7 @@ class AdminUserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     CreatedResponse create(@Valid @RequestBody CreateUserRequest request) {
-        var account = new CreateAccountUseCase.Account(
+        var account = new CreateAccount.Account(
                 request.email(), request.displayName(), request.password());
         return new CreatedResponse(accounts.createByAdmin(currentUser.require().id(), account, request.role()));
     }
@@ -87,7 +91,7 @@ class AdminUserController {
     @PatchMapping("/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@PathVariable UUID userId, @RequestBody UpdateUserRequest request) {
-        updateUser.execute(new UpdateUserUseCase.Command(
+        updateUser.execute(new UpdateUser.Command(
                 currentUser.require().id(), userId, request.status(), request.role()));
     }
 }

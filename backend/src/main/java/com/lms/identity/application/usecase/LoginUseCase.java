@@ -12,9 +12,7 @@ import com.lms.shared.kernel.TooManyRequestsException;
 import java.util.Locale;
 import java.util.Optional;
 
-public class LoginUseCase {
-
-    public record Command(String email, String password) {}
+public class LoginUseCase implements Login {
 
     private static final int MAX_ATTEMPTS = 5;
 
@@ -33,7 +31,8 @@ public class LoginUseCase {
         this.dummyHash = hasher.hash("no-such-user");
     }
 
-    public TokenIssuer.IssuedToken execute(Command command) {
+    @Override
+    public Result execute(Command command) {
         var key = command.email().strip().toLowerCase(Locale.ROOT);
         // Kiểm tra trước khi băm mật khẩu, nên request bị chặn không tốn CPU
         if (attempts.register(key) > MAX_ATTEMPTS) {
@@ -51,7 +50,8 @@ public class LoginUseCase {
             throw new DomainException("user_locked", "Tài khoản đã bị khóa");
         }
         attempts.reset(key);
-        return tokens.issue(user.get());
+        var token = tokens.issue(user.get());
+        return new Result(token.value(), token.expiresAt());
     }
 
     private Optional<User> find(String rawEmail) {

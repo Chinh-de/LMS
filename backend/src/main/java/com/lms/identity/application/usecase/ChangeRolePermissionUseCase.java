@@ -15,7 +15,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
-public class ChangeRolePermissionUseCase {
+public class ChangeRolePermissionUseCase implements ChangeRolePermission {
 
     private final UserRepository users;
     private final RolePermissionStore store;
@@ -34,7 +34,9 @@ public class ChangeRolePermissionUseCase {
         this.clock = clock;
     }
 
-    public void execute(UUID actorId, SystemRole role, Permission permission, boolean granted) {
+    @Override
+    public void execute(UUID actorId, AccountRole requested, Permission permission, boolean granted) {
+        var role = SystemRole.valueOf(requested.name());
         unitOfWork.execute(() -> {
             if (users.findById(actorId).filter(u -> u.allows(Permission.USER_MANAGE)).isEmpty()) {
                 throw new ForbiddenException("admin_required", "Chỉ admin được thực hiện");

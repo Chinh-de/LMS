@@ -12,8 +12,7 @@ import com.lms.shared.kernel.TooManyRequestsException;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** Việc mỗi người tự làm trên tài khoản của mình. */
-public class ProfileUseCases {
+public class ProfileUseCases implements ManageProfile {
 
     private static final int MAX_ATTEMPTS = 5;
 
@@ -30,10 +29,12 @@ public class ProfileUseCases {
         this.unitOfWork = unitOfWork;
     }
 
+    @Override
     public void rename(UUID userId, String displayName) {
         change(userId, user -> user.rename(displayName.strip()));
     }
 
+    @Override
     public void changePassword(UUID userId, String currentPassword, String newPassword) {
         // Người cầm được token cũng không được dò mật khẩu hiện tại không giới hạn
         var key = "password:" + userId;

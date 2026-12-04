@@ -1,8 +1,10 @@
 package com.lms.identity.presentation.rest;
 
-import com.lms.identity.application.usecase.GetProfileUseCase;
-import com.lms.identity.application.usecase.LoginUseCase;
+import com.lms.identity.application.usecase.GetProfile;
+import com.lms.identity.application.usecase.Login;
+import com.lms.identity.application.usecase.AccountRole;
 import com.lms.identity.contracts.CurrentUserProvider;
+import com.lms.shared.kernel.Permission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,14 +14,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.lms.identity.application.usecase.CreateAccountUseCase;
-import com.lms.identity.application.usecase.ProfileUseCases;
+import com.lms.identity.application.usecase.CreateAccount;
+import com.lms.identity.application.usecase.ManageProfile;
 import org.springframework.web.bind.annotation.PutMapping;
 import jakarta.validation.constraints.Email;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -37,20 +40,23 @@ class AuthController {
 
     record CreatedResponse(UUID id) {}
 
+    record ProfileResponse(UUID id, String email, String displayName, AccountRole role,
+                           Set<Permission> permissions) {}
+
     record RenameRequest(@NotBlank @Size(max = 200) String displayName) {}
 
     record PasswordRequest(@NotBlank @Size(max = 128) String currentPassword,
                            @NotBlank @Size(min = 8, max = 128) String newPassword) {}
 
-    private final ProfileUseCases profiles;
+    private final ManageProfile profiles;
 
-    private final CreateAccountUseCase accounts;
-    private final LoginUseCase login;
-    private final GetProfileUseCase getProfile;
+    private final CreateAccount accounts;
+    private final Login login;
+    private final GetProfile getProfile;
     private final CurrentUserProvider currentUser;
 
-    AuthController(LoginUseCase login, GetProfileUseCase getProfile, CurrentUserProvider currentUser,
-                   CreateAccountUseCase accounts, ProfileUseCases profiles) {
+    AuthController(Login login, GetProfile getProfile, CurrentUserProvider currentUser,
+                   CreateAccount accounts, ManageProfile profiles) {
         this.profiles = profiles;
         this.accounts = accounts;
         this.login = login;
@@ -60,14 +66,14 @@ class AuthController {
 
     @PostMapping("/login")
     LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        var token = login.execute(new LoginUseCase.Command(request.email(), request.password()));
+        var token = login.execute(new Login.Command(request.email(), request.password()));
         return new LoginResponse(token.value(), token.expiresAt());
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     CreatedResponse register(@Valid @RequestBody RegisterRequest request) {
-        return new CreatedResponse(accounts.register(new CreateAccountUseCase.Account(
+        return new CreatedResponse(accounts.register(new CreateAccount.Account(
                 request.email(), request.displayName(), request.password())));
     }
 
@@ -84,7 +90,9 @@ class AuthController {
     }
 
     @GetMapping("/me")
-    GetProfileUseCase.Profile me() {
-        return getProfile.execute(currentUser.require().id());
+    ProfileResponse me() {
+        var profile = getProfile.execute(currentUser.require().id());
+        return new ProfileResponse(profile.id(), profile.email(), profile.displayName(), profile.role(),
+                profile.permissions());
     }
 }

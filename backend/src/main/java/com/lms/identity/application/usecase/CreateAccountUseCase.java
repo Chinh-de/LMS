@@ -17,10 +17,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
-/** Hai đường tạo tài khoản: tự đăng ký (luôn là học viên) và quản trị viên tạo với vai trò bất kỳ. */
-public class CreateAccountUseCase {
-
-    public record Account(String email, String displayName, String password) {}
+public class CreateAccountUseCase implements CreateAccount {
 
     private final UserRepository users;
     private final PasswordHasher hasher;
@@ -38,11 +35,14 @@ public class CreateAccountUseCase {
         this.unitOfWork = unitOfWork;
     }
 
+    @Override
     public UUID register(Account account) {
         return unitOfWork.execute(() -> create(account, SystemRole.STUDENT));
     }
 
-    public UUID createByAdmin(UUID actorId, Account account, SystemRole role) {
+    @Override
+    public UUID createByAdmin(UUID actorId, Account account, AccountRole requested) {
+        var role = SystemRole.valueOf(requested.name());
         return unitOfWork.execute(() -> {
             if (users.findById(actorId).filter(u -> u.allows(Permission.USER_MANAGE)).isEmpty()) {
                 throw new ForbiddenException("admin_required", "Chỉ admin được thực hiện");
