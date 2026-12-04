@@ -1,5 +1,9 @@
 package com.lms.assessment;
 
+import com.lms.assessment.application.usecase.RemindDueAssignments;
+import com.lms.assessment.application.query.ViewGradingInbox;
+import com.lms.assessment.application.usecase.GiveAttemptFeedback;
+import com.lms.assessment.application.usecase.ManageAssignments;
 import com.lms.assessment.application.query.GradingInboxQuery;
 import com.lms.course.contracts.TaughtCourses;
 import com.lms.identity.contracts.UserDirectory;
@@ -54,14 +58,14 @@ class AssessmentConfig {
     }
 
     @Bean
-    RemindDueAssignmentsUseCase remindDueAssignmentsUseCase(AssignmentRepository assignments,
+    RemindDueAssignments remindDueAssignmentsUseCase(AssignmentRepository assignments,
                                                             UnitOfWork unitOfWork, EventPublisher publisher,
                                                             Clock clock) {
         return new RemindDueAssignmentsUseCase(assignments, unitOfWork, publisher, clock);
     }
 
     @Bean
-    GradingInboxQuery gradingInboxQuery(AssignmentRepository assignments, TaughtCourses courses,
+    ViewGradingInbox gradingInboxQuery(AssignmentRepository assignments, TaughtCourses courses,
                                         UserDirectory users) {
         return new GradingInboxQuery(assignments, courses, users);
     }
@@ -78,7 +82,7 @@ class AssessmentConfig {
     }
 
     @Bean
-    AttemptFeedbackUseCase attemptFeedbackUseCase(AttemptRepository attempts, QuizRepository quizzes,
+    GiveAttemptFeedback attemptFeedbackUseCase(AttemptRepository attempts, QuizRepository quizzes,
                                                   UnitOfWork unitOfWork, TextGenerator ai) {
         return new AttemptFeedbackUseCase(attempts, quizzes, unitOfWork, ai);
     }
@@ -89,7 +93,7 @@ class AssessmentConfig {
     }
 
     @Bean
-    AssignmentUseCases assignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
+    ManageAssignments assignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
                                           CourseStudents students, MediaAssetQuery assets,
                                           UnitOfWork unitOfWork, EventPublisher publisher, Clock clock,
                                           UserDirectory users) {

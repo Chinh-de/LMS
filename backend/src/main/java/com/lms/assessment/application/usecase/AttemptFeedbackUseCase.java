@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * Gợi ý ôn tập sau khi nộp. Không gửi đáp án đúng: câu hỏi còn dùng cho lượt sau, và AI không
  * có đáp án thì không thể lỡ lộ ra.
  */
-public class AttemptFeedbackUseCase {
+public class AttemptFeedbackUseCase implements GiveAttemptFeedback {
 
     private static final String INSTRUCTIONS = "Bạn là trợ giảng. Dựa vào kết quả từng câu, viết nhận xét "
             + "ngắn bằng tiếng Việt (tối đa 150 chữ): phần nào học viên đã nắm, phần nào cần ôn lại. "
@@ -38,6 +38,7 @@ public class AttemptFeedbackUseCase {
         this.ai = ai;
     }
 
+    @Override
     public String execute(UUID studentId, UUID attemptId) {
         // Đọc xong rồi mới gọi AI, để không giữ khóa dòng và kết nối CSDL trong lúc chờ
         var material = unitOfWork.execute(() -> describe(studentId, attemptId));
