@@ -16,6 +16,7 @@ import com.lms.application.api.course.LessonContentQuery;
 import com.lms.application.query.learning.LearningPageQuery;
 import com.lms.application.query.learning.ViewLearning;
 import com.lms.application.query.learning.MyEnrollmentsQuery;
+import com.lms.application.port.learning.StudentEnrollmentsReader;
 import com.lms.application.query.learning.ListMyEnrollments;
 import com.lms.application.usecase.learning.RecordWatch;
 import com.lms.application.usecase.learning.RecordWatchUseCase;
@@ -105,9 +106,8 @@ class LearningConfig {
     }
 
     @Bean
-    ListMyEnrollments listMyEnrollments(EnrollmentRepository enrollments, CourseSummaryQuery courses,
-                                        CourseOutlineQuery outlines) {
-        return new MyEnrollmentsQuery(enrollments, courses, outlines);
+    ListMyEnrollments listMyEnrollments(StudentEnrollmentsReader enrollments) {
+        return new MyEnrollmentsQuery(enrollments);
     }
 
     @Bean

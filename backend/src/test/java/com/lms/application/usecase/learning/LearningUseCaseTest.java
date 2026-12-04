@@ -18,8 +18,6 @@ import com.lms.kernel.DomainException;
 import com.lms.kernel.ForbiddenException;
 import com.lms.kernel.IntegrationEvent;
 import com.lms.kernel.NotFoundException;
-import com.lms.kernel.PageQuery;
-import com.lms.kernel.PageResult;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -53,10 +51,6 @@ class LearningUseCaseTest {
             return byId.values().stream()
                     .filter(e -> e.studentId().equals(studentId) && e.courseId().equals(courseId))
                     .findFirst();
-        }
-
-        public PageResult<Enrollment> findByStudent(UUID studentId, PageQuery page) {
-            throw new UnsupportedOperationException();
         }
 
         public List<Enrollment> findUnfinished(UUID courseId) {

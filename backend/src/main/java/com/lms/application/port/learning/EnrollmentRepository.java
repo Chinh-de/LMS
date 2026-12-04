@@ -2,8 +2,6 @@ package com.lms.application.port.learning;
 
 import com.lms.domain.learning.enrollment.Enrollment;
 
-import com.lms.kernel.PageQuery;
-import com.lms.kernel.PageResult;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,9 +15,6 @@ public interface EnrollmentRepository {
     Optional<Enrollment> findById(UUID id);
 
     Optional<Enrollment> findByStudentAndCourse(UUID studentId, UUID courseId);
-
-    /** Hoạt động gần nhất đứng trước. */
-    PageResult<Enrollment> findByStudent(UUID studentId, PageQuery page);
 
     /** Lượt học chưa hoàn thành khóa. */
     List<Enrollment> findUnfinished(UUID courseId);

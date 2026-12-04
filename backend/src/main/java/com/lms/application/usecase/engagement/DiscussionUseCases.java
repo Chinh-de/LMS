@@ -1,6 +1,5 @@
 package com.lms.application.usecase.engagement;
 
-import com.lms.application.api.course.TaughtCourses;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -24,7 +23,6 @@ import java.util.stream.Collectors;
 /** Hỏi đáp theo bài: học viên đang mở được bài, cùng giảng viên và trợ giảng. */
 public class DiscussionUseCases implements DiscussLessons {
 
-    private final TaughtCourses courses;
     private final PostStore posts;
     private final CourseMembershipQuery memberships;
     private final CourseParticipants participants;
@@ -32,9 +30,7 @@ public class DiscussionUseCases implements DiscussLessons {
     private final Clock clock;
 
     public DiscussionUseCases(PostStore posts, CourseMembershipQuery memberships,
-                              CourseParticipants participants, UserDirectory users, Clock clock,
-                              TaughtCourses courses) {
-        this.courses = courses;
+                              CourseParticipants participants, UserDirectory users, Clock clock) {
         this.posts = posts;
         this.memberships = memberships;
         this.participants = participants;
@@ -61,11 +57,10 @@ public class DiscussionUseCases implements DiscussLessons {
     @Override
     public PageResult<InboxItem> inbox(UUID actorId, UUID courseId, UUID lessonId, boolean unanswered,
                                        PageQuery page) {
-        var mine = courses.staffedBy(actorId);
-        if (courseId != null && !mine.contains(courseId)) {
+        if (courseId != null && memberships.roleOf(actorId, courseId).isEmpty()) {
             throw new ForbiddenException("not_course_staff", "Bạn không giảng dạy khóa này");
         }
-        var found = posts.questionsAcross(courseId == null ? mine : List.of(courseId), lessonId, unanswered, page);
+        var found = posts.questionsForStaff(actorId, courseId, lessonId, unanswered, page);
         var views = thread(found.items());
         var items = IntStream.range(0, views.size())
                 .mapToObj(i -> new InboxItem(found.items().get(i).courseId(), found.items().get(i).lessonId(),
@@ -81,11 +76,7 @@ public class DiscussionUseCases implements DiscussLessons {
         everyone.addAll(replies);
         var names = users.findByIds(everyone.stream().map(Post::authorId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
-        var staff = everyone.stream()
-                .map(p -> new Authorship(p.authorId(), p.courseId()))
-                .distinct()
-                .filter(a -> memberships.roleOf(a.userId(), a.courseId()).isPresent())
-                .collect(Collectors.toSet());
+        var staff = posts.writtenByStaff(everyone.stream().map(Post::id).toList());
         return questions.stream()
                 .map(question -> view(question, names, staff,
                         replies.stream()
@@ -104,11 +95,8 @@ public class DiscussionUseCases implements DiscussLessons {
         posts.markDeleted(postId);
     }
 
-    private record Authorship(UUID userId, UUID courseId) {}
-
-    private static PostView view(Post post, Map<UUID, String> names, Set<Authorship> staff, List<PostView> replies) {
-        return new PostView(post.id(), post.authorId(), names.get(post.authorId()),
-                staff.contains(new Authorship(post.authorId(), post.courseId())),
+    private static PostView view(Post post, Map<UUID, String> names, Set<UUID> staff, List<PostView> replies) {
+        return new PostView(post.id(), post.authorId(), names.get(post.authorId()), staff.contains(post.id()),
                 post.deleted() ? "" : post.body(), post.createdAt(), post.deleted(), replies);
     }
 

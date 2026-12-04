@@ -3,9 +3,6 @@ package com.lms.infrastructure.persistence.learning;
 import com.lms.application.port.learning.EnrollmentRepository;
 import com.lms.domain.learning.enrollment.Enrollment;
 import com.lms.kernel.ConflictException;
-import com.lms.kernel.PageQuery;
-import com.lms.kernel.PageResult;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,15 +39,6 @@ class JpaEnrollmentRepository implements EnrollmentRepository {
     public Optional<Enrollment> findByStudentAndCourse(UUID studentId, UUID courseId) {
         return jpa.findByStudentIdAndCourseId(studentId, courseId)
                 .filter(EnrollmentJpaEntity::active).map(EnrollmentJpaEntity::toDomain);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public PageResult<Enrollment> findByStudent(UUID studentId, PageQuery page) {
-        var found = jpa.findByStudentIdAndWithdrawnAtIsNullOrderByLastActivityAtDescIdAsc(
-                studentId, PageRequest.of(page.page(), page.size()));
-        return new PageResult<>(found.stream().map(EnrollmentJpaEntity::toDomain).toList(),
-                page.page(), page.size(), found.getTotalElements());
     }
 
     @Override

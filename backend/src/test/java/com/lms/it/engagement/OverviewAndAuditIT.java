@@ -58,6 +58,41 @@ class OverviewAndAuditIT {
     }
 
     @Test
+    void teachingNumbersSkipWithdrawnStudentsAndCoursesOnlyAssisted() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var own = CourseFixture.published(api, teacher, 1);
+        var other = api.newInstructor();
+        var assisted = CourseFixture.published(api, other, 1);
+        api.put("/api/v1/courses/" + assisted.courseId() + "/members", other.token(),
+                "{\"email\":\"" + teacher.email() + "\",\"role\":\"ASSISTANT\"}").andExpect(status().isNoContent());
+        var empty = api.post("/api/v1/courses", teacher.token(), "{\"title\":\"Nháp\"}")
+                .andExpect(status().isCreated());
+        String emptyId = ApiTestClient.read(empty, "$.id");
+        var stays = api.newStudent();
+        var leaves = api.newStudent();
+        for (var student : new ApiTestClient.TestUser[] {stays, leaves}) {
+            api.post("/api/v1/courses/" + own.courseId() + "/enrollments", student.token(), null)
+                    .andExpect(status().isCreated());
+        }
+        api.post("/api/v1/courses/" + assisted.courseId() + "/enrollments", stays.token(), null)
+                .andExpect(status().isCreated());
+        String leaving = ApiTestClient.read(api.get("/api/v1/enrollments", leaves.token()), "$.items[0].enrollmentId");
+        api.delete("/api/v1/enrollments/" + leaving, leaves.token()).andExpect(status().isNoContent());
+
+        api.get("/api/v1/teaching/overview", teacher.token())
+                .andExpect(jsonPath("$.courseCount").value(2))
+                .andExpect(jsonPath("$.publishedCount").value(1))
+                .andExpect(jsonPath("$.studentCount").value(1))
+                .andExpect(jsonPath("$.enrollmentCount").value(1))
+                .andExpect(jsonPath("$.topCourses[0].courseId").value(own.courseId()))
+                .andExpect(jsonPath("$.topCourses[0].students").value(1))
+                .andExpect(jsonPath("$.topCourses[1].courseId").value(emptyId))
+                .andExpect(jsonPath("$.topCourses[1].students").value(0))
+                .andExpect(jsonPath("$.monthly[5].enrollments").value(1));
+    }
+
+    @Test
     void adminActionsAreCountedAndRecordedInTheAuditLog() throws Exception {
         var api = new ApiTestClient(context);
         var admin = api.newAdmin();

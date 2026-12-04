@@ -10,6 +10,7 @@ import com.lms.application.query.assessment.ViewGradingInbox;
 import com.lms.application.usecase.assessment.GiveAttemptFeedback;
 import com.lms.application.usecase.assessment.ManageAssignments;
 import com.lms.application.query.assessment.GradingInboxQuery;
+import com.lms.application.port.assessment.GradingInboxReader;
 import com.lms.application.api.course.TaughtCourses;
 import com.lms.application.api.identity.UserDirectory;
 import com.lms.application.query.assessment.CourseScoresQuery;
@@ -70,9 +71,8 @@ class AssessmentConfig {
     }
 
     @Bean
-    ViewGradingInbox gradingInboxQuery(AssignmentRepository assignments, TaughtCourses courses,
-                                       UserDirectory users) {
-        return new GradingInboxQuery(assignments, courses, users);
+    ViewGradingInbox gradingInboxQuery(GradingInboxReader inbox, TaughtCourses courses) {
+        return new GradingInboxQuery(inbox, courses);
     }
 
     @Bean

@@ -1,6 +1,5 @@
 package com.lms.application.port.assessment;
 
-import java.util.Collection;
 import com.lms.domain.assessment.Assignment;
 import com.lms.domain.assessment.Submission;
 import com.lms.kernel.PageQuery;
@@ -40,10 +39,6 @@ public interface AssignmentRepository {
     PageResult<Submission> findSubmissions(UUID assignmentId, PageQuery page);
 
     List<Submission> findSubmissionsInCourse(UUID courseId);
-
-    /** Bài nộp của nhiều khóa, cũ nhất trước. {@code assignmentId} hay {@code graded} null nghĩa là không lọc. */
-    PageResult<Submission> findAcrossCourses(Collection<UUID> courseIds, UUID assignmentId, Boolean graded,
-                                             PageQuery page);
 
     /** Ném ConflictException nếu vừa có bài nộp khác được tạo cùng lúc. */
     void addSubmission(Submission submission);

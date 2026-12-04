@@ -12,9 +12,7 @@ import com.lms.domain.course.MemberRole;
 import com.lms.domain.course.Section;
 import com.lms.application.api.media.MediaUploadPolicy;
 
-import com.lms.application.api.course.CourseSummaryQuery;
 import com.lms.application.api.course.LessonContentQuery;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,7 +21,7 @@ import java.util.stream.IntStream;
 
 /** Cài đặt các câu hỏi chỉ đọc mà module course công bố cho module khác. */
 public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
-        CourseEnrollmentPolicy, CourseSummaryQuery, LessonContentQuery, MediaUploadPolicy {
+        CourseEnrollmentPolicy, LessonContentQuery, MediaUploadPolicy {
 
     private final CourseRepository courses;
 
@@ -36,15 +34,6 @@ public class CourseQueries implements CourseOutlineQuery, CourseMembershipQuery,
         return courses.findById(courseId)
                 .filter(Course::isPublished)
                 .map(CourseQueries::toOutline);
-    }
-
-    @Override
-    public List<CourseSummary> summaries(Collection<UUID> courseIds) {
-        // shortcut: mỗi khóa tải một lần, đủ cho một trang tối đa 100 mục; chậm thì thêm truy vấn theo lô
-        return courseIds.stream().distinct()
-                .flatMap(id -> courses.findById(id).stream())
-                .map(course -> new CourseSummary(course.id(), course.title(), course.isPublished()))
-                .toList();
     }
 
     @Override
