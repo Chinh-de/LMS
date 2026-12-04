@@ -6,7 +6,7 @@ import com.lms.course.contracts.CourseSummaryQuery;
 import com.lms.course.contracts.CourseSummaryQuery.CourseSummary;
 import com.lms.course.contracts.LessonContentQuery;
 import com.lms.course.contracts.LessonContentQuery.LessonDetail;
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.learning.application.usecase.CoursePath;
 import com.lms.learning.domain.enrollment.Enrollment;
 import com.lms.learning.domain.enrollment.LessonWatch;

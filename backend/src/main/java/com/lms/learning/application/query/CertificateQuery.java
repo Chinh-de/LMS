@@ -2,8 +2,8 @@ package com.lms.learning.application.query;
 
 import com.lms.course.contracts.CourseSummaryQuery;
 import com.lms.identity.contracts.UserDirectory;
-import com.lms.learning.application.port.CertificateRenderer;
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.CertificateRenderer;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.shared.kernel.DomainException;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;

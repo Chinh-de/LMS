@@ -3,7 +3,7 @@ package com.lms.learning.application.usecase;
 import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.course.contracts.LessonRef;
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.learning.domain.enrollment.Enrollment;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;

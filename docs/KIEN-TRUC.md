@@ -65,6 +65,8 @@ Chỉ phụ thuộc vào phần `contracts` của module khác.
 
 `domain` và `application` không import Spring, Jakarta, Hibernate hay Jackson.
 
+Mỗi chức năng đi qua input boundary, interactor, output boundary và presenter (ADR-0014).
+
 ## 5. Giao tiếp và dữ liệu
 
 - **Cần trả lời ngay:** gọi query trong `contracts`. Khi gọi thẳng sẽ tạo vòng thì đảo phụ thuộc bằng SPI,
@@ -117,6 +119,8 @@ bảng đọc (projection) cho thống kê, registry loại bài.
 | 0010 | Nhật ký quản trị qua event |
 | 0011 | Tính năng AI sau một port |
 | 0012 | Quản trị viên chỉnh quyền vai trò |
+| 0013 | Thêm payment, promotion, review, flashcard thành module riêng |
+| 0014 | Clean Architecture đầy đủ trong mỗi module |
 
 ## 9. Kiểm chứng
 

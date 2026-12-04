@@ -1,8 +1,12 @@
-package com.lms.learning.presentation.rest;
+package com.lms.learning.presentation.controller;
 
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.learning.application.usecase.CompleteLesson;
-import com.lms.learning.application.usecase.EnrollUseCase;
+import com.lms.learning.application.port.in.EnrollInputBoundary;
+import com.lms.learning.application.port.in.EnrollRequestData;
+import com.lms.learning.presentation.presenter.EnrollPresenter;
+import com.lms.learning.presentation.request.EnrollRequest;
+import com.lms.learning.presentation.response.EnrollViewModel;
 import com.lms.learning.application.usecase.WithdrawUseCase;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.HttpStatus;
@@ -19,16 +23,12 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 class EnrollmentController {
 
-    record EnrollRequest(String code) {}
-
-    record CreatedResponse(UUID id) {}
-
-    private final EnrollUseCase enroll;
+    private final EnrollInputBoundary enroll;
     private final WithdrawUseCase withdraw;
     private final CompleteLesson completeLesson;
     private final CurrentUserProvider currentUser;
 
-    EnrollmentController(EnrollUseCase enroll, CompleteLesson completeLesson,
+    EnrollmentController(EnrollInputBoundary enroll, CompleteLesson completeLesson,
                          CurrentUserProvider currentUser, WithdrawUseCase withdraw) {
         this.withdraw = withdraw;
         this.enroll = enroll;
@@ -38,11 +38,12 @@ class EnrollmentController {
 
     @PostMapping("/courses/{courseId}/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
-    CreatedResponse enroll(@PathVariable UUID courseId,
+    EnrollViewModel enroll(@PathVariable UUID courseId,
                            @RequestBody(required = false) EnrollRequest request) {
         var code = request == null ? null : request.code();
-        return new CreatedResponse(enroll.execute(
-                new EnrollUseCase.Command(currentUser.require().id(), courseId, code)));
+        var presenter = new EnrollPresenter();
+        enroll.execute(new EnrollRequestData(currentUser.require().id(), courseId, code), presenter);
+        return presenter.viewModel();
     }
 
     @DeleteMapping("/enrollments/{enrollmentId}")

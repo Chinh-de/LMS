@@ -1,4 +1,4 @@
-package com.lms.learning.application.port;
+package com.lms.learning.application.port.out;
 
 import java.time.Instant;
 import java.util.UUID;

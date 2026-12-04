@@ -1,10 +1,12 @@
 package com.lms.learning.application.usecase;
 
+import com.lms.learning.application.port.in.EnrollRequestData;
+
 import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.course.contracts.LessonRef;
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.learning.contracts.CourseCompleted;
 import com.lms.learning.contracts.LessonCompleted;
 import com.lms.learning.contracts.StudentEnrolled;
@@ -105,9 +107,11 @@ class LearningUseCaseTest {
     };
     private final Clock clock = Clock.systemUTC();
     private final CourseEnrollmentPolicy policy = (id, code) -> !"wrong".equals(code);
-    private final EnrollUseCase enroll =
-            new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
-                    (userId, permission) -> true, (userId, courseId) -> java.util.Optional.empty(),
+    private boolean mayEnroll = true;
+    private com.lms.course.contracts.CourseRole staffRole;
+    private final EnrollInteractor enroll =
+            new EnrollInteractor(enrollments, outlines, policy, unitOfWork, publisher, clock,
+                    (userId, permission) -> mayEnroll, (userId, courseId) -> Optional.ofNullable(staffRole),
                     purchases());
     private boolean priced;
     private boolean paid;
@@ -139,7 +143,23 @@ class LearningUseCaseTest {
     }
 
     private UUID enrolled() {
-        return enroll.execute(new EnrollUseCase.Command(student, courseId, null));
+        return enrollWith(student, courseId, null);
+    }
+
+    @Test
+    void anAccountWithoutTheEnrollPermissionIsRefused() {
+        mayEnroll = false;
+
+        assertThatThrownBy(this::enrolled).isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("học viên");
+    }
+
+    @Test
+    void courseStaffCannotEnrollInTheirOwnCourse() {
+        staffRole = com.lms.course.contracts.CourseRole.INSTRUCTOR;
+
+        assertThatThrownBy(this::enrolled).isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("phụ trách");
     }
 
     @Test
@@ -161,13 +181,13 @@ class LearningUseCaseTest {
 
     @Test
     void cannotEnrollInAnUnpublishedCourse() {
-        assertThatThrownBy(() -> enroll.execute(new EnrollUseCase.Command(student, UUID.randomUUID(), null)))
+        assertThatThrownBy(() -> enrollWith(student, UUID.randomUUID(), null))
                 .isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void rejectedEnrollmentCodeCreatesNothing() {
-        assertThatThrownBy(() -> enroll.execute(new EnrollUseCase.Command(student, courseId, "wrong")))
+        assertThatThrownBy(() -> enrollWith(student, courseId, "wrong"))
                 .isInstanceOf(ForbiddenException.class);
         assertThat(published).isEmpty();
     }
@@ -290,8 +310,15 @@ class LearningUseCaseTest {
         priced = true;
         paid = true;
 
-        enroll.execute(new EnrollUseCase.Command(student, courseId, "wrong"));
+        enrollWith(student, courseId, "wrong");
 
         assertThat(enrollments.exists(student, courseId)).isTrue();
+    }
+
+    private UUID enrollWith(UUID studentId, UUID courseId, String code) {
+        var presented = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        enroll.execute(new EnrollRequestData(studentId, courseId, code),
+                result -> presented.set(result.enrollmentId()));
+        return presented.get();
     }
 }

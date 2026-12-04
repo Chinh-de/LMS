@@ -5,6 +5,9 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /** Luật giữa các tầng bên trong module (docs/DAC-TA.md mục 6.3). */
@@ -50,4 +53,17 @@ class CleanArchitectureTest {
                     "com.lms..infrastructure..", "com.lms..presentation..",
                     "jakarta.persistence..")
             .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule interactorsImplementAnInputBoundary = classes()
+            .that().haveSimpleNameEndingWith("Interactor")
+            .should().implement(resideInAPackage("com.lms..application.port.in..")
+                    .and(simpleNameEndingWith("InputBoundary")));
+
+    /** Áp cho phần đã chuyển sang khuôn mới (ADR-0014); presentation/rest là phần chưa chuyển. */
+    @ArchTest
+    static final ArchRule controllersSeeOnlyInputBoundaries = noClasses()
+            .that().resideInAPackage("..presentation.controller..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "com.lms..domain..", "com.lms..application.port.out..");
 }
