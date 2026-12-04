@@ -1,6 +1,6 @@
 package com.lms.learning.presentation.event;
 
-import com.lms.learning.application.usecase.EnrollPaidStudentUseCase;
+import com.lms.learning.application.usecase.EnrollPaidStudent;
 import com.lms.payment.contracts.PaymentSucceeded;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -8,14 +8,15 @@ import org.springframework.stereotype.Component;
 @Component
 class PaymentSucceededListener {
 
-    private final EnrollPaidStudentUseCase enrollPaidStudent;
+    private final EnrollPaidStudent enrollPaidStudent;
 
-    PaymentSucceededListener(EnrollPaidStudentUseCase enrollPaidStudent) {
+    PaymentSucceededListener(EnrollPaidStudent enrollPaidStudent) {
         this.enrollPaidStudent = enrollPaidStudent;
     }
 
     @ApplicationModuleListener(id = "learning.on-payment-succeeded")
     void on(PaymentSucceeded event) {
-        enrollPaidStudent.execute(event.eventId(), event.userId(), event.courseId());
+        enrollPaidStudent.execute(
+                new EnrollPaidStudent.Command(event.eventId(), event.userId(), event.courseId()));
     }
 }

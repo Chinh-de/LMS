@@ -1,7 +1,7 @@
 package com.lms.learning.presentation.rest;
 
 import com.lms.identity.contracts.CurrentUserProvider;
-import com.lms.learning.application.query.CertificateQuery;
+import com.lms.learning.application.query.DownloadCertificate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,10 +14,10 @@ import java.util.UUID;
 @RestController
 class CertificateController {
 
-    private final CertificateQuery certificates;
+    private final DownloadCertificate certificates;
     private final CurrentUserProvider currentUser;
 
-    CertificateController(CertificateQuery certificates, CurrentUserProvider currentUser) {
+    CertificateController(DownloadCertificate certificates, CurrentUserProvider currentUser) {
         this.certificates = certificates;
         this.currentUser = currentUser;
     }

@@ -286,8 +286,8 @@ class LearningUseCaseTest {
     void aSuccessfulPaymentEnrollsOnceEvenIfDeliveredTwice() {
         var eventId = UUID.randomUUID();
 
-        enrollPaid.execute(eventId, student, courseId);
-        enrollPaid.execute(eventId, student, courseId);
+        enrollPaid.execute(new EnrollPaidStudent.Command(eventId, student, courseId));
+        enrollPaid.execute(new EnrollPaidStudent.Command(eventId, student, courseId));
 
         assertThat(enrollments.exists(student, courseId)).isTrue();
         assertThat(published).singleElement().isInstanceOf(StudentEnrolled.class);
@@ -298,7 +298,7 @@ class LearningUseCaseTest {
         enrolled();
         published.clear();
 
-        enrollPaid.execute(UUID.randomUUID(), student, courseId);
+        enrollPaid.execute(new EnrollPaidStudent.Command(UUID.randomUUID(), student, courseId));
 
         assertThat(published).isEmpty();
     }

@@ -2,6 +2,7 @@ package com.lms.learning.application.usecase;
 
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.domain.enrollment.WatchedSegments;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.DomainException;
@@ -27,6 +28,10 @@ public class RecordWatchUseCase implements RecordWatch {
 
     @Override
     public Result execute(Command command) {
+        // Đoạn sai bị từ chối trước khi mở transaction
+        var segments = command.segments().stream()
+                .map(s -> new WatchedSegments.Segment(s.from(), s.to()))
+                .toList();
         return unitOfWork.execute(() -> {
             var open = OpenLesson.load(enrollments, outlines, command.studentId(),
                     command.enrollmentId(), command.lessonId(), clock.instant());
@@ -36,7 +41,7 @@ public class RecordWatchUseCase implements RecordWatch {
             var enrollment = open.enrollment();
             var lessonIds = CoursePath.lessonIds(open.outline());
             enrollment.recordWatch(command.lessonId(), command.durationSeconds(),
-                    command.positionSeconds(), command.segments(), lessonIds, clock);
+                    command.positionSeconds(), segments, lessonIds, clock);
             enrollments.save(enrollment);
             ProgressEvents.publish(enrollment, publisher);
 

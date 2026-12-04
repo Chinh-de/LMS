@@ -10,7 +10,7 @@ import java.time.Clock;
 import java.util.UUID;
 
 /** Khi khóa đổi (ví dụ xóa bài), người đã học hết các bài còn lại được tính là học xong. */
-public class RefreshCompletionsUseCase {
+public class RefreshCompletionsUseCase implements RefreshCompletions {
 
     private final EnrollmentRepository enrollments;
     private final CourseOutlineQuery outlines;
@@ -30,9 +30,11 @@ public class RefreshCompletionsUseCase {
         this.clock = clock;
     }
 
-    public void execute(UUID eventId, UUID courseId) {
+    @Override
+    public void execute(Command command) {
         unitOfWork.execute(() -> {
-            consumer.runOnce(eventId, "learning.refresh-completions", () -> refresh(courseId));
+            consumer.runOnce(command.eventId(), "learning.refresh-completions",
+                    () -> refresh(command.courseId()));
             return null;
         });
     }
