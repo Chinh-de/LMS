@@ -20,10 +20,7 @@ import com.lms.shared.kernel.Permission;
 
 import java.util.UUID;
 
-public class UpdateUserUseCase {
-
-    /** {@code status} hoặc {@code role} bằng null nghĩa là giữ nguyên. */
-    public record Command(UUID actorId, UUID userId, UserStatus status, SystemRole role) {}
+public class UpdateUserUseCase implements UpdateUser {
 
     private final UserRepository users;
     private final UnitOfWork unitOfWork;
@@ -38,7 +35,10 @@ public class UpdateUserUseCase {
         this.unitOfWork = unitOfWork;
     }
 
+    @Override
     public void execute(Command command) {
+        var status = command.status() == null ? null : UserStatus.valueOf(command.status().name());
+        var role = command.role() == null ? null : SystemRole.valueOf(command.role().name());
         unitOfWork.execute(() -> {
             if (users.findById(command.actorId()).filter(u -> u.allows(Permission.USER_MANAGE)).isEmpty()) {
                 throw new ForbiddenException("admin_required", "Chỉ admin được thực hiện");
@@ -51,8 +51,8 @@ public class UpdateUserUseCase {
                     .orElseThrow(() -> new NotFoundException("user_not_found", "Không tìm thấy người dùng"));
             var events = new ArrayList<IntegrationEvent>();
             var email = user.email().value();
-            if (command.status() != null && command.status() != user.status()) {
-                boolean locked = command.status() == UserStatus.LOCKED;
+            if (status != null && status != user.status()) {
+                boolean locked = status == UserStatus.LOCKED;
                 if (locked) {
                     user.lock();
                 } else {
@@ -61,10 +61,10 @@ public class UpdateUserUseCase {
                 events.add(new AccountLockChanged(UUID.randomUUID(), clock.instant(), command.actorId(),
                         email, locked));
             }
-            if (command.role() != null && command.role() != user.role()) {
+            if (role != null && role != user.role()) {
                 events.add(new AccountRoleChanged(UUID.randomUUID(), clock.instant(), command.actorId(),
-                        email, user.role().name(), command.role().name()));
-                user.assignRole(command.role());
+                        email, user.role().name(), role.name()));
+                user.assignRole(role);
             }
             users.save(user);
             publisher.publish(events);

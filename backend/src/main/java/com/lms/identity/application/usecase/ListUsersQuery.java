@@ -6,12 +6,7 @@ import com.lms.identity.domain.user.UserStatus;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
 
-import java.util.UUID;
-
-/** Danh sách tài khoản cho quản trị viên; không bao giờ trả mật khẩu đã băm. */
-public class ListUsersQuery {
-
-    public record Item(UUID id, String email, String displayName, SystemRole role, UserStatus status) {}
+public class ListUsersQuery implements ListUsers {
 
     private final UserRepository users;
 
@@ -19,10 +14,14 @@ public class ListUsersQuery {
         this.users = users;
     }
 
-    public PageResult<Item> execute(String text, SystemRole role, UserStatus status, PageQuery page) {
-        var found = users.findPage(text == null ? "" : text.strip(), role, status, page);
+    @Override
+    public PageResult<Result> execute(String text, AccountRole role, AccountStatus status, PageQuery page) {
+        var found = users.findPage(text == null ? "" : text.strip(),
+                role == null ? null : SystemRole.valueOf(role.name()),
+                status == null ? null : UserStatus.valueOf(status.name()), page);
         return new PageResult<>(found.items().stream()
-                .map(u -> new Item(u.id(), u.email().value(), u.displayName(), u.role(), u.status()))
+                .map(u -> new Result(u.id(), u.email().value(), u.displayName(),
+                        AccountRole.valueOf(u.role().name()), AccountStatus.valueOf(u.status().name())))
                 .toList(), found.page(), found.size(), found.total());
     }
 }

@@ -14,8 +14,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
-/** Cấp mật khẩu mới cho người quên mật khẩu; hệ thống không có luồng quên mật khẩu qua email. */
-public class ResetPasswordUseCase {
+public class ResetPasswordUseCase implements ResetPassword {
 
     private final UserRepository users;
     private final PasswordHasher hasher;
@@ -32,6 +31,7 @@ public class ResetPasswordUseCase {
         this.clock = clock;
     }
 
+    @Override
     public void execute(UUID actorId, UUID userId, String newPassword) {
         unitOfWork.execute(() -> {
             if (users.findById(actorId).filter(u -> u.allows(Permission.USER_MANAGE)).isEmpty()) {
