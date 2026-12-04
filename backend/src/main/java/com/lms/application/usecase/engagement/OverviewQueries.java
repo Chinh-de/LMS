@@ -2,11 +2,10 @@ package com.lms.application.usecase.engagement;
 
 import com.lms.application.api.course.CourseStatistics;
 import com.lms.application.api.course.CourseSummaryQuery;
-import com.lms.application.api.course.TaughtCourses;
 import com.lms.application.api.identity.UserPermissions;
 import com.lms.application.api.identity.UserStatistics;
-import com.lms.application.api.learning.CourseParticipants;
 import com.lms.application.api.learning.EnrollmentStatistics;
+import com.lms.application.port.engagement.TeachingStatistics;
 import com.lms.kernel.ForbiddenException;
 import com.lms.kernel.Permission;
 
@@ -15,7 +14,6 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,49 +28,41 @@ public class OverviewQueries implements ViewOverviews {
     private static final int TOP = 5;
 
     private final UserPermissions permissions;
-    private final TaughtCourses taught;
+    private final TeachingStatistics teaching;
     private final CourseSummaryQuery courses;
-    private final CourseParticipants participants;
     private final UserStatistics users;
     private final CourseStatistics courseNumbers;
     private final EnrollmentStatistics enrollments;
     private final Clock clock;
 
-    public OverviewQueries(UserPermissions permissions, TaughtCourses taught, CourseSummaryQuery courses,
-                           CourseParticipants participants, UserStatistics users,
-                           CourseStatistics courseNumbers, EnrollmentStatistics enrollments, Clock clock) {
+    public OverviewQueries(UserPermissions permissions, TeachingStatistics teaching, CourseSummaryQuery courses,
+                           UserStatistics users, CourseStatistics courseNumbers, EnrollmentStatistics enrollments,
+                           Clock clock) {
         this.permissions = permissions;
-        this.taught = taught;
+        this.teaching = teaching;
         this.courses = courses;
-        this.participants = participants;
         this.users = users;
         this.courseNumbers = courseNumbers;
         this.enrollments = enrollments;
         this.clock = clock;
     }
 
-    // shortcut: tải từng khóa một; đủ cho vài chục khóa mỗi giảng viên, nhiều hơn thì cần truy vấn theo lô
     @Override
     public Teaching teaching(UUID actorId) {
         require(actorId, Permission.COURSE_CREATE, "Chỉ giảng viên được xem");
-        var summaries = courses.summaries(taught.taughtBy(actorId));
-        var people = new HashSet<UUID>();
-        var sizes = summaries.stream().map(course -> {
-            var ids = participants.studentIds(course.courseId());
-            people.addAll(ids);
-            return new CourseSize(course.courseId(), course.title(), ids.size());
-        }).toList();
-        var monthly = monthly(summaries.stream()
-                .flatMap(course -> participants.enrollmentDates(course.courseId()).stream())
-                .toList());
-        return new Teaching(summaries.size(),
-                summaries.stream().filter(CourseSummaryQuery.CourseSummary::published).count(),
-                people.size(), sizes.stream().mapToInt(CourseSize::students).sum(),
+        var taught = teaching.courses(actorId);
+        var sizes = taught.stream()
+                .map(course -> new CourseSize(course.courseId(), course.title(), course.students()))
+                .toList();
+        var since = firstMonth().atDay(1).atStartOfDay(ZONE).toInstant();
+        return new Teaching(taught.size(),
+                taught.stream().filter(TeachingStatistics.TaughtCourse::published).count(),
+                teaching.distinctStudents(actorId), sizes.stream().mapToInt(CourseSize::students).sum(),
                 sizes.stream()
                         .sorted(Comparator.comparingInt(CourseSize::students).reversed()
                                 .thenComparing(CourseSize::title))
                         .limit(TOP).toList(),
-                monthly);
+                monthly(teaching.enrollmentDatesSince(actorId, since)));
     }
 
     @Override

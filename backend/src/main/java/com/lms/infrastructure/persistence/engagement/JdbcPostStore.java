@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -61,14 +62,16 @@ class JdbcPostStore implements PostStore {
     }
 
     @Override
-    public PageResult<Post> questionsAcross(Collection<UUID> courseIds, UUID lessonId, boolean unanswered,
-                                            PageQuery page) {
-        if (courseIds.isEmpty()) {
-            return new PageResult<>(List.of(), page.page(), page.size(), 0);
+    public PageResult<Post> questionsForStaff(UUID staffId, UUID courseId, UUID lessonId, boolean unanswered,
+                                              PageQuery page) {
+        var where = new StringBuilder(" from posts p"
+                + " join course_members m on m.course_id = p.course_id and m.user_id = ?"
+                + " where p.parent_id is null and not p.deleted");
+        var args = new ArrayList<Object>(List.of(staffId));
+        if (courseId != null) {
+            where.append(" and p.course_id = ?");
+            args.add(courseId);
         }
-        var where = new StringBuilder(" from posts p where p.parent_id is null and not p.deleted"
-                + " and p.course_id in (" + String.join(",", Collections.nCopies(courseIds.size(), "?")) + ")");
-        var args = new ArrayList<Object>(courseIds);
         if (lessonId != null) {
             where.append(" and p.lesson_id = ?");
             args.add(lessonId);
@@ -83,6 +86,17 @@ class JdbcPostStore implements PostStore {
         var items = jdbc.query("select p.*" + where + " order by p.created_at desc, p.id limit ? offset ?",
                 ROW, args.toArray());
         return new PageResult<>(items, page.page(), page.size(), total);
+    }
+
+    @Override
+    public Set<UUID> writtenByStaff(Collection<UUID> postIds) {
+        if (postIds.isEmpty()) {
+            return Set.of();
+        }
+        var marks = String.join(",", Collections.nCopies(postIds.size(), "?"));
+        return Set.copyOf(jdbc.queryForList("select p.id from posts p"
+                + " join course_members m on m.course_id = p.course_id and m.user_id = p.author_id"
+                + " where p.id in (" + marks + ")", UUID.class, postIds.toArray()));
     }
 
     @Override

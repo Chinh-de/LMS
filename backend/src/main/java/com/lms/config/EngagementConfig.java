@@ -19,8 +19,8 @@ import com.lms.application.usecase.engagement.CourseReportQuery;
 import com.lms.application.usecase.engagement.AuditUseCases;
 import com.lms.application.usecase.engagement.OverviewQueries;
 import com.lms.application.port.engagement.AuditLog;
+import com.lms.application.port.engagement.TeachingStatistics;
 import com.lms.application.api.course.CourseStatistics;
-import com.lms.application.api.course.TaughtCourses;
 import com.lms.application.api.identity.UserPermissions;
 import com.lms.application.api.identity.UserStatistics;
 import com.lms.application.api.learning.EnrollmentStatistics;
@@ -75,9 +75,8 @@ class EngagementConfig {
 
     @Bean
     DiscussLessons discussionUseCases(PostStore posts, CourseMembershipQuery memberships,
-                                      CourseParticipants participants, UserDirectory users, Clock clock,
-                                      TaughtCourses courses) {
-        return new DiscussionUseCases(posts, memberships, participants, users, clock, courses);
+                                      CourseParticipants participants, UserDirectory users, Clock clock) {
+        return new DiscussionUseCases(posts, memberships, participants, users, clock);
     }
 
     @Bean
@@ -118,12 +117,11 @@ class EngagementConfig {
     }
 
     @Bean
-    ViewOverviews overviewQueries(UserPermissions permissions, TaughtCourses taught, CourseSummaryQuery courses,
-                                  CourseParticipants participants, UserStatistics users,
+    ViewOverviews overviewQueries(UserPermissions permissions, TeachingStatistics teaching,
+                                  CourseSummaryQuery courses, UserStatistics users,
                                   CourseStatistics courseNumbers, EnrollmentStatistics enrollments,
                                   Clock clock) {
-        return new OverviewQueries(permissions, taught, courses, participants, users, courseNumbers,
-                enrollments, clock);
+        return new OverviewQueries(permissions, teaching, courses, users, courseNumbers, enrollments, clock);
     }
 
     @Bean

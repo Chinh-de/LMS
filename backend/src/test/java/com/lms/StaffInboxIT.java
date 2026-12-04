@@ -71,9 +71,17 @@ class StaffInboxIT {
             api.get("/api/v1/teaching/submissions?graded=false", staff.token())
                     .andExpect(jsonPath("$.total").value(1))
                     .andExpect(jsonPath("$.items[0].assignmentTitle").value("Tiểu luận"))
+                    .andExpect(jsonPath("$.items[0].assignmentId").value(assignment))
+                    .andExpect(jsonPath("$.items[0].maxScore").value(10))
+                    .andExpect(jsonPath("$.items[0].studentId").value(student.id().toString()))
+                    .andExpect(jsonPath("$.items[0].studentName").value("Người dùng thử"))
+                    .andExpect(jsonPath("$.items[0].text").value("Bài"))
                     .andExpect(jsonPath("$.items[0].courseId").value(course.courseId()));
             api.get("/api/v1/teaching/questions?unanswered=true", staff.token())
                     .andExpect(jsonPath("$.total").value(1))
+                    .andExpect(jsonPath("$.items[0].courseId").value(course.courseId()))
+                    .andExpect(jsonPath("$.items[0].question.authorName").value("Người dùng thử"))
+                    .andExpect(jsonPath("$.items[0].question.fromStaff").value(false))
                     .andExpect(jsonPath("$.items[0].lessonId").value(lesson));
         }
         // Người ngoài không thấy gì, và không lọc được vào khóa của người khác
@@ -95,6 +103,12 @@ class StaffInboxIT {
                 .andExpect(status().isCreated());
         api.get("/api/v1/teaching/questions?unanswered=true", teacher.token()).andExpect(jsonPath("$.total").value(0));
         api.get("/api/v1/teaching/questions?courseId=" + course.courseId() + "&lessonId=" + lesson, teacher.token())
-                .andExpect(jsonPath("$.items[0].question.replies.length()").value(1));
+                .andExpect(jsonPath("$.items[0].question.replies.length()").value(1))
+                .andExpect(jsonPath("$.items[0].question.replies[0].fromStaff").value(true));
+        // Lọc theo khóa khác của người khác vẫn bị chặn dù người này có khóa riêng
+        var otherCourse = CourseFixture.published(api, outsider, 1);
+        api.get("/api/v1/teaching/questions?courseId=" + otherCourse.courseId(), teacher.token())
+                .andExpect(status().isForbidden());
+        api.get("/api/v1/teaching/questions", outsider.token()).andExpect(jsonPath("$.total").value(0));
     }
 }
