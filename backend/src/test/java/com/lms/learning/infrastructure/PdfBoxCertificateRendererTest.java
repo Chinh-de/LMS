@@ -1,6 +1,6 @@
 package com.lms.learning.infrastructure;
 
-import com.lms.learning.application.port.out.CertificateRenderer.Certificate;
+import com.lms.learning.application.port.CertificateRenderer.Certificate;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;

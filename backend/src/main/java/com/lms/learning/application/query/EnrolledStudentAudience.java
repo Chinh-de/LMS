@@ -3,7 +3,7 @@ package com.lms.learning.application.query;
 import com.lms.course.contracts.CourseAssetUsageQuery;
 import com.lms.course.contracts.CourseAssetUsageQuery.LessonUsage;
 import com.lms.course.contracts.CourseOutlineQuery;
-import com.lms.learning.application.port.out.EnrollmentRepository;
+import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.usecase.CoursePath;
 import com.lms.media.contracts.MediaAudience;
 

@@ -21,12 +21,12 @@ import com.lms.shared.application.IdempotentConsumer;
 import com.lms.course.contracts.CourseAssetUsageQuery;
 import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutlineQuery;
-import com.lms.learning.application.port.out.EnrollmentRepository;
+import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.query.EnrolledStudentAudience;
 import com.lms.learning.application.usecase.CompleteLesson;
 import com.lms.learning.application.usecase.CompleteLessonUseCase;
-import com.lms.learning.application.port.in.EnrollInputBoundary;
-import com.lms.learning.application.usecase.EnrollInteractor;
+import com.lms.learning.application.usecase.Enroll;
+import com.lms.learning.application.usecase.EnrollUseCase;
 import com.lms.learning.application.usecase.WithdrawUseCase;
 import com.lms.learning.infrastructure.RetryingCompleteLesson;
 import com.lms.shared.application.EventPublisher;
@@ -45,11 +45,11 @@ import java.time.Clock;
 class LearningConfig {
 
     @Bean
-    EnrollInputBoundary enroll(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
+    Enroll enroll(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
                                 CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
                                 EventPublisher publisher, Clock clock, UserPermissions permissions,
                                 CourseMembershipQuery memberships, CoursePurchases purchases) {
-        return new EnrollInteractor(enrollments, outlines, policy, unitOfWork, publisher, clock,
+        return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
                 permissions, memberships, purchases);
     }
 

@@ -1,12 +1,10 @@
 package com.lms.learning.application.usecase;
 
-import com.lms.learning.application.port.in.EnrollRequestData;
-
 import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutline;
 import com.lms.course.contracts.CourseOutlineQuery;
 import com.lms.course.contracts.LessonRef;
-import com.lms.learning.application.port.out.EnrollmentRepository;
+import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.contracts.CourseCompleted;
 import com.lms.learning.contracts.LessonCompleted;
 import com.lms.learning.contracts.StudentEnrolled;
@@ -109,8 +107,8 @@ class LearningUseCaseTest {
     private final CourseEnrollmentPolicy policy = (id, code) -> !"wrong".equals(code);
     private boolean mayEnroll = true;
     private com.lms.course.contracts.CourseRole staffRole;
-    private final EnrollInteractor enroll =
-            new EnrollInteractor(enrollments, outlines, policy, unitOfWork, publisher, clock,
+    private final Enroll enroll =
+            new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
                     (userId, permission) -> mayEnroll, (userId, courseId) -> Optional.ofNullable(staffRole),
                     purchases());
     private boolean priced;
@@ -143,7 +141,7 @@ class LearningUseCaseTest {
     }
 
     private UUID enrolled() {
-        return enrollWith(student, courseId, null);
+        return enroll.execute(new Enroll.Command(student, courseId, null));
     }
 
     @Test
@@ -181,13 +179,13 @@ class LearningUseCaseTest {
 
     @Test
     void cannotEnrollInAnUnpublishedCourse() {
-        assertThatThrownBy(() -> enrollWith(student, UUID.randomUUID(), null))
+        assertThatThrownBy(() -> enroll.execute(new Enroll.Command(student, UUID.randomUUID(), null)))
                 .isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void rejectedEnrollmentCodeCreatesNothing() {
-        assertThatThrownBy(() -> enrollWith(student, courseId, "wrong"))
+        assertThatThrownBy(() -> enroll.execute(new Enroll.Command(student, courseId, "wrong")))
                 .isInstanceOf(ForbiddenException.class);
         assertThat(published).isEmpty();
     }
@@ -310,15 +308,8 @@ class LearningUseCaseTest {
         priced = true;
         paid = true;
 
-        enrollWith(student, courseId, "wrong");
+        enroll.execute(new Enroll.Command(student, courseId, "wrong"));
 
         assertThat(enrollments.exists(student, courseId)).isTrue();
-    }
-
-    private UUID enrollWith(UUID studentId, UUID courseId, String code) {
-        var presented = new java.util.concurrent.atomic.AtomicReference<UUID>();
-        enroll.execute(new EnrollRequestData(studentId, courseId, code),
-                result -> presented.set(result.enrollmentId()));
-        return presented.get();
     }
 }

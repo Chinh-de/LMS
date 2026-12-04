@@ -1,4 +1,4 @@
-package com.lms.learning.application.port.out;
+package com.lms.learning.application.port;
 
 import com.lms.learning.domain.enrollment.Enrollment;
 
