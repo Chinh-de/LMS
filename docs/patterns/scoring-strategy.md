@@ -15,7 +15,7 @@ Thuật toán đổi theo cấu hình lúc chạy.
 ## Mã
 
 ### 1. Giao diện
-`backend/src/main/java/com/lms/assessment/domain/ScoringStrategy.java`
+`backend/src/main/java/com/lms/domain/assessment/ScoringStrategy.java`
 
 ```java
 /** Cách chấm một câu, trả về phần điểm từ 0 đến 1. Xem docs/patterns/scoring-strategy.md. */
@@ -26,7 +26,7 @@ public interface ScoringStrategy {
 ```
 
 ### 2. Hai thuật toán
-`backend/src/main/java/com/lms/assessment/domain/AllOrNothingScoring.java`
+`backend/src/main/java/com/lms/domain/assessment/AllOrNothingScoring.java`
 
 ```java
 /** Đúng hoàn toàn mới được điểm. */
@@ -51,7 +51,7 @@ class AllOrNothingScoring implements ScoringStrategy {
 }
 ```
 
-`backend/src/main/java/com/lms/assessment/domain/PartialCreditScoring.java`
+`backend/src/main/java/com/lms/domain/assessment/PartialCreditScoring.java`
 
 ```java
 /**
@@ -76,7 +76,7 @@ class PartialCreditScoring implements ScoringStrategy {
 ```
 
 ### 3. Chọn thuật toán
-`backend/src/main/java/com/lms/assessment/domain/ScoringMode.java`
+`backend/src/main/java/com/lms/domain/assessment/ScoringMode.java`
 
 ```java
 /** Giảng viên chọn cách chấm cho từng bài kiểm tra. */
@@ -98,7 +98,7 @@ public enum ScoringMode {
 ```
 
 ### 4. Context chỉ biết giao diện
-`backend/src/main/java/com/lms/assessment/domain/Attempt.java`
+`backend/src/main/java/com/lms/domain/assessment/Attempt.java`
 
 ```java
 /** Idempotent. Trả về true đúng một lần, khi bài vừa được nộp và chấm. */

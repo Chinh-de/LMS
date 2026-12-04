@@ -14,7 +14,7 @@ engagement thì có vòng phụ thuộc, mỗi bên nhận mới lại phải s�
 ## Mã
 
 ### 1. Nơi phát không biết ai nghe
-`backend/src/main/java/com/lms/learning/application/usecase/CompleteLessonUseCase.java`
+`backend/src/main/java/com/lms/application/usecase/learning/CompleteLessonUseCase.java`
 
 ```java
 @Override
@@ -44,7 +44,7 @@ public Result execute(Command command) {
 ```
 
 ### 2. Cài đặt của port phát event
-`backend/src/main/java/com/lms/shared/infrastructure/SpringEventPublisher.java`
+`backend/src/main/java/com/lms/infrastructure/SpringEventPublisher.java`
 
 ```java
 @Override
@@ -60,7 +60,7 @@ public void publish(Collection<? extends IntegrationEvent> events) {
 Phát ngoài transaction bị chặn ngay, vì event khi đó sẽ mất mà không ai biết.
 
 ### 3. Bên nghe
-`backend/src/main/java/com/lms/engagement/presentation/event/LearningEventsListener.java`
+`backend/src/main/java/com/lms/presentation/event/engagement/LearningEventsListener.java`
 
 ```java
 /**

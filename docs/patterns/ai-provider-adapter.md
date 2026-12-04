@@ -14,7 +14,7 @@ Claude (SDK Java) và Gemini (REST) khác nhau về định dạng yêu cầu, c
 ## Mã
 
 ### 1. Giao diện chung
-`backend/src/main/java/com/lms/shared/infrastructure/ai/ModelClient.java`
+`backend/src/main/java/com/lms/infrastructure/ai/ModelClient.java`
 
 ```java
 /** Một lượt gọi tới một nhà cung cấp. Mỗi nhà cung cấp có một adapter. */
@@ -29,7 +29,7 @@ interface ModelClient {
 ```
 
 ### 2. Adapter Claude
-`backend/src/main/java/com/lms/shared/infrastructure/ai/ClaudeClient.java`
+`backend/src/main/java/com/lms/infrastructure/ai/ClaudeClient.java`
 
 ```java
 @Override
@@ -68,7 +68,7 @@ public String complete(String instructions, String input, Map<String, Object> js
 ```
 
 ### 3. Adapter Gemini
-`backend/src/main/java/com/lms/shared/infrastructure/ai/GeminiClient.java`
+`backend/src/main/java/com/lms/infrastructure/ai/GeminiClient.java`
 
 ```java
 @Override
@@ -87,7 +87,7 @@ public String complete(String instructions, String input, Map<String, Object> js
 }
 ```
 
-`backend/src/main/java/com/lms/shared/infrastructure/ai/GeminiClient.java`
+`backend/src/main/java/com/lms/infrastructure/ai/GeminiClient.java`
 
 ```java
 private static String read(String body) {
@@ -123,7 +123,7 @@ private static String read(String body) {
 ```
 
 ### 4. Chọn adapter theo cấu hình
-`backend/src/main/java/com/lms/shared/infrastructure/ai/AiConfig.java`
+`backend/src/main/java/com/lms/infrastructure/ai/AiConfig.java`
 
 ```java
 /** Để trống model hoặc địa chỉ thì dùng giá trị mặc định của nhà cung cấp. */

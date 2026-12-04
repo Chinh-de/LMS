@@ -92,13 +92,13 @@ flowchart LR
 ```
 
 ### 2.4. Môi trường vận hành
-Backend Java 21, Spring Boot 4.1, Spring Modulith; PostgreSQL, Redis, object storage tương thích S3 (MinIO), FFmpeg
+Backend Java 21, Spring Boot 4.1, Spring Modulith (event); PostgreSQL, Redis, object storage tương thích S3 (MinIO), FFmpeg
 trong worker; web React, Vite, Tailwind v4, shadcn/ui; chạy bằng Docker Compose. Trình duyệt hiện đại.
 
 ### 2.5. Ràng buộc thiết kế
-- C-1: Modular Monolith, mỗi module theo Clean Architecture (ADR-0001, 0002).
-- C-2: Mỗi module một schema; không join hay foreign key chéo schema (ADR-0005).
-- C-3: Module chỉ dùng `contracts/` của nhau, không phụ thuộc vòng (ADR-0004).
+- C-1: Monolith theo Clean Architecture, package chia theo tầng (ADR-0015, 0002).
+- C-2: Một schema PostgreSQL `public` (ADR-0015).
+- C-3: Nghiệp vụ dùng nhau qua `application/api` và `application/event` (ADR-0015).
 - C-4: Một codebase, một JAR, hai profile `api` và `worker`.
 - C-5: Design pattern GoF chỉ dùng khi nghiệp vụ cần; pattern đã dùng ghi ở `docs/patterns/`.
 - C-6: Không dùng Kubernetes, message broker ngoài, Elasticsearch.
@@ -252,7 +252,7 @@ Cột **TT** (trạng thái): `Có` đã cài đặt; `Chưa` đang chờ phát 
 | NFR-05 | Bảo mật thanh toán | Webhook phải có chữ ký hợp lệ; khóa bí mật chỉ ở biến môi trường | Test của payment |
 | NFR-06 | Tin cậy | Event không mất khi tiến trình dừng; consumer idempotent | `EventReliabilityIT`, `infra/smoke/kill_worker.py` |
 | NFR-07 | Toàn vẹn | Cập nhật đồng thời không mất dữ liệu | `CompleteLessonIT` |
-| NFR-08 | Tính module | CI fail khi vượt ranh giới module hoặc sai hướng tầng | `ModularityTest`, `CleanArchitectureTest` |
+| NFR-08 | Tách tầng | CI fail khi sai hướng phụ thuộc giữa tầng | `CleanArchitectureTest` |
 | NFR-09 | Dễ mở rộng | Thêm cách chấm, kênh thông báo, cổng thanh toán bằng thêm code, không sửa use case | Review diff |
 | NFR-10 | Kiểm thử | Độ phủ `domain` và `application` từ 70% | JaCoCo trong `./mvnw verify` |
 | NFR-11 | Khả dụng giao diện | Theo `design-system/lms/MASTER.md`; dùng được bằng bàn phím | `pnpm check`, review |
@@ -261,8 +261,8 @@ NFR-01 và NFR-02 phải đo lại sau khi thêm module mới.
 
 ## 6. Thiết kế mức cao
 
-### 6.1. Kiến trúc và phụ thuộc module
-Mũi tên `A --> B`: A dùng contract của B. Mọi module dùng identity và shared (không vẽ).
+### 6.1. Kiến trúc và phụ thuộc giữa nghiệp vụ
+Mũi tên `A --> B`: A dùng API của B. Mọi nghiệp vụ dùng identity và kernel (không vẽ).
 ```mermaid
 flowchart LR
   engagement --> course & media & learning & assessment
@@ -283,21 +283,25 @@ flowchart LR
 
 Danh sách contract và event: `docs/contracts/`.
 
-### 6.3. Tầng trong module
+### 6.3. Tầng (ADR-0015)
 | Tầng | Được dùng |
 | --- | --- |
-| `domain` | `domain` cùng module, `shared/kernel` |
-| `application` | `domain`, `application`, `shared/kernel`, `shared/application`, `contracts` |
-| `presentation` | `presentation`, input interface của `application`, `contracts`, `shared/kernel`; không gọi `infrastructure` |
-| `infrastructure` | `application`, `domain`, `shared`, `contracts` |
-| `contracts` | Chỉ kiểu dữ liệu và interface thuần |
+| `kernel` | Không phụ thuộc gì trong `com.lms` |
+| `domain` | `domain`, `kernel` |
+| `application` | `domain`, `application`, `kernel` |
+| `presentation` | `presentation`, input interface của `application`, `application.api`, `application.event`, `kernel`; không gọi `infrastructure` |
+| `infrastructure` | `application`, `domain`, `kernel` |
+| `application.api`, `application.event` | Chỉ kiểu dữ liệu và interface thuần |
+| `config` | Mọi tầng (composition root) |
 
 `domain` và `application` không dùng framework. Use case quản lý transaction qua `UnitOfWork`, được gọi qua input
 interface (ADR-0014). `presentation` không phụ thuộc `domain`
 và `application.port` (ArchUnit kiểm).
 
 ### 6.4. Dữ liệu
-| Schema | Thực thể chính |
+Một schema `public`. Bảng theo nghiệp vụ:
+
+| Nghiệp vụ | Thực thể chính |
 | --- | --- |
 | identity | tài khoản, quyền vai trò |
 | course | khóa, chương, bài, thành viên, danh mục |
@@ -310,7 +314,7 @@ và `application.port` (ArchUnit kiểm).
 | review | đánh giá |
 | flashcard | bộ thẻ, thẻ, trạng thái ôn |
 
-Tham chiếu giữa schema chỉ bằng ID.
+Được dùng foreign key giữa bảng của các nghiệp vụ.
 
 ### 6.5. Trạng thái chính
 ```mermaid
@@ -370,7 +374,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Unit | JUnit 5, AssertJ | domain, use case với fake |
 | Tích hợp | Testcontainers, MockMvc | persistence, REST, event |
-| Kiến trúc | Spring Modulith, ArchUnit | ranh giới module và tầng |
+| Kiến trúc | ArchUnit | hướng phụ thuộc giữa tầng |
 | Đầu cuối | `WalkingSkeletonIT`, Playwright | luồng xuyên module |
 | Tải, chịu lỗi | k6, `kill_worker.py` | NFR-01, 02, 06 |
 

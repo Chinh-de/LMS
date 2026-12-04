@@ -13,7 +13,7 @@ Một thông báo đi qua nhiều kênh, bật tắt theo cấu hình `lms.notif
 ## Mã
 
 ### 1. Giao diện
-`backend/src/main/java/com/lms/engagement/application/port/NotificationChannel.java`
+`backend/src/main/java/com/lms/application/port/engagement/NotificationChannel.java`
 
 ```java
 /**
@@ -30,7 +30,7 @@ public interface NotificationChannel {
 ```
 
 ### 2. Kênh email chỉ xếp hàng chờ
-`backend/src/main/java/com/lms/engagement/infrastructure/notification/EmailChannel.java`
+`backend/src/main/java/com/lms/infrastructure/notification/engagement/EmailChannel.java`
 
 ```java
 /** Chỉ xếp email vào hàng chờ; worker gửi sau, nên máy chủ thư hỏng không chặn kênh khác. */
@@ -56,20 +56,20 @@ public class EmailChannel implements NotificationChannel {
 ```
 
 ### 3. Kênh trong ứng dụng
-`backend/src/main/java/com/lms/engagement/infrastructure/notification/InAppChannel.java`
+`backend/src/main/java/com/lms/infrastructure/notification/engagement/InAppChannel.java`
 
 ```java
 @Override
 public void deliver(Notification n, UserSummary recipient) {
     jdbc.update("""
-            insert into engagement.notifications (id, recipient_id, course_id, title, body, created_at)
+            insert into notifications (id, recipient_id, course_id, title, body, created_at)
             values (?, ?, ?, ?, ?, ?)""",
             n.id(), n.recipientId(), n.courseId(), n.title(), n.body(), Timestamp.from(n.createdAt()));
 }
 ```
 
 ### 4. Context
-`backend/src/main/java/com/lms/engagement/application/usecase/NotifyUseCase.java`
+`backend/src/main/java/com/lms/application/usecase/engagement/NotifyUseCase.java`
 
 ```java
 @Override
@@ -81,7 +81,7 @@ public void execute(Command command) {
 }
 ```
 
-`backend/src/main/java/com/lms/engagement/application/usecase/NotifyUseCase.java`
+`backend/src/main/java/com/lms/application/usecase/engagement/NotifyUseCase.java`
 
 ```java
 private void deliver(Command command) {

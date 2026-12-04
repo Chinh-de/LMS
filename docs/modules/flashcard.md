@@ -1,5 +1,5 @@
 # Đặc tả module flashcard
-**Chủ:** Phong (@LeTrungPhong). **Review chéo:** Mirinda (@NSM177). Schema: `flashcard`.
+**Chủ:** Phong (@LeTrungPhong). **Review chéo:** Mirinda (@NSM177).
 
 ## Trách nhiệm
 Bộ thẻ gắn với khóa, thẻ hai mặt, ôn ngắt quãng (Leitner), danh sách thẻ đến hạn; tùy chọn: AI soạn thẻ nháp
@@ -40,7 +40,7 @@ Bộ thẻ và thẻ -> lịch ôn -> persistence -> REST -> web -> AI.
 | `POST /decks/{deckId}/drafts` (tùy chọn) | quản lý khóa | `{lessonId}` | `[{front, back}]`, chưa lưu |
 | `POST /cards/{cardId}/review` | người học, thành viên | `{remembered}` | `{box, dueAt}` |
 
-## Dữ liệu (schema `flashcard`)
+## Dữ liệu
 - `decks(id pk, course_id, title, created_at)`
 - `cards(id pk, deck_id fk, front, back, position)`
 - `review_states(user_id, card_id fk, box, due_at, version, primary key (user_id, card_id))`
@@ -59,6 +59,7 @@ AI soạn thẻ nháp từ bài đọc qua `TextGenerator`; người soạn duy�
 ## Quy ước chung
 - Mỗi use case có input interface; không presenter (ADR-0014).
 - API có tiền tố `/api/v1`, JSON camelCase; lỗi theo `ApiExceptionHandler`. Phân trang dùng `PageQuery`, `PageResult`.
-- Bảng nằm trong schema của module; migration đầu tiên có `create schema`. Không FK sang schema khác.
+- Code đặt theo tầng (ADR-0015): `domain/flashcard/`, `application/{usecase,query,port}/flashcard/`, `infrastructure/<loại>/flashcard/`, `presentation/rest/flashcard/`, bean trong `config/FlashcardConfig.java`. Interface, DTO nghiệp vụ khác dùng ở `application/api/flashcard/`, event ở `application/event/flashcard/`.
+- Bảng nằm trong schema `public`, migration `V<yyyyMMddHHmm>__flashcard_<việc>.sql`, không `create schema`. Được dùng FK tới bảng của nghiệp vụ khác.
 - Quyền kiểm tra trong use case. Không có quyền thì `ForbiddenException`, không thấy thì `NotFoundException`.
 - Web: code ở `web/src/features/flashcard/`, kiểu dữ liệu trong `features/flashcard/types.ts`, gọi API qua `shared/api/http.ts`.

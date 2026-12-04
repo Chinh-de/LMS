@@ -1,5 +1,5 @@
 # Đặc tả module payment
-**Chủ:** Phúc (@minucedev). **Review chéo:** Huy (@HuyTrieuNg). Schema: `payment`.
+**Chủ:** Phúc (@minucedev). **Review chéo:** Huy (@HuyTrieuNg).
 
 ## Trách nhiệm
 Giá khóa (VND), đơn hàng `PENDING` -> `PAID` | `FAILED` | `EXPIRED`, cổng thanh toán sau port `PaymentGateway`
@@ -48,7 +48,7 @@ Giá khóa + `CoursePurchases` thật -> đơn hàng -> cổng giả lập + web
 
 `order`: `{id, courseId, courseTitle, priceVnd, discountVnd, amountVnd, couponCode, status, createdAt}`.
 
-## Dữ liệu (schema `payment`)
+## Dữ liệu
 - `course_prices(course_id pk, amount_vnd, updated_at)`
 - `orders(id pk, user_id, course_id, price_vnd, discount_vnd, amount_vnd, coupon_code, status, gateway, gateway_ref,
   created_at, paid_at, version)`; unique một phần `(user_id, course_id) where status = 'PENDING'`.
@@ -78,6 +78,7 @@ Học viên đã đăng ký trước khi khóa có giá vẫn giữ quyền họ
 ## Quy ước chung
 - Mỗi use case có input interface; không presenter (ADR-0014).
 - API có tiền tố `/api/v1`, JSON camelCase; lỗi theo `ApiExceptionHandler`. Phân trang dùng `PageQuery`, `PageResult`.
-- Bảng nằm trong schema của module; migration đầu tiên có `create schema`. Không FK sang schema khác.
+- Code đặt theo tầng (ADR-0015): `domain/payment/`, `application/{usecase,query,port}/payment/`, `infrastructure/<loại>/payment/`, `presentation/rest/payment/`, bean trong `config/PaymentConfig.java`. Interface, DTO nghiệp vụ khác dùng ở `application/api/payment/`, event ở `application/event/payment/`.
+- Bảng nằm trong schema `public`, migration `V<yyyyMMddHHmm>__payment_<việc>.sql`, không `create schema`. Được dùng FK tới bảng của nghiệp vụ khác.
 - Quyền kiểm tra trong use case. Không có quyền thì `ForbiddenException`, không thấy thì `NotFoundException`.
 - Web: code ở `web/src/features/payment/`, kiểu dữ liệu trong `features/payment/types.ts`, gọi API qua `shared/api/http.ts`.

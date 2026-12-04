@@ -16,6 +16,6 @@ Closes #
 - [ ] Một mục đích, một module, ≤ 400 dòng mã sản phẩm
 - [ ] Test viết trước và đã thấy fail
 - [ ] `./mvnw verify` / `pnpm check` xanh với phần đã sửa
-- [ ] Không đổi `contracts/` (hoặc: có issue contract-change và bên dùng duyệt)
+- [ ] Không đổi `application/api/`, `application/event/` (hoặc: có issue contract-change và bên dùng duyệt)
 - [ ] Đổi kiến trúc có ADR; có pattern thì có `docs/patterns/`
 - [ ] Không có dòng ghi công AI, không có `.env` hay khóa bí mật

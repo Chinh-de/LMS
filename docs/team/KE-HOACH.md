@@ -15,7 +15,8 @@ Quy trình: `CONTRIBUTING.md` (người), `AGENTS.md` (agent). Contract: `docs/c
 - Code 6 module cũ chạy được ngay. Contract của `payment` có sẵn kèm stub: mọi khóa miễn phí, không mã nào hợp lệ.
 - Mỗi người chỉ sửa module của mình và `web/src/features/<module>/`. File chung duy nhất được thêm dòng:
   `web/src/app/routes.tsx`, `docs/contracts/`, Postman.
-- Migration đặt tên `V<yyyyMMddHHmm>__<module>_<việc>.sql`, tạo schema của module ở file đầu tiên.
+- Code đặt theo tầng (ADR-0015, `AGENTS.md`). Migration đặt tên `V<yyyyMMddHHmm>__<nghiệp vụ>_<việc>.sql`,
+  bảng ở schema `public`, không tạo schema.
 - Test tích hợp xuyên module do Định giữ.
 
 Đặc tả từng module mới (luật, API, bảng, tiêu chí chấp nhận): `docs/modules/`. Route, menu, quyền, cấu hình và chỗ

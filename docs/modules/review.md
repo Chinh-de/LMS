@@ -1,5 +1,5 @@
 # Đặc tả module review
-**Chủ:** Mirinda (@NSM177). **Review chéo:** Phong (@LeTrungPhong). Schema: `review`.
+**Chủ:** Mirinda (@NSM177). **Review chéo:** Phong (@LeTrungPhong).
 
 ## Trách nhiệm
 Chấm 1-5 sao và nhận xét khóa, điểm trung bình, phân trang; admin ẩn đánh giá vi phạm.
@@ -37,7 +37,7 @@ Domain + use case -> persistence -> REST -> web.
 
 `review`: `{id, courseId, authorName, rating, comment, updatedAt}`. Không trả email.
 
-## Dữ liệu (schema `review`)
+## Dữ liệu
 - `reviews(id pk, course_id, user_id, rating, comment, hidden, created_at, updated_at, version)`;
   unique `(course_id, user_id)`; check `rating between 1 and 5`.
 
@@ -53,6 +53,7 @@ Domain + use case -> persistence -> REST -> web.
 ## Quy ước chung
 - Mỗi use case có input interface; không presenter (ADR-0014).
 - API có tiền tố `/api/v1`, JSON camelCase; lỗi theo `ApiExceptionHandler`. Phân trang dùng `PageQuery`, `PageResult`.
-- Bảng nằm trong schema của module; migration đầu tiên có `create schema`. Không FK sang schema khác.
+- Code đặt theo tầng (ADR-0015): `domain/review/`, `application/{usecase,query,port}/review/`, `infrastructure/<loại>/review/`, `presentation/rest/review/`, bean trong `config/ReviewConfig.java`. Interface, DTO nghiệp vụ khác dùng ở `application/api/review/`, event ở `application/event/review/`.
+- Bảng nằm trong schema `public`, migration `V<yyyyMMddHHmm>__review_<việc>.sql`, không `create schema`. Được dùng FK tới bảng của nghiệp vụ khác.
 - Quyền kiểm tra trong use case. Không có quyền thì `ForbiddenException`, không thấy thì `NotFoundException`.
 - Web: code ở `web/src/features/review/`, kiểu dữ liệu trong `features/review/types.ts`, gọi API qua `shared/api/http.ts`.

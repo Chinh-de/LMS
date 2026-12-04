@@ -14,7 +14,7 @@ AWS SDK có kiểu, lỗi và cách gọi riêng. Use case chỉ cần cấp lin
 ## Mã
 
 ### 1. Giao diện ứng dụng cần
-`backend/src/main/java/com/lms/media/application/port/MediaStorage.java`
+`backend/src/main/java/com/lms/application/port/media/MediaStorage.java`
 
 ```java
 /** Nơi lưu file, độc lập với nhà cung cấp. */
@@ -58,7 +58,7 @@ public interface MediaStorage {
 ```
 
 ### 2. Adapter chuyển lời gọi sang SDK
-`backend/src/main/java/com/lms/media/infrastructure/storage/S3MediaStorage.java`
+`backend/src/main/java/com/lms/infrastructure/storage/media/S3MediaStorage.java`
 
 ```java
 @Override
@@ -70,7 +70,7 @@ public URI presignUpload(String key, String contentType, long size, Duration ttl
 }
 ```
 
-`backend/src/main/java/com/lms/media/infrastructure/storage/S3MediaStorage.java`
+`backend/src/main/java/com/lms/infrastructure/storage/media/S3MediaStorage.java`
 
 ```java
 @Override

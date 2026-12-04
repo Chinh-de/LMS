@@ -1,5 +1,7 @@
 # ADR-0002: Clean Architecture trong từng module
 
+> Từ ADR-0015: package chia theo tầng ở gốc thay vì trong từng module; `<Module>Config` chuyển về `config/`.
+
 **Trạng thái:** chấp nhận (01/12/2026)
 
 **Bối cảnh:** cần test quy tắc nghiệp vụ không cần CSDL và thay được công nghệ lưu trữ.

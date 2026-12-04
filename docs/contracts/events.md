@@ -1,6 +1,6 @@
 # Integration event
 
-Mọi event là `record` trong `contracts/` của module phát, có `eventId` và `occurredAt`, ghi cùng transaction với dữ
+Mọi event là `record` trong `application/event/<nghiệp vụ>/` của bên phát, có `eventId` và `occurredAt`, ghi cùng transaction với dữ
 liệu (outbox, ADR-0006), giao ít nhất một lần, không bảo đảm thứ tự. Bên nghe phải idempotent.
 
 | Event | Phát bởi | Dữ liệu (ngoài `eventId`, `occurredAt`) | Bên nghe |

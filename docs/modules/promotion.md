@@ -1,11 +1,11 @@
 # Đặc tả module promotion
-**Chủ:** Huy (@HuyTrieuNg). **Review chéo:** Phúc (@minucedev). Schema: `promotion`.
+**Chủ:** Huy (@HuyTrieuNg). **Review chéo:** Phúc (@minucedev).
 
 ## Trách nhiệm
 Mã giảm giá theo phần trăm hoặc số tiền, hạn dùng, giới hạn lượt, phạm vi theo khóa; ghi lượt đã dùng.
 
 ## Contract
-Cài đặt `payment.contracts.DiscountPolicy`; nghe `payment.contracts.PaymentSucceeded`. Không có contract riêng.
+Cài đặt `application.api.payment.DiscountPolicy`; nghe `application.event.payment.PaymentSucceeded`. Không có contract riêng.
 Khi payment chưa phát event, test bằng event tự tạo.
 
 ## Bất biến
@@ -34,7 +34,7 @@ Quyền: `UserPermissions.allows(userId, PROMOTION_MANAGE)`, người dùng hi�
 
 `coupon`: các trường trên cùng `id, active, used`. Học viên không gọi API của promotion; payment hỏi qua `DiscountPolicy`.
 
-## Dữ liệu (schema `promotion`)
+## Dữ liệu
 - `coupons(id pk, code unique, type, value, starts_at, ends_at, max_uses, course_id, active, version)`
 - `redemptions(order_id pk, coupon_id, user_id, course_id, redeemed_at)`
 
@@ -54,6 +54,7 @@ Nhiều đơn đang chờ cùng một mã có thể vượt giới hạn lượt
 ## Quy ước chung
 - Mỗi use case có input interface; không presenter (ADR-0014).
 - API có tiền tố `/api/v1`, JSON camelCase; lỗi theo `ApiExceptionHandler`. Phân trang dùng `PageQuery`, `PageResult`.
-- Bảng nằm trong schema của module; migration đầu tiên có `create schema`. Không FK sang schema khác.
+- Code đặt theo tầng (ADR-0015): `domain/promotion/`, `application/{usecase,query,port}/promotion/`, `infrastructure/<loại>/promotion/`, `presentation/rest/promotion/`, bean trong `config/PromotionConfig.java`. Interface, DTO nghiệp vụ khác dùng ở `application/api/promotion/`, event ở `application/event/promotion/`.
+- Bảng nằm trong schema `public`, migration `V<yyyyMMddHHmm>__promotion_<việc>.sql`, không `create schema`. Được dùng FK tới bảng của nghiệp vụ khác.
 - Quyền kiểm tra trong use case. Không có quyền thì `ForbiddenException`, không thấy thì `NotFoundException`.
 - Web: code ở `web/src/features/promotion/`, kiểu dữ liệu trong `features/promotion/types.ts`, gọi API qua `shared/api/http.ts`.
