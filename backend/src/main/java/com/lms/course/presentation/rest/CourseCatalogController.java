@@ -1,7 +1,10 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.port.CourseCatalog;
-import com.lms.course.application.query.PublicCourseQuery;
+import com.lms.course.application.query.BrowsePublicCourses;
+import com.lms.course.application.query.ListManagedCourses;
+import com.lms.course.contracts.CourseRole;
+import java.net.URI;
+import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.shared.kernel.PageQuery;
@@ -17,42 +20,69 @@ import java.util.UUID;
 @RequestMapping("/api/v1/courses")
 class CourseCatalogController {
 
-    private final CourseCatalog catalog;
-    private final PublicCourseQuery publicCourses;
+    record CardResponse(UUID id, String title, String summary, String categoryName, URI coverUrl,
+                        String subject) {}
+
+    record LessonTitleResponse(String title, String type) {}
+
+    record SectionResponse(String title, List<LessonTitleResponse> lessons) {}
+
+    record PreviewResponse(UUID id, String title, String summary, String description, String categoryName,
+                           URI coverUrl, List<String> instructors, boolean requiresCode,
+                           List<SectionResponse> sections) {}
+
+    record ManagedCourseResponse(UUID id, String title, String status, CourseRole myRole) {}
+
+    private final ListManagedCourses managedCourses;
+    private final BrowsePublicCourses publicCourses;
     private final CurrentUserProvider currentUser;
 
-    CourseCatalogController(CourseCatalog catalog, PublicCourseQuery publicCourses,
+    CourseCatalogController(ListManagedCourses managedCourses, BrowsePublicCourses publicCourses,
                             CurrentUserProvider currentUser) {
-        this.catalog = catalog;
+        this.managedCourses = managedCourses;
         this.publicCourses = publicCourses;
         this.currentUser = currentUser;
     }
 
     /** Công khai, xem SecurityConfig. */
     @GetMapping
-    PageResult<PublicCourseQuery.Card> published(@RequestParam(required = false) UUID categoryId,
+    PageResult<CardResponse> published(@RequestParam(required = false) UUID categoryId,
                                                  @RequestParam(defaultValue = "") String subject,
                                                  @RequestParam(defaultValue = "") String q,
                                                  @RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "20") int size) {
-        return publicCourses.search(categoryId, subject, q, new PageQuery(page, size));
+        var found = publicCourses.search(categoryId, subject, q, new PageQuery(page, size));
+        return new PageResult<>(found.items().stream()
+                .map(c -> new CardResponse(c.id(), c.title(), c.summary(), c.categoryName(), c.coverUrl(),
+                        c.subject()))
+                .toList(), found.page(), found.size(), found.total());
     }
 
     /** Công khai, xem SecurityConfig. */
     @GetMapping("/subjects")
-    java.util.List<String> subjects() {
+    List<String> subjects() {
         return publicCourses.subjects();
     }
 
     /** Công khai, xem SecurityConfig. */
     @GetMapping("/{courseId}/preview")
-    PublicCourseQuery.Preview preview(@PathVariable UUID courseId) {
-        return publicCourses.preview(courseId);
+    PreviewResponse preview(@PathVariable UUID courseId) {
+        var p = publicCourses.preview(courseId);
+        var sections = p.sections().stream()
+                .map(s -> new SectionResponse(s.title(), s.lessons().stream()
+                        .map(l -> new LessonTitleResponse(l.title(), l.type()))
+                        .toList()))
+                .toList();
+        return new PreviewResponse(p.id(), p.title(), p.summary(), p.description(), p.categoryName(),
+                p.coverUrl(), p.instructors(), p.requiresCode(), sections);
     }
 
     @GetMapping("/mine")
-    PageResult<CourseCatalog.ManagedCourse> mine(@RequestParam(defaultValue = "0") int page,
+    PageResult<ManagedCourseResponse> mine(@RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "20") int size) {
-        return catalog.managedBy(currentUser.require().id(), new PageQuery(page, size));
+        var found = managedCourses.execute(currentUser.require().id(), new PageQuery(page, size));
+        return new PageResult<>(found.items().stream()
+                .map(c -> new ManagedCourseResponse(c.id(), c.title(), c.status(), c.myRole()))
+                .toList(), found.page(), found.size(), found.total());
     }
 }
