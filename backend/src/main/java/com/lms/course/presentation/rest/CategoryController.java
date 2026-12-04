@@ -1,7 +1,6 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.port.CategoryStore;
-import com.lms.course.application.usecase.CategoryUseCases;
+import com.lms.course.application.usecase.ManageCategories;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -25,17 +24,19 @@ class CategoryController {
 
     record CreatedResponse(UUID id) {}
 
-    private final CategoryUseCases categories;
+    record CategoryResponse(UUID id, String name) {}
+
+    private final ManageCategories categories;
     private final CurrentUserProvider currentUser;
 
-    CategoryController(CategoryUseCases categories, CurrentUserProvider currentUser) {
+    CategoryController(ManageCategories categories, CurrentUserProvider currentUser) {
         this.categories = categories;
         this.currentUser = currentUser;
     }
 
     @GetMapping("/api/v1/categories")
-    List<CategoryStore.Category> list() {
-        return categories.list();
+    List<CategoryResponse> list() {
+        return categories.list().stream().map(c -> new CategoryResponse(c.id(), c.name())).toList();
     }
 
     @PostMapping("/api/v1/admin/categories")

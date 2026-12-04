@@ -14,7 +14,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
-public class CategoryUseCases {
+public class CategoryUseCases implements ManageCategories {
 
     private final CategoryStore categories;
     private final UserPermissions permissions;
@@ -32,10 +32,12 @@ public class CategoryUseCases {
         this.permissions = permissions;
     }
 
-    public List<CategoryStore.Category> list() {
-        return categories.all();
+    @Override
+    public List<Category> list() {
+        return categories.all().stream().map(c -> new Category(c.id(), c.name())).toList();
     }
 
+    @Override
     public UUID create(UUID actorId, String name) {
         requirePermission(actorId);
         var id = UUID.randomUUID();
@@ -47,6 +49,7 @@ public class CategoryUseCases {
         });
     }
 
+    @Override
     public void delete(UUID actorId, UUID categoryId) {
         requirePermission(actorId);
         unitOfWork.execute(() -> {

@@ -1,7 +1,7 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.usecase.CourseMemberUseCases;
-import com.lms.course.domain.MemberRole;
+import com.lms.course.application.usecase.ManageCourseMembers;
+import com.lms.course.contracts.CourseRole;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -23,19 +23,23 @@ import java.util.UUID;
 @RequestMapping("/api/v1/courses/{courseId}/members")
 class CourseMemberController {
 
-    record MemberRequest(@NotBlank String email, @NotNull MemberRole role) {}
+    record MemberRequest(@NotBlank String email, @NotNull CourseRole role) {}
 
-    private final CourseMemberUseCases members;
+    record MemberResponse(UUID userId, String email, String displayName, CourseRole role) {}
+
+    private final ManageCourseMembers members;
     private final CurrentUserProvider currentUser;
 
-    CourseMemberController(CourseMemberUseCases members, CurrentUserProvider currentUser) {
+    CourseMemberController(ManageCourseMembers members, CurrentUserProvider currentUser) {
         this.members = members;
         this.currentUser = currentUser;
     }
 
     @GetMapping
-    List<CourseMemberUseCases.MemberView> list(@PathVariable UUID courseId) {
-        return members.list(currentUser.require().id(), courseId);
+    List<MemberResponse> list(@PathVariable UUID courseId) {
+        return members.list(currentUser.require().id(), courseId).stream()
+                .map(m -> new MemberResponse(m.userId(), m.email(), m.displayName(), m.role()))
+                .toList();
     }
 
     @PutMapping

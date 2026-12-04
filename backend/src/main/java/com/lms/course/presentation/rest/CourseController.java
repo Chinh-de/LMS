@@ -1,7 +1,7 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.usecase.CreateCourseUseCase;
-import com.lms.course.application.usecase.CourseVisibilityUseCases;
+import com.lms.course.application.usecase.ChangeCourseVisibility;
+import com.lms.course.application.usecase.CreateCourse;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -24,11 +24,11 @@ class CourseController {
 
     record CreatedResponse(UUID id) {}
 
-    private final CreateCourseUseCase createCourse;
-    private final CourseVisibilityUseCases visibility;
+    private final CreateCourse createCourse;
+    private final ChangeCourseVisibility visibility;
     private final CurrentUserProvider currentUser;
 
-    CourseController(CreateCourseUseCase createCourse, CourseVisibilityUseCases visibility,
+    CourseController(CreateCourse createCourse, ChangeCourseVisibility visibility,
                      CurrentUserProvider currentUser) {
         this.createCourse = createCourse;
         this.visibility = visibility;
@@ -39,7 +39,7 @@ class CourseController {
     @ResponseStatus(HttpStatus.CREATED)
     CreatedResponse create(@Valid @RequestBody TitleRequest request) {
         return new CreatedResponse(createCourse.execute(
-                new CreateCourseUseCase.Command(currentUser.require().id(), request.title())));
+                new CreateCourse.Command(currentUser.require().id(), request.title())));
     }
 
     @PostMapping("/{courseId}/publish")

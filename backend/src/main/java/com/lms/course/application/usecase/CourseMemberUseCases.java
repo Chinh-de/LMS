@@ -1,6 +1,7 @@
 package com.lms.course.application.usecase;
 
 import com.lms.course.application.port.CourseRepository;
+import com.lms.course.contracts.CourseRole;
 import com.lms.course.domain.Course;
 import com.lms.course.domain.MemberRole;
 import com.lms.identity.contracts.UserDirectory;
@@ -13,9 +14,7 @@ import com.lms.identity.contracts.UserPermissions;
 import java.util.List;
 import java.util.UUID;
 
-public class CourseMemberUseCases {
-
-    public record MemberView(UUID userId, String email, String displayName, MemberRole role) {}
+public class CourseMemberUseCases implements ManageCourseMembers {
 
     private final CourseRepository courses;
     private final UnitOfWork unitOfWork;
@@ -31,7 +30,9 @@ public class CourseMemberUseCases {
         this.directory = directory;
     }
 
-    public void assign(UUID actorId, UUID courseId, String email, MemberRole role) {
+    @Override
+    public void assign(UUID actorId, UUID courseId, String email, CourseRole courseRole) {
+        var role = MemberRole.valueOf(courseRole.name());
         unitOfWork.execute(() -> {
             // Kiểm tra quyền trước, để người ngoài không dò được email nào tồn tại
             var course = Courses.loadForInstructor(courses, courseId, actorId);
@@ -56,6 +57,7 @@ public class CourseMemberUseCases {
         }
     }
 
+    @Override
     public void remove(UUID actorId, UUID courseId, UUID userId) {
         unitOfWork.execute(() -> {
             var course = Courses.loadForInstructor(courses, courseId, actorId);
@@ -65,11 +67,12 @@ public class CourseMemberUseCases {
         });
     }
 
+    @Override
     public List<MemberView> list(UUID actorId, UUID courseId) {
         var course = Courses.loadForInstructor(courses, courseId, actorId);
         return directory.findByIds(course.members().keySet()).stream()
                 .map(u -> new MemberView(u.id(), u.email(), u.displayName(),
-                        course.members().get(u.id())))
+                        CourseRole.valueOf(course.members().get(u.id()).name())))
                 .toList();
     }
 }

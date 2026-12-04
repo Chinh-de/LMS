@@ -1,6 +1,6 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.usecase.CourseSettingsUseCases;
+import com.lms.course.application.usecase.ConfigureCourse;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -33,10 +33,10 @@ class CourseSettingsController {
 
     record CreatedResponse(UUID id) {}
 
-    private final CourseSettingsUseCases settings;
+    private final ConfigureCourse settings;
     private final CurrentUserProvider currentUser;
 
-    CourseSettingsController(CourseSettingsUseCases settings, CurrentUserProvider currentUser) {
+    CourseSettingsController(ConfigureCourse settings, CurrentUserProvider currentUser) {
         this.settings = settings;
         this.currentUser = currentUser;
     }

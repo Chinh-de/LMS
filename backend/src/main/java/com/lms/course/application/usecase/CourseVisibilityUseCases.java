@@ -8,7 +8,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Xuất bản và ẩn khóa. */
-public class CourseVisibilityUseCases {
+public class CourseVisibilityUseCases implements ChangeCourseVisibility {
 
     private final CourseRepository courses;
     private final UnitOfWork unitOfWork;
@@ -20,10 +20,12 @@ public class CourseVisibilityUseCases {
         this.changes = changes;
     }
 
+    @Override
     public void publish(UUID actorId, UUID courseId) {
         change(actorId, courseId, Course::publish);
     }
 
+    @Override
     public void unpublish(UUID actorId, UUID courseId) {
         change(actorId, courseId, Course::unpublish);
     }

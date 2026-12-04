@@ -13,7 +13,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Soạn nội dung khóa. Mỗi phương thức là một use case, chung khung: tải, kiểm tra quyền, sửa, lưu. */
-public class CourseContentUseCases {
+public class CourseContentUseCases implements EditCourseContent {
 
     private final CourseRepository courses;
     private final UnitOfWork unitOfWork;
@@ -30,20 +30,24 @@ public class CourseContentUseCases {
         this.lessonTypes = lessonTypes;
     }
 
+    @Override
     public UUID addSection(UUID actorId, UUID courseId, String title) {
         var sectionId = UUID.randomUUID();
         change(actorId, courseId, course -> course.addSection(sectionId, title.strip()));
         return sectionId;
     }
 
+    @Override
     public void renameSection(UUID actorId, UUID courseId, UUID sectionId, String title) {
         change(actorId, courseId, course -> course.renameSection(sectionId, title.strip()));
     }
 
+    @Override
     public void removeSection(UUID actorId, UUID courseId, UUID sectionId) {
         change(actorId, courseId, course -> course.removeSection(sectionId));
     }
 
+    @Override
     public UUID addLesson(UUID actorId, UUID courseId, UUID sectionId, String title, String type,
                           Map<String, String> data) {
         var lessonId = UUID.randomUUID();
@@ -58,6 +62,7 @@ public class CourseContentUseCases {
         return lessonId;
     }
 
+    @Override
     public void updateLesson(UUID actorId, UUID courseId, UUID lessonId, String title,
                              Map<String, String> data) {
         change(actorId, courseId, course -> {
@@ -67,20 +72,26 @@ public class CourseContentUseCases {
         });
     }
 
+    @Override
     public void removeLesson(UUID actorId, UUID courseId, UUID lessonId) {
         change(actorId, courseId, course -> course.removeLesson(lessonId));
     }
 
+    @Override
     public void reorderSections(UUID actorId, UUID courseId, List<UUID> orderedIds) {
         change(actorId, courseId, course -> course.reorderSections(orderedIds));
     }
 
+    @Override
     public void reorderLessons(UUID actorId, UUID courseId, UUID sectionId, List<UUID> orderedIds) {
         change(actorId, courseId, course -> course.reorderLessons(sectionId, orderedIds));
     }
 
+    @Override
     public void configureLesson(UUID actorId, UUID courseId, UUID lessonId, Instant availableFrom,
-                                List<Attachment> attachments) {
+                                List<AttachmentInput> inputs) {
+        // Dựng trước khi mở transaction: tên sai bị báo trước cả kiểm tra quyền
+        var attachments = inputs.stream().map(a -> new Attachment(a.assetId(), a.name())).toList();
         change(actorId, courseId, course -> {
             assets.requireUsable(actorId, course, attachments);
             course.configureLesson(lessonId, availableFrom, attachments);
