@@ -1,6 +1,6 @@
 package com.lms.engagement.presentation.rest;
 
-import com.lms.engagement.application.usecase.GetCourseStatsUseCase;
+import com.lms.engagement.application.usecase.GetCourseStats;
 import com.lms.identity.contracts.CurrentUserProvider;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,10 +13,10 @@ class CourseStatsController {
 
     record StatsResponse(int studentCount, int completedLessonCount) {}
 
-    private final GetCourseStatsUseCase getStats;
+    private final GetCourseStats getStats;
     private final CurrentUserProvider currentUser;
 
-    CourseStatsController(GetCourseStatsUseCase getStats, CurrentUserProvider currentUser) {
+    CourseStatsController(GetCourseStats getStats, CurrentUserProvider currentUser) {
         this.getStats = getStats;
         this.currentUser = currentUser;
     }

@@ -72,6 +72,7 @@ public void deliver(Notification n, UserSummary recipient) {
 `backend/src/main/java/com/lms/engagement/application/usecase/NotifyUseCase.java`
 
 ```java
+@Override
 public void execute(Command command) {
     unitOfWork.execute(() -> {
         consumer.runOnce(command.eventId(), "engagement.notify", () -> deliver(command));

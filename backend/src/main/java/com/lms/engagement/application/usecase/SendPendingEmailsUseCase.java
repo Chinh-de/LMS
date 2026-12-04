@@ -8,7 +8,7 @@ import com.lms.shared.application.UnitOfWork;
  * Gửi email đang chờ, mỗi email một transaction. Nếu tiến trình chết giữa lúc gửi và lúc đánh dấu,
  * email đó được gửi lại: chấp nhận trùng còn hơn mất.
  */
-public class SendPendingEmailsUseCase {
+public class SendPendingEmailsUseCase implements SendPendingEmails {
 
     private static final int BATCH = 50;
 
@@ -22,7 +22,7 @@ public class SendPendingEmailsUseCase {
         this.unitOfWork = unitOfWork;
     }
 
-    /** Trả về số email đã gửi được. */
+    @Override
     public int execute() {
         int sent = 0;
         for (int i = 0; i < BATCH; i++) {

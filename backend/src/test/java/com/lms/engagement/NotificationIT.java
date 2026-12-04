@@ -1,7 +1,7 @@
 package com.lms.engagement;
 
 import com.lms.TestcontainersConfiguration;
-import com.lms.engagement.application.usecase.SendPendingEmailsUseCase;
+import com.lms.engagement.application.usecase.SendPendingEmails;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class NotificationIT {
     }
 
     @Autowired WebApplicationContext context;
-    @Autowired SendPendingEmailsUseCase sendPendingEmails;
+    @Autowired SendPendingEmails sendPendingEmails;
 
     private static String mailbox(String email) throws Exception {
         var url = "http://" + MAILPIT.getHost() + ":" + MAILPIT.getMappedPort(8025)

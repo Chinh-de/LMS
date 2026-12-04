@@ -21,9 +21,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Báo cáo cho giảng viên, dựng khi được hỏi từ dữ liệu hiện tại của các module. */
-public class CourseReportQuery {
-
-    public record Export(String fileName, String contentType, byte[] content) {}
+public class CourseReportQuery implements ViewCourseReport {
 
     private final CourseMembershipQuery memberships;
     private final CourseSummaryQuery courses;
@@ -45,7 +43,19 @@ public class CourseReportQuery {
         this.clock = clock;
     }
 
-    public CourseReport report(UUID actorId, UUID courseId) {
+    @Override
+    public Report report(UUID actorId, UUID courseId) {
+        var report = build(actorId, courseId);
+        return new Report(report.courseTitle(), report.generatedAt(), report.studentCount(),
+                report.completedCount(), report.completionRate(), report.averageScore(),
+                report.scoreBands().stream().map(b -> new Band(b.label(), b.students())).toList(),
+                report.rows().stream()
+                        .map(r -> new Row(r.studentName(), r.email(), r.progressPercent(), r.completed(),
+                                r.averageScore()))
+                        .toList());
+    }
+
+    private CourseReport build(UUID actorId, UUID courseId) {
         if (memberships.roleOf(actorId, courseId).filter(CourseRole.INSTRUCTOR::equals).isEmpty()) {
             throw new ForbiddenException("not_instructor", "Chỉ giảng viên của khóa được xem");
         }
@@ -67,11 +77,12 @@ public class CourseReportQuery {
         return CourseReport.of(title, clock.instant(), rows);
     }
 
+    @Override
     public Export export(UUID actorId, UUID courseId, String format) {
         var renderer = renderers.stream().filter(r -> r.format().equals(format)).findFirst()
                 .orElseThrow(() -> new DomainException("unsupported_format",
                         "Chỉ xuất được pdf hoặc xlsx"));
         return new Export("bao-cao." + renderer.format(), renderer.contentType(),
-                renderer.render(report(actorId, courseId)));
+                renderer.render(build(actorId, courseId)));
     }
 }

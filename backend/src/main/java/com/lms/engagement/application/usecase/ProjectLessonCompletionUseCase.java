@@ -6,7 +6,7 @@ import com.lms.shared.application.UnitOfWork;
 
 import java.util.UUID;
 
-public class ProjectLessonCompletionUseCase {
+public class ProjectLessonCompletionUseCase implements ProjectLessonCompletion {
 
     private final CourseStatsStore stats;
     private final IdempotentConsumer consumer;
@@ -19,6 +19,7 @@ public class ProjectLessonCompletionUseCase {
         this.unitOfWork = unitOfWork;
     }
 
+    @Override
     public void execute(UUID eventId, UUID courseId) {
         unitOfWork.execute(() -> {
             consumer.runOnce(eventId, "engagement.completion-stats",

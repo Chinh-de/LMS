@@ -5,7 +5,7 @@ import com.lms.assessment.contracts.AssignmentGraded;
 import com.lms.assessment.contracts.AssignmentPublished;
 import com.lms.assessment.contracts.QuizGraded;
 import com.lms.course.contracts.LessonAdded;
-import com.lms.engagement.application.usecase.NotifyUseCase;
+import com.lms.engagement.application.usecase.Notify;
 import com.lms.learning.contracts.CourseCompleted;
 import com.lms.learning.contracts.CourseParticipants;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -23,24 +23,24 @@ class NotificationEventsListener {
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
-    private final NotifyUseCase notify;
+    private final Notify notify;
     private final CourseParticipants participants;
 
-    NotificationEventsListener(NotifyUseCase notify, CourseParticipants participants) {
+    NotificationEventsListener(Notify notify, CourseParticipants participants) {
         this.notify = notify;
         this.participants = participants;
     }
 
     @ApplicationModuleListener(id = "engagement.notify-lesson-added")
     void on(LessonAdded event) {
-        notify.execute(new NotifyUseCase.Command(event.eventId(), participants.studentIds(event.courseId()),
+        notify.execute(new Notify.Command(event.eventId(), participants.studentIds(event.courseId()),
                 event.courseId(), "Bài học mới: " + event.title(),
                 "Khóa học của bạn vừa có bài mới: " + event.title() + "."));
     }
 
     @ApplicationModuleListener(id = "engagement.notify-assignment-published")
     void on(AssignmentPublished event) {
-        notify.execute(new NotifyUseCase.Command(event.eventId(), participants.studentIds(event.courseId()),
+        notify.execute(new Notify.Command(event.eventId(), participants.studentIds(event.courseId()),
                 event.courseId(), "Bài tập mới: " + event.title(),
                 "Hạn nộp " + time(event.dueAt()) + " (giờ Việt Nam)."));
     }
@@ -50,21 +50,21 @@ class NotificationEventsListener {
         var waiting = participants.studentIds(event.courseId()).stream()
                 .filter(id -> !event.settledStudentIds().contains(id))
                 .toList();
-        notify.execute(new NotifyUseCase.Command(event.eventId(), waiting, event.courseId(),
+        notify.execute(new Notify.Command(event.eventId(), waiting, event.courseId(),
                 "Sắp đến hạn: " + event.title(),
                 "Bạn chưa nộp. Hạn nộp " + time(event.dueAt()) + " (giờ Việt Nam)."));
     }
 
     @ApplicationModuleListener(id = "engagement.notify-assignment-graded")
     void on(AssignmentGraded event) {
-        notify.execute(new NotifyUseCase.Command(event.eventId(), List.of(event.studentId()),
+        notify.execute(new Notify.Command(event.eventId(), List.of(event.studentId()),
                 event.courseId(), "Đã có điểm: " + event.title(),
                 "Điểm của bạn: " + event.score() + "/" + event.maxScore() + "."));
     }
 
     @ApplicationModuleListener(id = "engagement.notify-quiz-graded")
     void on(QuizGraded event) {
-        notify.execute(new NotifyUseCase.Command(event.eventId(), List.of(event.studentId()),
+        notify.execute(new Notify.Command(event.eventId(), List.of(event.studentId()),
                 event.courseId(), "Đã chấm bài kiểm tra",
                 "Lượt vừa nộp đạt " + event.scorePercent() + "%. Điểm bài kiểm tra: "
                         + event.gradePercent() + "%."));
@@ -72,7 +72,7 @@ class NotificationEventsListener {
 
     @ApplicationModuleListener(id = "engagement.notify-course-completed")
     void on(CourseCompleted event) {
-        notify.execute(new NotifyUseCase.Command(event.eventId(), List.of(event.studentId()),
+        notify.execute(new Notify.Command(event.eventId(), List.of(event.studentId()),
                 event.courseId(), "Bạn đã hoàn thành khóa học", "Chứng chỉ đã sẵn sàng để tải."));
     }
 

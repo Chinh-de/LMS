@@ -60,12 +60,13 @@ public byte[] render(CourseReport report) {
 `backend/src/main/java/com/lms/engagement/application/usecase/CourseReportQuery.java`
 
 ```java
+@Override
 public Export export(UUID actorId, UUID courseId, String format) {
     var renderer = renderers.stream().filter(r -> r.format().equals(format)).findFirst()
             .orElseThrow(() -> new DomainException("unsupported_format",
                     "Chỉ xuất được pdf hoặc xlsx"));
     return new Export("bao-cao." + renderer.format(), renderer.contentType(),
-            renderer.render(report(actorId, courseId)));
+            renderer.render(build(actorId, courseId)));
 }
 ```
 
