@@ -1,8 +1,8 @@
 package com.lms.assessment.presentation.rest;
 
 import com.lms.assessment.application.usecase.GiveAttemptFeedback;
-import com.lms.assessment.application.usecase.DraftQuestionsUseCase;
-import com.lms.assessment.domain.Difficulty;
+import com.lms.assessment.application.usecase.DraftQuestions;
+import com.lms.assessment.application.usecase.ManageQuestionBank;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -21,16 +21,26 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 class AssessmentAiController {
 
-    record DraftRequest(@NotBlank @Size(max = 100) String topic, @NotNull Difficulty difficulty, int count,
+    record DraftRequest(@NotBlank @Size(max = 100) String topic, @NotNull ManageQuestionBank.Difficulty difficulty, int count,
                         @NotBlank @Size(max = 20_000) String sourceText) {}
 
     record FeedbackResponse(String text) {}
 
-    private final DraftQuestionsUseCase drafts;
+    record DraftResponse(String topic, ManageQuestionBank.Difficulty difficulty,
+                         ManageQuestionBank.QuestionType type, String text,
+                         List<ManageQuestionBank.Option> options, List<String> acceptedAnswers) {
+
+        static DraftResponse of(DraftQuestions.Draft d) {
+            return new DraftResponse(d.topic(), d.difficulty(), d.type(), d.text(), d.options(),
+                    d.acceptedAnswers());
+        }
+    }
+
+    private final DraftQuestions drafts;
     private final GiveAttemptFeedback feedback;
     private final CurrentUserProvider currentUser;
 
-    AssessmentAiController(DraftQuestionsUseCase drafts, GiveAttemptFeedback feedback,
+    AssessmentAiController(DraftQuestions drafts, GiveAttemptFeedback feedback,
                            CurrentUserProvider currentUser) {
         this.drafts = drafts;
         this.feedback = feedback;
@@ -38,9 +48,10 @@ class AssessmentAiController {
     }
 
     @PostMapping("/courses/{courseId}/question-drafts")
-    List<DraftQuestionsUseCase.Draft> draft(@PathVariable UUID courseId, @Valid @RequestBody DraftRequest request) {
-        return drafts.execute(new DraftQuestionsUseCase.Command(currentUser.require().id(), courseId,
-                request.topic().strip(), request.difficulty(), request.count(), request.sourceText()));
+    List<DraftResponse> draft(@PathVariable UUID courseId, @Valid @RequestBody DraftRequest request) {
+        return drafts.execute(new DraftQuestions.Command(currentUser.require().id(), courseId,
+                request.topic().strip(), request.difficulty(), request.count(), request.sourceText()))
+                .stream().map(DraftResponse::of).toList();
     }
 
     @PostMapping("/attempts/{attemptId}/feedback")

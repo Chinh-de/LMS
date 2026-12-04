@@ -1,11 +1,13 @@
 package com.lms.assessment.application.usecase;
 
+import java.util.HashMap;
+import java.util.stream.Collectors;
+import com.lms.assessment.application.usecase.ManageQuestionBank.QuestionType;
 import com.lms.assessment.application.port.AttemptRepository;
 import com.lms.assessment.application.port.QuestionRepository;
 import com.lms.assessment.application.port.QuizRepository;
 import com.lms.assessment.contracts.QuizAccessPolicy;
 import com.lms.assessment.contracts.QuizGraded;
-import com.lms.assessment.domain.Answer;
 import com.lms.assessment.domain.Attempt;
 import com.lms.assessment.domain.Quiz;
 import com.lms.shared.application.EventPublisher;
@@ -21,8 +23,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
-/** Học viên làm bài: bắt đầu, tự lưu, nộp; và tự nộp khi hết giờ. */
-public class AttemptUseCases {
+public class AttemptUseCases implements TakeQuiz {
 
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
@@ -45,7 +46,8 @@ public class AttemptUseCases {
     }
 
     /** Đang có lượt dở thì trả lại lượt đó (tải lại trang, rớt mạng); nếu không thì sinh đề mới. */
-    public AttemptView start(UUID studentId, UUID courseId, UUID quizId) {
+    @Override
+    public View start(UUID studentId, UUID courseId, UUID quizId) {
         requireAccess(studentId, courseId, quizId);
         var quiz = quiz(quizId);
         submitOverdue(attempts.findByStudent(studentId, quizId, courseId));
@@ -53,7 +55,7 @@ public class AttemptUseCases {
             var previous = attempts.findByStudent(studentId, quizId, courseId);
             var open = previous.stream().filter(a -> a.submittedAt().isEmpty()).findFirst();
             if (open.isPresent()) {
-                return AttemptView.of(open.get(), quiz.title());
+                return describe(open.get(), quiz.title());
             }
             if (previous.size() >= quiz.maxAttempts()) {
                 throw new ConflictException("no_attempts_left", "Bạn đã dùng hết số lượt làm bài");
@@ -62,47 +64,50 @@ public class AttemptUseCases {
                     quiz.generate(questions.findAll(quiz.courseId()), new Random()), clock.instant(),
                     Duration.ofMinutes(quiz.durationMinutes()));
             attempts.add(attempt);
-            return AttemptView.of(attempt, quiz.title());
+            return describe(attempt, quiz.title());
         });
     }
 
-    public AttemptView view(UUID studentId, UUID attemptId) {
+    @Override
+    public View view(UUID studentId, UUID attemptId) {
         return unitOfWork.execute(() -> {
             var attempt = owned(studentId, attemptId);
             if (attempt.isOverdue(clock.instant())) {
                 grade(attempt);
             }
-            return AttemptView.of(attempt, quiz(attempt.quizId()).title());
+            return describe(attempt, quiz(attempt.quizId()).title());
         });
     }
 
-    public AttemptView save(UUID studentId, UUID attemptId, long revision, Map<UUID, Answer> answers) {
+    @Override
+    public View save(UUID studentId, UUID attemptId, long revision, Map<UUID, Answer> answers) {
         return unitOfWork.execute(() -> {
             var attempt = owned(studentId, attemptId);
             requireAccess(studentId, attempt.courseId(), attempt.quizId());
-            attempt.save(revision, answers, clock.instant());
+            attempt.save(revision, domain(answers), clock.instant());
             attempts.save(attempt);
-            return AttemptView.of(attempt, quiz(attempt.quizId()).title());
+            return describe(attempt, quiz(attempt.quizId()).title());
         });
     }
 
     /**
      * Idempotent. {@code answers} là bản cuối trên trình duyệt; đến trễ thì bỏ qua và chấm bản đã lưu.
      */
-    public AttemptView submit(UUID studentId, UUID attemptId, Long revision, Map<UUID, Answer> answers) {
+    @Override
+    public View submit(UUID studentId, UUID attemptId, Long revision, Map<UUID, Answer> answers) {
         return unitOfWork.execute(() -> {
             var attempt = owned(studentId, attemptId);
             if (attempt.submittedAt().isEmpty()) {
                 if (revision != null && answers != null && !attempt.isOverdue(clock.instant())) {
-                    attempt.save(revision, answers, clock.instant());
+                    attempt.save(revision, domain(answers), clock.instant());
                 }
                 grade(attempt);
             }
-            return AttemptView.of(attempt, quiz(attempt.quizId()).title());
+            return describe(attempt, quiz(attempt.quizId()).title());
         });
     }
 
-    /** Nộp các lượt đã quá hạn. Trả về số lượt vừa nộp. */
+    @Override
     public int submitExpired() {
         var overdue = attempts.findOpenWithDeadlineBefore(clock.instant().minus(Attempt.GRACE), 100);
         overdue.forEach(this::submitIfOverdue);
@@ -138,6 +143,29 @@ public class AttemptUseCases {
         publisher.publish(List.of(new QuizGraded(UUID.randomUUID(), clock.instant(), attempt.studentId(),
                 attempt.courseId(), quiz.id(), attempt.scorePercent().orElseThrow(), grade,
                 grade >= quiz.passPercent())));
+    }
+
+    private static Map<UUID, com.lms.assessment.domain.Answer> domain(Map<UUID, Answer> answers) {
+        if (answers == null) {
+            return null;
+        }
+        // Không dùng toMap: giá trị null phải tới được Attempt để báo invalid_answer
+        var result = new HashMap<UUID, com.lms.assessment.domain.Answer>();
+        answers.forEach((id, a) -> result.put(id,
+                a == null ? null : new com.lms.assessment.domain.Answer(a.selected(), a.text())));
+        return result;
+    }
+
+    private static View describe(Attempt attempt, String title) {
+        var paper = attempt.paper().stream()
+                .map(q -> new Question(q.questionId(), QuestionType.valueOf(q.type().name()), q.text(),
+                        q.options().stream().map(o -> o.text()).toList()))
+                .toList();
+        var answers = attempt.answers().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                e -> new Answer(e.getValue().selected(), e.getValue().text())));
+        return new View(attempt.id(), attempt.quizId(), title, attempt.number(), attempt.startedAt(),
+                attempt.deadline(), attempt.revision(), paper, answers,
+                attempt.submittedAt().orElse(null), attempt.scorePercent().orElse(null));
     }
 
     private Attempt owned(UUID studentId, UUID attemptId) {

@@ -1,6 +1,6 @@
-package com.lms.assessment.infrastructure;
+package com.lms.assessment.presentation.schedule;
 
-import com.lms.assessment.application.usecase.AttemptUseCases;
+import com.lms.assessment.application.usecase.TakeQuiz;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 @Profile("worker")
 class AutoSubmitSchedule {
 
-    private final AttemptUseCases attempts;
+    private final TakeQuiz attempts;
 
-    AutoSubmitSchedule(AttemptUseCases attempts) {
+    AutoSubmitSchedule(TakeQuiz attempts) {
         this.attempts = attempts;
     }
 
