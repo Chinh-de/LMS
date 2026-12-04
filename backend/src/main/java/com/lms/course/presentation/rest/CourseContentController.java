@@ -1,8 +1,8 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.application.query.GetCourseTreeQuery;
-import com.lms.course.application.usecase.CourseContentUseCases;
-import com.lms.course.domain.Attachment;
+import com.lms.course.application.query.GetCourseTree;
+import com.lms.course.application.usecase.EditCourseContent;
+import com.lms.course.contracts.CourseRole;
 import com.lms.identity.contracts.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -43,11 +44,23 @@ class CourseContentController {
 
     record CreatedResponse(UUID id) {}
 
-    private final CourseContentUseCases content;
-    private final GetCourseTreeQuery courseTree;
+    record AttachmentResponse(UUID assetId, String name) {}
+
+    record LessonResponse(UUID id, String title, String type, Map<String, String> data,
+                          Instant availableFrom, List<AttachmentResponse> attachments) {}
+
+    record SectionResponse(UUID id, String title, List<LessonResponse> lessons) {}
+
+    record TreeResponse(UUID id, String title, String status, UUID categoryId,
+                        String enrollmentCode, List<SectionResponse> sections,
+                        CourseRole myRole, Set<String> permissions,
+                        String summary, String description, UUID coverAssetId, String subject) {}
+
+    private final EditCourseContent content;
+    private final GetCourseTree courseTree;
     private final CurrentUserProvider currentUser;
 
-    CourseContentController(CourseContentUseCases content, GetCourseTreeQuery courseTree,
+    CourseContentController(EditCourseContent content, GetCourseTree courseTree,
                             CurrentUserProvider currentUser) {
         this.content = content;
         this.courseTree = courseTree;
@@ -55,8 +68,14 @@ class CourseContentController {
     }
 
     @GetMapping
-    GetCourseTreeQuery.CourseTree tree(@PathVariable UUID courseId) {
-        return courseTree.execute(actor(), courseId);
+    TreeResponse tree(@PathVariable UUID courseId) {
+        var t = courseTree.execute(actor(), courseId);
+        var sections = t.sections().stream()
+                .map(s -> new SectionResponse(s.id(), s.title(),
+                        s.lessons().stream().map(CourseContentController::toResponse).toList()))
+                .toList();
+        return new TreeResponse(t.id(), t.title(), t.status(), t.categoryId(), t.enrollmentCode(), sections,
+                t.myRole(), t.permissions(), t.summary(), t.description(), t.coverAssetId(), t.subject());
     }
 
     @PostMapping("/sections")
@@ -117,7 +136,14 @@ class CourseContentController {
     void configureLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId,
                          @Valid @RequestBody SettingsRequest request) {
         content.configureLesson(actor(), courseId, lessonId, request.availableFrom(),
-                request.attachments().stream().map(a -> new Attachment(a.assetId(), a.name())).toList());
+                request.attachments().stream().map(a -> new EditCourseContent.AttachmentInput(a.assetId(), a.name())).toList());
+    }
+
+    private static LessonResponse toResponse(GetCourseTree.LessonView l) {
+        var attachments = l.attachments().stream()
+                .map(a -> new AttachmentResponse(a.assetId(), a.name()))
+                .toList();
+        return new LessonResponse(l.id(), l.title(), l.type(), l.data(), l.availableFrom(), attachments);
     }
 
     private UUID actor() {

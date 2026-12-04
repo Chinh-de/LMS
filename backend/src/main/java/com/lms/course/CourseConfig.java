@@ -10,13 +10,20 @@ import com.lms.course.application.port.CourseCatalog;
 import com.lms.media.contracts.PublicImageLinks;
 import com.lms.course.application.query.AssetAudienceQueries;
 import com.lms.course.application.query.GetCourseTreeQuery;
+import com.lms.course.application.query.GetCourseTree;
 import com.lms.course.application.usecase.CategoryUseCases;
+import com.lms.course.application.usecase.ManageCategories;
 import com.lms.course.application.usecase.CourseContentUseCases;
+import com.lms.course.application.usecase.EditCourseContent;
 import com.lms.course.application.usecase.CourseSettingsUseCases;
+import com.lms.course.application.usecase.ConfigureCourse;
 import com.lms.course.application.usecase.LessonAssets;
 import com.lms.course.application.usecase.CourseMemberUseCases;
+import com.lms.course.application.usecase.ManageCourseMembers;
 import com.lms.course.application.usecase.CreateCourseUseCase;
+import com.lms.course.application.usecase.CreateCourse;
 import com.lms.course.application.usecase.CourseVisibilityUseCases;
+import com.lms.course.application.usecase.ChangeCourseVisibility;
 import com.lms.course.application.usecase.OutlineChanges;
 import com.lms.course.domain.content.LessonTypes;
 import com.lms.identity.contracts.UserDirectory;
@@ -33,7 +40,7 @@ import java.time.Clock;
 class CourseConfig {
 
     @Bean
-    CreateCourseUseCase createCourseUseCase(CourseRepository courses, UnitOfWork unitOfWork,
+    CreateCourse createCourseUseCase(CourseRepository courses, UnitOfWork unitOfWork,
                                             UserPermissions permissions) {
         return new CreateCourseUseCase(courses, unitOfWork, permissions);
     }
@@ -44,7 +51,7 @@ class CourseConfig {
     }
 
     @Bean
-    CourseContentUseCases courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
+    EditCourseContent courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                                 LessonTypes lessonTypes, OutlineChanges changes,
                                                 MediaAssetQuery assets, QuizCatalog quizzes) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
@@ -52,7 +59,7 @@ class CourseConfig {
     }
 
     @Bean
-    CourseMemberUseCases courseMemberUseCases(CourseRepository courses, UnitOfWork unitOfWork,
+    ManageCourseMembers courseMemberUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                               UserDirectory directory, UserPermissions permissions) {
         return new CourseMemberUseCases(courses, unitOfWork, directory, permissions);
     }
@@ -65,13 +72,13 @@ class CourseConfig {
     }
 
     @Bean
-    CategoryUseCases categoryUseCases(CategoryStore categories, UserPermissions permissions,
+    ManageCategories categoryUseCases(CategoryStore categories, UserPermissions permissions,
                                       UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
         return new CategoryUseCases(categories, permissions, unitOfWork, publisher, clock);
     }
 
     @Bean
-    CourseSettingsUseCases courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
+    ConfigureCourse courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
                                                   UnitOfWork unitOfWork, MediaAssetQuery assets) {
         return new CourseSettingsUseCases(courses, categories, unitOfWork, assets);
     }
@@ -82,12 +89,12 @@ class CourseConfig {
     }
 
     @Bean
-    GetCourseTreeQuery getCourseTreeQuery(CourseRepository courses) {
+    GetCourseTree getCourseTreeQuery(CourseRepository courses) {
         return new GetCourseTreeQuery(courses);
     }
 
     @Bean
-    CourseVisibilityUseCases courseVisibilityUseCases(CourseRepository courses, UnitOfWork unitOfWork,
+    ChangeCourseVisibility courseVisibilityUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                                       OutlineChanges changes) {
         return new CourseVisibilityUseCases(courses, unitOfWork, changes);
     }

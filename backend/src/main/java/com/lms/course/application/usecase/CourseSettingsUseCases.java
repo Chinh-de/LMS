@@ -13,7 +13,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Danh mục, mã lớp và nhân bản khóa. */
-public class CourseSettingsUseCases {
+public class CourseSettingsUseCases implements ConfigureCourse {
 
     // Bỏ các ký tự dễ nhầm khi đọc cho lớp: 0, O, 1, I, L
     private static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -33,7 +33,7 @@ public class CourseSettingsUseCases {
         this.unitOfWork = unitOfWork;
     }
 
-    /** {@code subject} bằng null nghĩa là giữ môn đang có. */
+    @Override
     public void categorize(UUID actorId, UUID courseId, UUID categoryId, String subject) {
         change(actorId, courseId, course -> {
             if (categoryId != null && !categories.exists(categoryId)) {
@@ -46,10 +46,12 @@ public class CourseSettingsUseCases {
         });
     }
 
+    @Override
     public void describe(UUID actorId, UUID courseId, String summary, String description) {
         change(actorId, courseId, course -> course.describe(summary.strip(), description.strip()));
     }
 
+    @Override
     public void useCover(UUID actorId, UUID courseId, UUID assetId) {
         change(actorId, courseId, course -> {
             // Ảnh bìa công khai nên chỉ nhận ảnh của chính khóa này
@@ -63,17 +65,19 @@ public class CourseSettingsUseCases {
         });
     }
 
-    /** Tạo mã mới; mã cũ hết hiệu lực. */
+    @Override
     public String generateEnrollmentCode(UUID actorId, UUID courseId) {
         var code = newCode();
         change(actorId, courseId, course -> course.requireEnrollmentCode(code));
         return code;
     }
 
+    @Override
     public void removeEnrollmentCode(UUID actorId, UUID courseId) {
         change(actorId, courseId, Course::openEnrollment);
     }
 
+    @Override
     public UUID copy(UUID actorId, UUID courseId) {
         return unitOfWork.execute(() -> {
             var copy = Courses.loadForInstructor(courses, courseId, actorId)

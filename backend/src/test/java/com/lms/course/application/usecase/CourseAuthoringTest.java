@@ -69,7 +69,7 @@ class CourseAuthoringTest {
     private final UUID teacher = UUID.randomUUID();
 
     private UUID newCourse() {
-        return create.execute(new CreateCourseUseCase.Command(teacher, "Kiến trúc phần mềm"));
+        return create.execute(new CreateCourse.Command(teacher, "Kiến trúc phần mềm"));
     }
 
     private UUID section(UUID courseId, String title) {
@@ -260,7 +260,7 @@ class CourseAuthoringTest {
         var opensAt = Instant.parse("2027-01-01T00:00:00Z");
 
         content.configureLesson(teacher, courseId, lessonId, opensAt,
-                List.of(new Attachment(asset(courseId, false), "Slide.pdf")));
+                List.of(new EditCourseContent.AttachmentInput(asset(courseId, false), "Slide.pdf")));
         publish(courseId);
 
         assertThat(queries.findPublished(courseId).orElseThrow().lessons().getFirst().availableFrom())
@@ -271,7 +271,7 @@ class CourseAuthoringTest {
     void attachmentsNeedANameAndAreLimited() {
         var courseId = newCourse();
         var lessonId = article(courseId, section(courseId, "Chương 1"), "A");
-        var tooMany = Collections.nCopies(11, new Attachment(asset(courseId, false), "a"));
+        var tooMany = Collections.nCopies(11, new EditCourseContent.AttachmentInput(asset(courseId, false), "a"));
 
         assertCode(() -> content.configureLesson(teacher, courseId, lessonId, null, tooMany),
                 "too_many_attachments");
@@ -314,13 +314,13 @@ class CourseAuthoringTest {
         var sectionId = section(courseId, "Chương 1");
         var lessonId = article(courseId, sectionId, "A");
         var otherTeacher = UUID.randomUUID();
-        var otherCourse = create.execute(new CreateCourseUseCase.Command(otherTeacher, "Khóa người khác"));
+        var otherCourse = create.execute(new CreateCourse.Command(otherTeacher, "Khóa người khác"));
         var foreignVideo = asset(otherCourse, true);
         var foreignFile = asset(otherCourse, false);
 
         assertCode(() -> videoLesson(courseId, sectionId, foreignVideo), "asset_not_usable");
         assertCode(() -> content.configureLesson(teacher, courseId, lessonId, null,
-                List.of(new Attachment(foreignFile, "x"))), "asset_not_usable");
+                List.of(new EditCourseContent.AttachmentInput(foreignFile, "x"))), "asset_not_usable");
     }
 
     @Test

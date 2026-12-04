@@ -9,9 +9,7 @@ import com.lms.shared.kernel.Permission;
 
 import java.util.UUID;
 
-public class CreateCourseUseCase {
-
-    public record Command(UUID actorId, String title) {}
+public class CreateCourseUseCase implements CreateCourse {
 
     private final CourseRepository courses;
     private final UnitOfWork unitOfWork;
@@ -24,6 +22,7 @@ public class CreateCourseUseCase {
         this.unitOfWork = unitOfWork;
     }
 
+    @Override
     public UUID execute(Command command) {
         return unitOfWork.execute(() -> {
             if (!permissions.allows(command.actorId(), Permission.COURSE_CREATE)) {
