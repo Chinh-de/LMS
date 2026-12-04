@@ -1,9 +1,8 @@
 package com.lms.infrastructure.persistence.assessment;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import com.lms.application.port.assessment.AssignmentRepository;
+import com.lms.application.port.assessment.GradingInboxReader;
 import com.lms.domain.assessment.Assignment;
 import com.lms.domain.assessment.GradeEntry;
 import com.lms.domain.assessment.Submission;
@@ -26,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Repository
-class JdbcAssignmentRepository implements AssignmentRepository {
+class JdbcAssignmentRepository implements AssignmentRepository, GradingInboxReader {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -130,15 +129,17 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     }
 
     @Override
-    public PageResult<Submission> findAcrossCourses(Collection<UUID> courseIds, UUID assignmentId, Boolean graded,
-                                                    PageQuery page) {
-        if (courseIds.isEmpty()) {
-            return new PageResult<>(List.of(), page.page(), page.size(), 0);
-        }
+    public PageResult<GradingInboxReader.Row> findForStaff(UUID staffId, UUID courseId, UUID assignmentId,
+                                                           Boolean graded, PageQuery page) {
         var where = new StringBuilder(" from submissions s"
-                + " join assignments a on a.id = s.assignment_id where a.course_id in ("
-                + String.join(",", Collections.nCopies(courseIds.size(), "?")) + ")");
-        var args = new ArrayList<Object>(courseIds);
+                + " join assignments a on a.id = s.assignment_id"
+                + " join course_members m on m.course_id = a.course_id and m.user_id = ?"
+                + " left join users u on u.id = s.student_id where true");
+        var args = new ArrayList<Object>(List.of(staffId));
+        if (courseId != null) {
+            where.append(" and a.course_id = ?");
+            args.add(courseId);
+        }
         if (assignmentId != null) {
             where.append(" and a.id = ?");
             args.add(assignmentId);
@@ -150,8 +151,13 @@ class JdbcAssignmentRepository implements AssignmentRepository {
         long total = jdbc.queryForObject("select count(*)" + where, Long.class, args.toArray());
         args.add(page.size());
         args.add((long) page.page() * page.size());
-        var items = jdbc.query("select s.*" + where + " order by s.submitted_at, s.id limit ? offset ?",
-                SUBMISSION, args.toArray());
+        var items = jdbc.query("select s.*, a.course_id, a.title as assignment_title, a.max_score,"
+                        + " coalesce(u.display_name, '') as student_name" + where
+                        + " order by s.submitted_at, s.id limit ? offset ?",
+                (row, index) -> new GradingInboxReader.Row(SUBMISSION.mapRow(row, index),
+                        row.getObject("course_id", UUID.class), row.getString("assignment_title"),
+                        row.getInt("max_score"), row.getString("student_name")),
+                args.toArray());
         return new PageResult<>(items, page.page(), page.size(), total);
     }
 
