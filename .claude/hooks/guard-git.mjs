@@ -21,21 +21,44 @@ try {
 }
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
-/** Tách dòng lệnh thành từng lệnh, mỗi lệnh là danh sách từ; chữ trong nháy giữ nguyên một từ. */
+const TOKEN = /\d*>&\d+|&>>?|\d*>>?|<+|&&|\|\||[;|&\n()]|(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s;&|"'()<>])+/g
+
+/** Tách dòng lệnh thành từng lệnh, mỗi lệnh là danh sách từ. Bỏ thân heredoc, chú thích và chuyển hướng. */
 function split(line) {
+  const text = line
+    .replace(/\\\r?\n/g, ' ')
+    .replace(/(<<-?[ \t]*(['"]?)(\w+)\2[^\n]*)\n[\s\S]*?\n[ \t]*\3(?=\r?\n|$)/g, '$1')
   const commands = [[]]
-  for (const [token] of line.matchAll(/(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s;&|"']+)+|&&|\|\||[;|&\n]/g)) {
-    if (/^(&&|\|\||[;|&\n])$/.test(token)) commands.push([])
-    else commands.at(-1).push(token.replace(/["']/g, ''))
+  let comment = false
+  let redirect = false
+  for (const [token] of text.matchAll(TOKEN)) {
+    if (/^(&&|\|\||[;|&\n()])$/.test(token)) {
+      if (comment && token !== '\n') continue
+      comment = redirect = false
+      commands.push([])
+    } else if (comment || token.startsWith('#')) comment = true
+    else if (/^\d*>&\d+$/.test(token)) continue
+    else if (/^(&>>?|\d*>>?|<+)$/.test(token)) redirect = true
+    else if (redirect) redirect = false
+    else commands.at(-1).push(token.replace(/^(["'])([\s\S]*)\1$/, '$2'))
   }
-  return commands.filter((words) => words.length)
+  return commands.filter((words) => words.length).flatMap(unwrap)
 }
 
-/** Lệnh con của git và đối số của nó, bỏ qua tùy chọn như -c k=v, -C dir. */
+/** Bỏ phần đứng trước lệnh thật (biến môi trường, từ khóa shell) và mở `bash -c "..."`. */
+function unwrap(words) {
+  const start = words.findIndex((w) => !/^(\w+=.*|if|then|else|elif|do|while|until|!|\{|time|command|env|exec)$/.test(w))
+  const rest = start < 0 ? [] : words.slice(start)
+  const flag = rest.findIndex((w) => /^-[a-z]*c$/.test(w))
+  if (/(^|\/)(ba|z)?sh(\.exe)?$/.test(rest[0] ?? '') && flag > 0) return split(rest[flag + 1] ?? '')
+  return [rest]
+}
+
+/** Lệnh con của git và đối số của nó, bỏ qua tùy chọn đứng trước lệnh con. */
 function gitCall(words) {
-  if (words[0] !== 'git') return null
+  if (!/(^|\/)git(\.exe)?$/.test(words[0] ?? '')) return null
   let i = 1
-  while (words[i]?.startsWith('-')) i += words[i] === '-c' || words[i] === '-C' ? 2 : 1
+  while (words[i]?.startsWith('-')) i += /^(-c|-C|--git-dir|--work-tree|--namespace)$/.test(words[i]) ? 2 : 1
   return { name: words[i], args: words.slice(i + 1) }
 }
 
@@ -47,21 +70,25 @@ function requireStamp(ref) {
 
 function checkPush(args) {
   if (args.includes('--no-verify')) block('Không dùng --no-verify. Chạy /lms-review rồi push.')
-  const refs = args.filter((a) => !a.startsWith('-')).slice(1)
+  if (args.some((a) => a === '--all' || a === '--branches')) block('Không push mọi nhánh một lượt. Ghi rõ tên nhánh.')
+  // -o và --push-option nhận giá trị ở từ kế tiếp
+  const positional = args.filter((a, i) => !a.startsWith('-') && !/^(-o|--push-option)$/.test(args[i - 1] ?? ''))
+  const refs = positional.slice(1)
   if (args.some((a) => /^--(force|mirror)/.test(a) || /^-[a-zA-Z]*f/.test(a)) || refs.some((r) => r.startsWith('+'))) {
     block('Không force push. Nếu cần viết lại lịch sử nhánh của mình, hỏi người dùng trước.')
   }
-  const targets = refs.map((r) => r.split(':').at(-1).replace(/^refs\/heads\//, ''))
+  const current = () => git('rev-parse', '--abbrev-ref', 'HEAD')
+  const targets = refs.map((r) => {
+    const target = r.split(':').at(-1).replace(/^refs\/heads\//, '')
+    return target === 'HEAD' || target === '@' ? current() : target
+  })
+  if (refs.length === 0 && !args.includes('--tags')) targets.push(current())
   if (targets.some((t) => t === 'main' || t === 'master')) block('Không push lên main. Push nhánh việc và mở pull request.')
-  if (args.includes('--delete') || (args.includes('--tags') && refs.length === 0)) return
-  if (refs.length === 0) {
-    const branch = git('rev-parse', '--abbrev-ref', 'HEAD')
-    if (branch === 'main' || branch === 'master') block('Đang ở main. Tạo nhánh việc trước (/start-task).')
-    requireStamp('HEAD')
-    return
-  }
+  const deletes = args.includes('--delete') || args.includes('-d')
+  if (deletes || (args.includes('--tags') && refs.length === 0)) return
   // Nguồn rỗng (":nhánh") là xóa nhánh trên remote
-  refs.map((r) => r.split(':')[0]).filter(Boolean).forEach(requireStamp)
+  const sources = refs.length ? refs.map((r) => r.split(':')[0]).filter(Boolean) : ['HEAD']
+  sources.forEach(requireStamp)
 }
 
 for (const words of split(command)) {
@@ -69,7 +96,9 @@ for (const words of split(command)) {
     block('Web chỉ dùng pnpm. Không chạy npm hay yarn.')
   }
   const call = gitCall(words)
-  if (call?.name === 'commit' && call.args.includes('--no-verify')) block('Không dùng --no-verify khi commit.')
+  if (call?.name === 'commit' && call.args.some((a) => a === '--no-verify' || /^-[a-ln-z]*n/.test(a))) {
+    block('Không dùng --no-verify khi commit.')
+  }
   if (call?.name === 'push') checkPush(call.args)
 }
 

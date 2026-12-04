@@ -15,11 +15,11 @@ Event: xem `events.md`.
 | `UserDirectory` | query | identity | identity | course, learning, assessment, engagement |
 | `UserPermissions` | query | identity | identity | course, learning, engagement, payment, promotion, review |
 | `UserStatistics` | query | identity | identity | engagement |
-| `CourseOutlineQuery` | query | course | course | learning |
+| `CourseOutlineQuery` | query | course | course | learning, flashcard (AI) |
 | `CourseMembershipQuery` | query | course | course | learning, assessment, engagement |
 | `CourseSummaryQuery` | query | course | course | learning, assessment, engagement |
 | `TaughtCourses` | query | course | course | assessment, engagement |
-| `LessonContentQuery` | query | course | course | learning |
+| `LessonContentQuery` | query | course | course | learning, flashcard (AI) |
 | `CourseEnrollmentPolicy` | query | course | course | learning |
 | `CourseAssetUsageQuery` | query | course | course | learning |
 | `CourseStatistics` | query | course | course | engagement |

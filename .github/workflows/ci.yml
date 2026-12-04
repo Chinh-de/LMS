@@ -41,9 +41,9 @@ jobs:
             echo "Có commit ghi công AI." >&2
             exit 1
           fi
-      # Tối đa 400 dòng thêm trong mã sản phẩm; nhãn size-exception để bỏ qua
       - name: Hook tests
         run: node --test .claude/hooks/guard-git.test.mjs
+      # Tối đa 400 dòng thêm trong mã sản phẩm; nhãn size-exception để bỏ qua
       - name: PR size
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'size-exception') }}
         run: bash scripts/pr-size.sh "origin/${{ github.base_ref }}"
