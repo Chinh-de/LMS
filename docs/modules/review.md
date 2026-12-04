@@ -9,7 +9,7 @@ Chưa có contract riêng. Điểm sao ở danh mục do web gọi REST của re
 
 ## Dùng của module khác
 `CourseParticipants.studentIds` (chỉ người đang học được đánh giá), `CourseSummaryQuery`, `UserDirectory`,
-`CurrentUserProvider`.
+`CurrentUserProvider`, `UserPermissions` (`REVIEW_MODERATE`).
 
 ## Bất biến
 - Mỗi người một đánh giá cho mỗi khóa; sửa thì ghi đè.
@@ -42,6 +42,7 @@ Domain + use case -> persistence -> REST -> web.
   unique `(course_id, user_id)`; check `rating between 1 and 5`.
 
 ## Web
+`CourseRating` (thẻ khóa ở danh mục, gọi `GET /courses/{courseId}/reviews?size=1` lấy `average`, `count`),
 `CourseReviews` (trang giới thiệu khóa: điểm, danh sách, form cho người đang học), `ReviewModeration` (`/admin/reviews`).
 
 ## Tiêu chí chấp nhận

@@ -288,7 +288,7 @@ Danh sách contract và event: `docs/contracts/`.
 | --- | --- |
 | `domain` | `domain` cùng module, `shared/kernel` |
 | `application` | `domain`, `application`, `shared/kernel`, `contracts` |
-| `presentation` | `application`, `contracts` |
+| `presentation` | `application`, `contracts`, kiểu của `domain` cùng module để đổi sang response; không gọi `infrastructure` |
 | `infrastructure` | `application`, `domain`, `shared`, `contracts` |
 | `contracts` | Chỉ kiểu dữ liệu và interface thuần |
 
@@ -379,7 +379,7 @@ sequenceDiagram
 | FR-CO-* | course | `CourseAuthoringTest`, `CourseCopyTest`, `CourseApiIT`, `CourseMembersApiIT`, `CourseSettingsApiIT`, `PublicCatalogIT` |
 | FR-ME-* | media | `UploadUseCasesTest`, `ProcessVideoUseCaseTest`, `PlaybackUseCasesTest`, `MediaUploadApiIT`, `MultipartUploadIT`, `VideoProcessingIT` |
 | FR-LE-01 đến 05 | learning | `EnrollmentTest`, `VideoWatchTest`, `LearningPathRulesTest`, `LearningPathIT`, `CompleteLessonIT` |
-| FR-LE-06 | learning | `LearningUseCaseTest` |
+| FR-LE-06 | learning | `LearningUseCaseTest`, `PaidEnrollmentIT` |
 | FR-AS-* | assessment | `QuestionTest`, `QuizGenerationTest`, `AttemptTest`, `SubmissionTest`, `QuizAttemptIT`, `AssignmentIT`, `AssignmentReminderIT` |
 | FR-EN-* | engagement | `CourseReportTest`, `CourseReportIT`, `DiscussionIT`, `NotificationIT`, `OverviewAndAuditIT`, `StaffInboxIT` |
 | FR-AI-* | shared và module dùng | `AiFeaturesIT`, `GeminiClientTest` |

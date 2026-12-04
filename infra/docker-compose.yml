@@ -28,6 +28,10 @@ x-backend-env: &backend-env
   LMS_AI_MODEL: ${LMS_AI_MODEL:-}
   MAIL_HOST: mailpit
   MAIL_PORT: 1025
+  PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-}
+  PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+  STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+  WEB_URL: ${WEB_URL:-http://localhost:5173}
 
 services:
   postgres:

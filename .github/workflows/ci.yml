@@ -11,6 +11,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: read
     steps:
       - uses: actions/checkout@v4
@@ -31,11 +32,17 @@ jobs:
           requireScope: false
       # Không commit nào ghi công AI
       - name: No AI attribution
+        env:
+          BASE: origin/${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if git log --format=%B "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"               | grep -iE '^co-authored-by:.*(claude|anthropic)|generated with .*claude code'; then
+          messages="$(git log --format=%B "$BASE..$HEAD_SHA")"
+          if printf '%s' "$messages" | grep -iE '^co-authored-by:.*(claude|anthropic)|generated with .*claude code'; then
             echo "Có commit ghi công AI." >&2
             exit 1
           fi
+      - name: Hook tests
+        run: node --test .claude/hooks/guard-git.test.mjs
       # Tối đa 400 dòng thêm trong mã sản phẩm; nhãn size-exception để bỏ qua
       - name: PR size
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'size-exception') }}

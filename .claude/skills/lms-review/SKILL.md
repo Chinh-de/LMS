@@ -34,8 +34,7 @@ của mình. Mỗi agent trả danh sách phát hiện: file:dòng, mô tả, m�
    chéo schema, không interface thừa, pattern có lý do. Test viết cho mọi tiêu chí chấp nhận.
 2. **Đặc tả**: so diff với tiêu chí chấp nhận của issue và mục liên quan trong đặc tả. Tiêu chí nào chưa có test
    hoặc chưa làm. Thứ gì làm thêm ngoài issue.
-3. **Bảo mật**: dùng skill `security-audit` ở chế độ hướng dẫn: chỉ đọc mã, không tạo file báo cáo, không chạy
-   code của dự án. Tập trung: phân quyền theo khóa, lộ đáp án, link media, JWT, injection, file upload.
+3. **Bảo mật**: chỉ đọc mã, không tạo file báo cáo, không chạy code của dự án. Tập trung: phân quyền theo khóa, lộ đáp án, link media, JWT, injection, file upload.
 4. **Contract** (chỉ khi diff chạm `*/contracts/**` hoặc `shared/kernel|application`): thay đổi có phải chỉ thêm
    không; liệt kê bên dùng theo `docs/contracts/README.md` và `.github/CODEOWNERS`; có issue `contract-change` chưa.
 

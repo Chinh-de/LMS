@@ -1,5 +1,6 @@
 export { Checkout } from './Checkout'
 export { CourseAction } from './CourseAction'
+export { CoursePrice } from './CoursePrice'
 export { CoursePriceSetting } from './CoursePriceSetting'
 export { OrderHistory } from './OrderHistory'
 export { PaymentResult } from './PaymentResult'

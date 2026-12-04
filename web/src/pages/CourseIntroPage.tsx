@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { CoursePreview, EnrollButton, useEnrolledIds } from '@/features/catalog'
-import { CourseAction } from '@/features/payment'
+import { CourseAction, CoursePrice } from '@/features/payment'
 import { CourseReviews } from '@/features/review'
 import { can } from '@/shared/lib/access'
 import { Button } from '@/shared/ui/button'
@@ -32,7 +32,15 @@ export default function CourseIntroPage() {
 
   return (
     <>
-      <CoursePreview courseId={courseId} renderAction={action} />
+      <CoursePreview
+        courseId={courseId}
+        renderAction={(requiresCode) => (
+          <div className="space-y-3">
+            <CoursePrice courseId={courseId} />
+            {action(requiresCode)}
+          </div>
+        )}
+      />
       <CourseReviews courseId={courseId} />
     </>
   )
