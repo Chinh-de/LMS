@@ -34,7 +34,7 @@ class JdbcPostStore implements PostStore {
     @Override
     public void add(Post p) {
         jdbc.update("""
-                insert into engagement.posts
+                insert into posts
                 (id, course_id, lesson_id, parent_id, author_id, body, created_at, deleted)
                 values (?, ?, ?, ?, ?, ?, ?, ?)""",
                 p.id(), p.courseId(), p.lessonId(), p.parentId(), p.authorId(), p.body(),
@@ -43,17 +43,17 @@ class JdbcPostStore implements PostStore {
 
     @Override
     public Optional<Post> findById(UUID id) {
-        return jdbc.query("select * from engagement.posts where id = ?", ROW, id).stream().findFirst();
+        return jdbc.query("select * from posts where id = ?", ROW, id).stream().findFirst();
     }
 
     @Override
     public void markDeleted(UUID id) {
-        jdbc.update("update engagement.posts set deleted = true where id = ?", id);
+        jdbc.update("update posts set deleted = true where id = ?", id);
     }
 
     @Override
     public PageResult<Post> questions(UUID courseId, UUID lessonId, PageQuery page) {
-        var where = " from engagement.posts where course_id = ? and lesson_id = ? and parent_id is null";
+        var where = " from posts where course_id = ? and lesson_id = ? and parent_id is null";
         long total = jdbc.queryForObject("select count(*)" + where, Long.class, courseId, lessonId);
         var items = jdbc.query("select *" + where + " order by created_at desc, id limit ? offset ?",
                 ROW, courseId, lessonId, page.size(), (long) page.page() * page.size());
@@ -66,7 +66,7 @@ class JdbcPostStore implements PostStore {
         if (courseIds.isEmpty()) {
             return new PageResult<>(List.of(), page.page(), page.size(), 0);
         }
-        var where = new StringBuilder(" from engagement.posts p where p.parent_id is null and not p.deleted"
+        var where = new StringBuilder(" from posts p where p.parent_id is null and not p.deleted"
                 + " and p.course_id in (" + String.join(",", Collections.nCopies(courseIds.size(), "?")) + ")");
         var args = new ArrayList<Object>(courseIds);
         if (lessonId != null) {
@@ -74,7 +74,7 @@ class JdbcPostStore implements PostStore {
             args.add(lessonId);
         }
         if (unanswered) {
-            where.append(" and not exists (select 1 from engagement.posts r where r.parent_id = p.id"
+            where.append(" and not exists (select 1 from posts r where r.parent_id = p.id"
                     + " and not r.deleted and r.author_id <> p.author_id)");
         }
         long total = jdbc.queryForObject("select count(*)" + where, Long.class, args.toArray());
@@ -91,7 +91,7 @@ class JdbcPostStore implements PostStore {
             return List.of();
         }
         var marks = String.join(",", Collections.nCopies(questionIds.size(), "?"));
-        return jdbc.query("select * from engagement.posts where parent_id in (" + marks
+        return jdbc.query("select * from posts where parent_id in (" + marks
                 + ") order by created_at, id", ROW, questionIds.toArray());
     }
 }

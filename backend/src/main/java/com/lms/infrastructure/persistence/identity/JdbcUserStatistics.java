@@ -18,11 +18,11 @@ class JdbcUserStatistics implements UserStatistics {
     @Override
     public Counts count() {
         var byRole = new LinkedHashMap<String, Long>();
-        jdbc.query("select role, count(*) as total from identity.users group by role order by role",
+        jdbc.query("select role, count(*) as total from users group by role order by role",
                 row -> {
                     byRole.put(row.getString("role"), row.getLong("total"));
                 });
-        long locked = jdbc.queryForObject("select count(*) from identity.users where status = 'LOCKED'", Long.class);
+        long locked = jdbc.queryForObject("select count(*) from users where status = 'LOCKED'", Long.class);
         return new Counts(byRole, locked);
     }
 }

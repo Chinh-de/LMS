@@ -28,7 +28,7 @@ public class InAppChannel implements NotificationChannel, NotificationInbox {
     @Override
     public void deliver(Notification n, UserSummary recipient) {
         jdbc.update("""
-                insert into engagement.notifications (id, recipient_id, course_id, title, body, created_at)
+                insert into notifications (id, recipient_id, course_id, title, body, created_at)
                 values (?, ?, ?, ?, ?, ?)""",
                 n.id(), n.recipientId(), n.courseId(), n.title(), n.body(), Timestamp.from(n.createdAt()));
     }
@@ -36,9 +36,9 @@ public class InAppChannel implements NotificationChannel, NotificationInbox {
     @Override
     public PageResult<Entry> find(UUID recipientId, PageQuery page) {
         long total = jdbc.queryForObject(
-                "select count(*) from engagement.notifications where recipient_id = ?", Long.class, recipientId);
+                "select count(*) from notifications where recipient_id = ?", Long.class, recipientId);
         var items = jdbc.query("""
-                select * from engagement.notifications where recipient_id = ?
+                select * from notifications where recipient_id = ?
                 order by created_at desc, id limit ? offset ?""",
                 (row, index) -> new Entry(row.getObject("id", UUID.class),
                         row.getObject("course_id", UUID.class), row.getString("title"), row.getString("body"),
@@ -50,14 +50,14 @@ public class InAppChannel implements NotificationChannel, NotificationInbox {
     @Override
     public long unreadCount(UUID recipientId) {
         return jdbc.queryForObject("""
-                select count(*) from engagement.notifications where recipient_id = ? and read_at is null""",
+                select count(*) from notifications where recipient_id = ? and read_at is null""",
                 Long.class, recipientId);
     }
 
     @Override
     public void markRead(UUID recipientId, UUID notificationId) {
         jdbc.update("""
-                update engagement.notifications set read_at = now()
+                update notifications set read_at = now()
                 where id = ? and recipient_id = ? and read_at is null""", notificationId, recipientId);
     }
 }

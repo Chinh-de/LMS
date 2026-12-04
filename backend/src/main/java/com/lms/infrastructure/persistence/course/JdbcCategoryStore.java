@@ -20,20 +20,20 @@ class JdbcCategoryStore implements CategoryStore {
 
     @Override
     public List<Category> all() {
-        return jdbc.query("select id, name from course.categories order by name",
+        return jdbc.query("select id, name from categories order by name",
                 (row, n) -> new Category(row.getObject("id", UUID.class), row.getString("name")));
     }
 
     @Override
     public boolean exists(UUID id) {
-        return jdbc.queryForObject("select count(*) from course.categories where id = ?",
+        return jdbc.queryForObject("select count(*) from categories where id = ?",
                 Integer.class, id) > 0;
     }
 
     @Override
     public void add(Category category) {
         try {
-            jdbc.update("insert into course.categories (id, name) values (?, ?)",
+            jdbc.update("insert into categories (id, name) values (?, ?)",
                     category.id(), category.name());
         } catch (DuplicateKeyException duplicate) {
             throw new ConflictException("category_exists", "Danh mục đã tồn tại");
@@ -42,6 +42,6 @@ class JdbcCategoryStore implements CategoryStore {
 
     @Override
     public void delete(UUID id) {
-        jdbc.update("delete from course.categories where id = ?", id);
+        jdbc.update("delete from categories where id = ?", id);
     }
 }

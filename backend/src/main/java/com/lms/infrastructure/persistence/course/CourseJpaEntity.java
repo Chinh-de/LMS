@@ -23,7 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
-@Table(name = "courses", schema = "course")
+@Table(name = "courses")
 class CourseJpaEntity {
 
     @Id
@@ -45,15 +45,15 @@ class CourseJpaEntity {
     private UUID coverAssetId;
 
     @ElementCollection
-    @CollectionTable(name = "sections", schema = "course", joinColumns = @JoinColumn(name = "course_id"))
+    @CollectionTable(name = "sections", joinColumns = @JoinColumn(name = "course_id"))
     private Set<SectionEmbeddable> sections = new HashSet<>();
 
     @ElementCollection
-    @CollectionTable(name = "lessons", schema = "course", joinColumns = @JoinColumn(name = "course_id"))
+    @CollectionTable(name = "lessons", joinColumns = @JoinColumn(name = "course_id"))
     private Set<LessonEmbeddable> lessons = new HashSet<>();
 
     @ElementCollection
-    @CollectionTable(name = "course_members", schema = "course",
+    @CollectionTable(name = "course_members",
             joinColumns = @JoinColumn(name = "course_id"))
     @MapKeyColumn(name = "user_id")
     @Column(name = "role")

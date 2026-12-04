@@ -132,7 +132,7 @@ class QuizAttemptIT {
         var started = s.api().post(s.startPath(), s.student().token(), null);
         String attemptId = ApiTestClient.read(started, "$.attemptId");
         String questionId = ApiTestClient.read(started, "$.questions[0].questionId");
-        jdbc.update("update assessment.attempts set deadline = now() - interval '1 minute' where id = ?",
+        jdbc.update("update attempts set deadline = now() - interval '1 minute' where id = ?",
                 UUID.fromString(attemptId));
 
         s.api().put("/api/v1/attempts/" + attemptId + "/answers", s.student().token(),

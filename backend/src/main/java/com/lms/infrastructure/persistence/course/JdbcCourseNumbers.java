@@ -22,19 +22,19 @@ class JdbcCourseNumbers implements CourseStatistics, TaughtCourses {
         return jdbc.queryForObject("""
                 select count(*) filter (where status = 'PUBLISHED') as published,
                        count(*) filter (where status <> 'PUBLISHED') as draft
-                from course.courses""",
+                from courses""",
                 (row, n) -> new Counts(row.getLong("published"), row.getLong("draft")));
     }
 
     @Override
     public List<UUID> taughtBy(UUID userId) {
         return jdbc.queryForList(
-                "select course_id from course.course_members where user_id = ? and role = 'INSTRUCTOR'",
+                "select course_id from course_members where user_id = ? and role = 'INSTRUCTOR'",
                 UUID.class, userId);
     }
 
     @Override
     public List<UUID> staffedBy(UUID userId) {
-        return jdbc.queryForList("select course_id from course.course_members where user_id = ?", UUID.class, userId);
+        return jdbc.queryForList("select course_id from course_members where user_id = ?", UUID.class, userId);
     }
 }

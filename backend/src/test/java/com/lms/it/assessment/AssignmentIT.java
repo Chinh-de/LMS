@@ -132,7 +132,7 @@ class AssignmentIT {
                 "{\"title\":\"Trễ\",\"instructions\":\"x\",\"maxScore\":10,\"dueAt\":\""
                         + Instant.now().plusSeconds(3600) + "\"}"), "$.id");
         var assignment = "/api/v1/assignments/" + assignmentId;
-        jdbc.update("update assessment.assignments set due_at = now() - interval '1 hour' where id = ?",
+        jdbc.update("update assignments set due_at = now() - interval '1 hour' where id = ?",
                 UUID.fromString(assignmentId));
         var answer = "{\"text\":\"Nộp muộn\",\"files\":[]}";
 

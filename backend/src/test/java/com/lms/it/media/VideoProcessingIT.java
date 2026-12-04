@@ -43,7 +43,7 @@ class VideoProcessingIT {
 
     @BeforeEach
     void emptyQueue() {
-        jdbc.update("update media.assets set status = 'FAILED' where status = 'PROCESSING'");
+        jdbc.update("update assets set status = 'FAILED' where status = 'PROCESSING'");
     }
 
     private record Uploaded(ApiTestClient api, ApiTestClient.TestUser teacher, String assetId) {}
@@ -148,7 +148,7 @@ class VideoProcessingIT {
         var path = "/api/v1/media/" + video.assetId();
 
         for (int attempt = 0; attempt < 3; attempt++) {
-            jdbc.update("update media.assets set claimed_until = null where id = ?",
+            jdbc.update("update assets set claimed_until = null where id = ?",
                     UUID.fromString(video.assetId()));
             assertThat(processVideo.processNext()).isTrue();
         }

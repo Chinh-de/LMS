@@ -27,7 +27,7 @@ class RolePermissionIT {
     // Các test khác dùng chung CSDL, nên trả quyền về mặc định
     @AfterEach
     void restoreDefaults() {
-        jdbc.update("delete from identity.role_permissions");
+        jdbc.update("delete from role_permissions");
     }
 
     @Test

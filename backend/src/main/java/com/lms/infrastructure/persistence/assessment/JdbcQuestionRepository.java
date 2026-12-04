@@ -41,18 +41,18 @@ class JdbcQuestionRepository implements QuestionRepository {
 
     @Override
     public Optional<Question> findById(UUID id) {
-        return jdbc.query("select * from assessment.questions where id = ?", ROW, id).stream().findFirst();
+        return jdbc.query("select * from questions where id = ?", ROW, id).stream().findFirst();
     }
 
     @Override
     public List<Question> findAll(UUID courseId) {
-        return jdbc.query("select * from assessment.questions where course_id = ?", ROW, courseId);
+        return jdbc.query("select * from questions where course_id = ?", ROW, courseId);
     }
 
     @Override
     public void add(Question q) {
         jdbc.update("""
-                insert into assessment.questions
+                insert into questions
                 (id, course_id, topic, difficulty, type, text, options, accepted_answers)
                 values (?, ?, ?, ?, ?, ?, ?, ?)""",
                 q.id(), q.courseId(), q.topic(), q.difficulty().name(), q.type().name(), q.text(),
@@ -62,7 +62,7 @@ class JdbcQuestionRepository implements QuestionRepository {
     @Override
     public void update(Question q) {
         jdbc.update("""
-                update assessment.questions
+                update questions
                 set topic = ?, difficulty = ?, type = ?, text = ?, options = ?, accepted_answers = ?
                 where id = ?""",
                 q.topic(), q.difficulty().name(), q.type().name(), q.text(),
@@ -71,12 +71,12 @@ class JdbcQuestionRepository implements QuestionRepository {
 
     @Override
     public void delete(UUID id) {
-        jdbc.update("delete from assessment.questions where id = ?", id);
+        jdbc.update("delete from questions where id = ?", id);
     }
 
     @Override
     public PageResult<Question> find(UUID courseId, String topic, Difficulty difficulty, PageQuery page) {
-        var where = new StringBuilder(" from assessment.questions where course_id = ?");
+        var where = new StringBuilder(" from questions where course_id = ?");
         var arguments = new ArrayList<Object>(List.of(courseId));
         if (topic != null) {
             where.append(" and topic = ?");

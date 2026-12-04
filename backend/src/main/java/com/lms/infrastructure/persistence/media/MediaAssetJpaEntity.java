@@ -14,7 +14,7 @@ import jakarta.persistence.Version;
 import java.util.UUID;
 
 @Entity
-@Table(name = "assets", schema = "media")
+@Table(name = "assets")
 class MediaAssetJpaEntity {
 
     @Id

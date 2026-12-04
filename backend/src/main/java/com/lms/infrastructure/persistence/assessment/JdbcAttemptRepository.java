@@ -48,14 +48,14 @@ class JdbcAttemptRepository implements AttemptRepository {
 
     @Override
     public Optional<Attempt> findForUpdate(UUID id) {
-        return jdbc.query("select * from assessment.attempts where id = ? for update", ROW, id)
+        return jdbc.query("select * from attempts where id = ? for update", ROW, id)
                 .stream().findFirst();
     }
 
     @Override
     public List<Attempt> findByStudent(UUID studentId, UUID quizId, UUID courseId) {
         return jdbc.query("""
-                select * from assessment.attempts
+                select * from attempts
                 where student_id = ? and quiz_id = ? and course_id = ? order by number""",
                 ROW, studentId, quizId, courseId);
     }
@@ -63,7 +63,7 @@ class JdbcAttemptRepository implements AttemptRepository {
     @Override
     public List<Attempt> findSubmittedInCourse(UUID courseId) {
         return jdbc.query("""
-                select * from assessment.attempts
+                select * from attempts
                 where course_id = ? and submitted_at is not null order by number""", ROW, courseId);
     }
 
@@ -71,7 +71,7 @@ class JdbcAttemptRepository implements AttemptRepository {
     public void add(Attempt a) {
         try {
             jdbc.update("""
-                    insert into assessment.attempts (id, quiz_id, course_id, student_id, number, paper,
+                    insert into attempts (id, quiz_id, course_id, student_id, number, paper,
                         answers, revision, started_at, deadline)
                     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     a.id(), a.quizId(), a.courseId(), a.studentId(), a.number(),
@@ -85,7 +85,7 @@ class JdbcAttemptRepository implements AttemptRepository {
     @Override
     public void save(Attempt a) {
         jdbc.update("""
-                update assessment.attempts
+                update attempts
                 set answers = ?, revision = ?, submitted_at = ?, score_percent = ? where id = ?""",
                 JSON.writeValueAsString(a.answers()), a.revision(),
                 a.submittedAt().map(Timestamp::from).orElse(null), a.scorePercent().orElse(null), a.id());
@@ -94,12 +94,12 @@ class JdbcAttemptRepository implements AttemptRepository {
     @Override
     public PageResult<Attempt> findSubmittedByStudent(UUID studentId, PageQuery page) {
         var items = jdbc.query("""
-                select * from assessment.attempts
+                select * from attempts
                 where student_id = ? and submitted_at is not null
                 order by submitted_at desc, id limit ? offset ?""",
                 ROW, studentId, page.size(), (long) page.page() * page.size());
         long total = jdbc.queryForObject("""
-                select count(*) from assessment.attempts
+                select count(*) from attempts
                 where student_id = ? and submitted_at is not null""", Long.class, studentId);
         return new PageResult<>(items, page.page(), page.size(), total);
     }
@@ -107,7 +107,7 @@ class JdbcAttemptRepository implements AttemptRepository {
     @Override
     public List<UUID> findOpenWithDeadlineBefore(Instant cutoff, int limit) {
         return jdbc.queryForList("""
-                select id from assessment.attempts
+                select id from attempts
                 where submitted_at is null and deadline < ? order by deadline limit ?""",
                 UUID.class, Timestamp.from(cutoff), limit);
     }

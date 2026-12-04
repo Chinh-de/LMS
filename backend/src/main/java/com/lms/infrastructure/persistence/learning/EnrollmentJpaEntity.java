@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
-@Table(name = "enrollments", schema = "learning")
+@Table(name = "enrollments")
 class EnrollmentJpaEntity {
 
     @Id
@@ -38,12 +38,12 @@ class EnrollmentJpaEntity {
     private Instant withdrawnAt;
 
     @ElementCollection
-    @CollectionTable(name = "watch_progress", schema = "learning",
+    @CollectionTable(name = "watch_progress",
             joinColumns = @JoinColumn(name = "enrollment_id"))
     private Set<WatchEmbeddable> watches = new HashSet<>();
 
     @ElementCollection
-    @CollectionTable(name = "completed_lessons", schema = "learning",
+    @CollectionTable(name = "completed_lessons",
             joinColumns = @JoinColumn(name = "enrollment_id"))
     @Column(name = "lesson_id")
     private Set<UUID> completedLessons = new HashSet<>();

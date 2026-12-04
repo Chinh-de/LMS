@@ -29,14 +29,14 @@ class JdbcCourseStatsStore implements CourseStatsStore {
     public CourseStats find(UUID courseId) {
         return jdbc.query("""
                         select student_count, completed_lesson_count
-                        from engagement.course_stats where course_id = ?""",
+                        from course_stats where course_id = ?""",
                         (row, n) -> new CourseStats(row.getInt(1), row.getInt(2)), courseId)
                 .stream().findFirst().orElse(new CourseStats(0, 0));
     }
 
     private void increment(UUID courseId, int students, int lessons) {
         jdbc.update("""
-                insert into engagement.course_stats as s (course_id, student_count, completed_lesson_count)
+                insert into course_stats as s (course_id, student_count, completed_lesson_count)
                 values (?, ?, ?)
                 on conflict (course_id) do update set
                     student_count = s.student_count + excluded.student_count,

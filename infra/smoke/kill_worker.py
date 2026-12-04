@@ -58,7 +58,7 @@ asset = ticket['assetId']
 call('POST', f'{API}/media/{asset}/complete', token)
 
 for _ in range(60):  # chờ worker nhận việc
-    if sql(f"select attempts from media.assets where id = '{asset}'") == '1':
+    if sql(f"select attempts from assets where id = '{asset}'") == '1':
         break
     time.sleep(1)
 time.sleep(5)  # để FFmpeg chạy được một lúc
@@ -70,15 +70,15 @@ assert status == 'PROCESSING', 'việc phải còn dở, không được báo xo
 docker('start', 'lms-worker-1')
 time.sleep(15)
 print('2. worker bật lại, lease còn hiệu lực nên chưa nhận lại:', call('GET', f'{API}/media/{asset}', token)['status'],
-      '| claimed_until còn', sql(f"select round(extract(epoch from claimed_until - now())/60) from media.assets where id = '{asset}'"), 'phút')
+      '| claimed_until còn', sql(f"select round(extract(epoch from claimed_until - now())/60) from assets where id = '{asset}'"), 'phút')
 
-sql(f"update media.assets set claimed_until = now() where id = '{asset}'")  # mô phỏng hết lease
+sql(f"update assets set claimed_until = now() where id = '{asset}'")  # mô phỏng hết lease
 started = time.time()
 status = 'PROCESSING'
 while status == 'PROCESSING' and time.time() - started < 300:
     time.sleep(3)
     status = call('GET', f'{API}/media/{asset}', token)['status']
-attempts = sql(f"select attempts from media.assets where id = '{asset}'")
+attempts = sql(f"select attempts from assets where id = '{asset}'")
 print(f'3. sau khi hết lease: {status} sau {time.time() - started:.0f}s, số lần thử {attempts}')
 assert status == 'READY' and attempts == '2'
 

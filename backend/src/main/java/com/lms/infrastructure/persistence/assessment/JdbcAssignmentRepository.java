@@ -51,20 +51,20 @@ class JdbcAssignmentRepository implements AssignmentRepository {
 
     @Override
     public Optional<Assignment> findById(UUID id) {
-        return jdbc.query("select * from assessment.assignments where id = ?", ASSIGNMENT, id)
+        return jdbc.query("select * from assignments where id = ?", ASSIGNMENT, id)
                 .stream().findFirst();
     }
 
     @Override
     public List<Assignment> findByCourse(UUID courseId) {
-        return jdbc.query("select * from assessment.assignments where course_id = ? order by due_at, id",
+        return jdbc.query("select * from assignments where course_id = ? order by due_at, id",
                 ASSIGNMENT, courseId);
     }
 
     @Override
     public void save(Assignment a) {
         jdbc.update("""
-                insert into assessment.assignments (id, course_id, title, instructions, max_score, due_at)
+                insert into assignments (id, course_id, title, instructions, max_score, due_at)
                 values (?, ?, ?, ?, ?, ?)
                 on conflict (id) do update set title = excluded.title, instructions = excluded.instructions,
                     max_score = excluded.max_score, due_at = excluded.due_at,
@@ -75,7 +75,7 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     @Override
     public List<Assignment> claimDueForReminder(Instant now, Instant until) {
         return jdbc.query("""
-                update assessment.assignments set reminded_at = ?
+                update assignments set reminded_at = ?
                 where reminded_at is null and due_at > ? and due_at <= ?
                 returning *""", ASSIGNMENT, Timestamp.from(now), Timestamp.from(now), Timestamp.from(until));
     }
@@ -83,15 +83,15 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     @Override
     public Set<UUID> settledStudents(UUID assignmentId) {
         return Set.copyOf(jdbc.queryForList("""
-                select student_id from assessment.submissions where assignment_id = ?
+                select student_id from submissions where assignment_id = ?
                 union
-                select student_id from assessment.extensions where assignment_id = ?""",
+                select student_id from extensions where assignment_id = ?""",
                 UUID.class, assignmentId, assignmentId));
     }
 
     @Override
     public Optional<Instant> extensionFor(UUID assignmentId, UUID studentId) {
-        return jdbc.query("select due_at from assessment.extensions where assignment_id = ? and student_id = ?",
+        return jdbc.query("select due_at from extensions where assignment_id = ? and student_id = ?",
                 (row, index) -> row.getTimestamp(1).toInstant(), assignmentId, studentId)
                 .stream().findFirst();
     }
@@ -99,31 +99,31 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     @Override
     public void extend(UUID assignmentId, UUID studentId, Instant dueAt) {
         jdbc.update("""
-                insert into assessment.extensions (assignment_id, student_id, due_at) values (?, ?, ?)
+                insert into extensions (assignment_id, student_id, due_at) values (?, ?, ?)
                 on conflict (assignment_id, student_id) do update set due_at = excluded.due_at""",
                 assignmentId, studentId, Timestamp.from(dueAt));
     }
 
     @Override
     public Optional<Submission> findSubmissionForUpdate(UUID submissionId) {
-        return jdbc.query("select * from assessment.submissions where id = ? for update",
+        return jdbc.query("select * from submissions where id = ? for update",
                 SUBMISSION, submissionId).stream().findFirst();
     }
 
     @Override
     public Optional<Submission> findSubmissionForUpdate(UUID assignmentId, UUID studentId) {
         return jdbc.query("""
-                select * from assessment.submissions
+                select * from submissions
                 where assignment_id = ? and student_id = ? for update""",
                 SUBMISSION, assignmentId, studentId).stream().findFirst();
     }
 
     @Override
     public PageResult<Submission> findSubmissions(UUID assignmentId, PageQuery page) {
-        long total = jdbc.queryForObject("select count(*) from assessment.submissions where assignment_id = ?",
+        long total = jdbc.queryForObject("select count(*) from submissions where assignment_id = ?",
                 Long.class, assignmentId);
         var items = jdbc.query("""
-                select * from assessment.submissions where assignment_id = ?
+                select * from submissions where assignment_id = ?
                 order by submitted_at, id limit ? offset ?""",
                 SUBMISSION, assignmentId, page.size(), (long) page.page() * page.size());
         return new PageResult<>(items, page.page(), page.size(), total);
@@ -135,8 +135,8 @@ class JdbcAssignmentRepository implements AssignmentRepository {
         if (courseIds.isEmpty()) {
             return new PageResult<>(List.of(), page.page(), page.size(), 0);
         }
-        var where = new StringBuilder(" from assessment.submissions s"
-                + " join assessment.assignments a on a.id = s.assignment_id where a.course_id in ("
+        var where = new StringBuilder(" from submissions s"
+                + " join assignments a on a.id = s.assignment_id where a.course_id in ("
                 + String.join(",", Collections.nCopies(courseIds.size(), "?")) + ")");
         var args = new ArrayList<Object>(courseIds);
         if (assignmentId != null) {
@@ -158,8 +158,8 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     @Override
     public List<Submission> findSubmissionsInCourse(UUID courseId) {
         return jdbc.query("""
-                select s.* from assessment.submissions s
-                join assessment.assignments a on a.id = s.assignment_id where a.course_id = ?""",
+                select s.* from submissions s
+                join assignments a on a.id = s.assignment_id where a.course_id = ?""",
                 SUBMISSION, courseId);
     }
 
@@ -167,7 +167,7 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     public void addSubmission(Submission s) {
         try {
             jdbc.update("""
-                    insert into assessment.submissions
+                    insert into submissions
                     (id, assignment_id, student_id, text, files, history, submitted_at)
                     values (?, ?, ?, ?, ?, ?, ?)""",
                     s.id(), s.assignmentId(), s.studentId(), s.text(), JSON.writeValueAsString(s.files()),
@@ -180,7 +180,7 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     @Override
     public void saveSubmission(Submission s) {
         jdbc.update("""
-                update assessment.submissions set text = ?, files = ?, history = ?, submitted_at = ?
+                update submissions set text = ?, files = ?, history = ?, submitted_at = ?
                 where id = ?""",
                 s.text(), JSON.writeValueAsString(s.files()), JSON.writeValueAsString(s.history()),
                 Timestamp.from(s.submittedAt()), s.id());
@@ -190,7 +190,7 @@ class JdbcAssignmentRepository implements AssignmentRepository {
     public boolean isInOwnSubmission(UUID studentId, UUID assetId) {
         // UUID không chứa ký tự đại diện của LIKE
         return jdbc.queryForObject("""
-                select exists (select 1 from assessment.submissions where student_id = ? and files like ?)""",
+                select exists (select 1 from submissions where student_id = ? and files like ?)""",
                 Boolean.class, studentId, "%" + assetId + "%");
     }
 }

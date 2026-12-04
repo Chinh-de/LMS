@@ -26,20 +26,20 @@ class JdbcQuizRepository implements QuizRepository {
 
     @Override
     public Optional<Quiz> findById(UUID id) {
-        return jdbc.query("select definition from assessment.quizzes where id = ?", ROW, id)
+        return jdbc.query("select definition from quizzes where id = ?", ROW, id)
                 .stream().findFirst();
     }
 
     @Override
     public List<Quiz> findByCourse(UUID courseId) {
-        return jdbc.query("select definition from assessment.quizzes where course_id = ? order by created_at, id",
+        return jdbc.query("select definition from quizzes where course_id = ? order by created_at, id",
                 ROW, courseId);
     }
 
     @Override
     public void save(Quiz quiz) {
         jdbc.update("""
-                insert into assessment.quizzes (id, course_id, definition) values (?, ?, ?)
+                insert into quizzes (id, course_id, definition) values (?, ?, ?)
                 on conflict (id) do update set definition = excluded.definition""",
                 quiz.id(), quiz.courseId(), JSON.writeValueAsString(quiz));
     }

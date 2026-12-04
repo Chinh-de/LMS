@@ -92,7 +92,7 @@ class WalkingSkeletonIT {
 
         assertThat(publications()).isEqualTo(publicationsBefore);
         assertThat(jdbc.queryForObject(
-                "select count(*) from learning.completed_lessons where enrollment_id = ?",
+                "select count(*) from completed_lessons where enrollment_id = ?",
                 Integer.class, enrollmentId)).isZero();
     }
 

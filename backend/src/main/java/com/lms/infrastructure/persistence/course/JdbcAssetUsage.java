@@ -26,8 +26,8 @@ class JdbcAssetUsage implements AssetUsage {
     public Set<LessonUsage> publishedLessonsUsing(UUID assetId) {
         var pattern = "%" + assetId + "%";
         return new HashSet<>(jdbc.query("""
-                select c.id, l.lesson_id from course.courses c
-                join course.lessons l on l.course_id = c.id
+                select c.id, l.lesson_id from courses c
+                join lessons l on l.course_id = c.id
                 where c.status = 'PUBLISHED' and\s""" + USES_ASSET,
                 (row, index) -> new LessonUsage(row.getObject(1, UUID.class), row.getObject(2, UUID.class)),
                 pattern, pattern));
@@ -37,8 +37,8 @@ class JdbcAssetUsage implements AssetUsage {
     public boolean isStaffOfACourseUsing(UUID userId, UUID assetId) {
         var pattern = "%" + assetId + "%";
         return jdbc.queryForObject("""
-                select exists (select 1 from course.course_members m
-                join course.lessons l on l.course_id = m.course_id
+                select exists (select 1 from course_members m
+                join lessons l on l.course_id = m.course_id
                 where m.user_id = ? and\s""" + USES_ASSET + ")", Boolean.class, userId, pattern, pattern);
     }
 }

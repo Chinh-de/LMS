@@ -21,7 +21,7 @@ class JdbcRolePermissionStore implements RolePermissionStore {
     @Override
     public Map<Permission, Boolean> overrides(SystemRole role) {
         var result = new EnumMap<Permission, Boolean>(Permission.class);
-        jdbc.query("select permission, granted from identity.role_permissions where role = ?",
+        jdbc.query("select permission, granted from role_permissions where role = ?",
                 row -> {
                     result.put(Permission.valueOf(row.getString("permission")), row.getBoolean("granted"));
                 }, role.name());
@@ -31,7 +31,7 @@ class JdbcRolePermissionStore implements RolePermissionStore {
     @Override
     public void set(SystemRole role, Permission permission, boolean granted) {
         jdbc.update("""
-                insert into identity.role_permissions (role, permission, granted) values (?, ?, ?)
+                insert into role_permissions (role, permission, granted) values (?, ?, ?)
                 on conflict (role, permission) do update set granted = excluded.granted""",
                 role.name(), permission.name(), granted);
     }

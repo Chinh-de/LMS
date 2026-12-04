@@ -25,10 +25,10 @@ class JdbcProcessingQueue implements ProcessingQueue {
     @Override
     public Optional<Job> claimNext(Duration lease, int maxAttempts) {
         return jdbc.query("""
-                        update media.assets set claimed_until = now() + make_interval(secs => ?),
+                        update assets set claimed_until = now() + make_interval(secs => ?),
                                                 attempts = attempts + 1
                         where id = (
-                            select id from media.assets
+                            select id from assets
                             where status = 'PROCESSING' and attempts < ?
                               and (claimed_until is null or claimed_until < now())
                             order by created_at, id
@@ -43,19 +43,19 @@ class JdbcProcessingQueue implements ProcessingQueue {
     @Override
     public List<UUID> findAbandoned(int maxAttempts) {
         return jdbc.queryForList("""
-                select id from media.assets
+                select id from assets
                 where status = 'PROCESSING' and attempts >= ?
                   and (claimed_until is null or claimed_until < now())""", UUID.class, maxAttempts);
     }
 
     @Override
     public void release(UUID assetId, Duration delay) {
-        jdbc.update("update media.assets set claimed_until = now() + make_interval(secs => ?) where id = ?",
+        jdbc.update("update assets set claimed_until = now() + make_interval(secs => ?) where id = ?",
                 (double) delay.toSeconds(), assetId);
     }
 
     @Override
     public void reset(UUID assetId) {
-        jdbc.update("update media.assets set claimed_until = null, attempts = 0 where id = ?", assetId);
+        jdbc.update("update assets set claimed_until = null, attempts = 0 where id = ?", assetId);
     }
 }

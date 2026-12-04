@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users", schema = "identity")
+@Table(name = "users")
 class UserJpaEntity {
 
     @Id

@@ -23,7 +23,7 @@ class JdbcIdempotentConsumer implements IdempotentConsumer {
         }
         // Khóa chính chặn cả hai lần giao chạy đồng thời: lần sau chờ lần trước commit hoặc rollback
         int inserted = jdbc.update("""
-                insert into shared.processed_events (event_id, consumer, processed_at)
+                insert into processed_events (event_id, consumer, processed_at)
                 values (?, ?, now()) on conflict do nothing""", eventId, consumer);
         if (inserted == 1) {
             action.run();
