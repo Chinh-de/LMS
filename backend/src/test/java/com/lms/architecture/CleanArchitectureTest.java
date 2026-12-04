@@ -7,7 +7,7 @@ import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-/** Luật giữa các tầng bên trong module (SRS mục 3.5). */
+/** Luật giữa các tầng bên trong module (docs/DAC-TA.md mục 6.3). */
 @AnalyzeClasses(packages = "com.lms", importOptions = ImportOption.DoNotIncludeTests.class)
 class CleanArchitectureTest {
 

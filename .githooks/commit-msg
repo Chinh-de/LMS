@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Chặn commit ghi công AI, để Claude không xuất hiện trong danh sách contributor.
+# Bật một lần: git config core.hooksPath .githooks
+if grep -qiE '^co-authored-by:.*(claude|anthropic)|generated with .*claude code' "$1"; then
+  echo "Commit có dòng ghi công AI. Xóa dòng Co-Authored-By hoặc Generated with rồi commit lại." >&2
+  exit 1
+fi

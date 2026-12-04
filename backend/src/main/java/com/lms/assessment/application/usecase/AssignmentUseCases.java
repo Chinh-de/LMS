@@ -1,0 +1,216 @@
+package com.lms.assessment.application.usecase;
+
+import java.util.stream.Collectors;
+import com.lms.identity.contracts.UserSummary;
+import com.lms.identity.contracts.UserDirectory;
+import com.lms.assessment.application.port.AssignmentRepository;
+import com.lms.assessment.contracts.AssignmentGraded;
+import com.lms.assessment.contracts.AssignmentPublished;
+import com.lms.assessment.contracts.CourseStudents;
+import com.lms.assessment.domain.Assignment;
+import com.lms.assessment.domain.GradeEntry;
+import com.lms.assessment.domain.Submission;
+import com.lms.assessment.domain.SubmittedFile;
+import com.lms.course.contracts.CourseMembershipQuery;
+import com.lms.media.contracts.MediaAssetQuery;
+import com.lms.shared.application.EventPublisher;
+import com.lms.shared.application.UnitOfWork;
+import com.lms.shared.kernel.DomainException;
+import com.lms.shared.kernel.ForbiddenException;
+import com.lms.shared.kernel.NotFoundException;
+import com.lms.shared.kernel.PageQuery;
+import com.lms.shared.kernel.PageResult;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Bài tập tự luận: giảng viên giao và gia hạn, học viên nộp, giảng viên và trợ giảng chấm. */
+public class AssignmentUseCases {
+
+    public record Draft(String title, String instructions, int maxScore, Instant dueAt) {}
+
+    /** Những gì học viên thấy về bài của mình: không có lịch sử chấm. */
+    public record MySubmission(Instant dueAt, String text, List<SubmittedFile> files, Instant submittedAt,
+                               Integer score, String comment) {}
+
+    public record SubmissionDetail(UUID id, UUID studentId, String studentName, String text,
+                                   List<SubmittedFile> files, Instant submittedAt, Integer score,
+                                   List<GradeEntry> history) {}
+
+    private final AssignmentRepository assignments;
+    private final CourseMembershipQuery memberships;
+    private final CourseStaff staff;
+    private final CourseStudents students;
+    private final MediaAssetQuery assets;
+    private final UnitOfWork unitOfWork;
+    private final EventPublisher publisher;
+    private final Clock clock;
+    private final UserDirectory users;
+
+    public AssignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
+                              CourseStudents students, MediaAssetQuery assets, UnitOfWork unitOfWork,
+                              EventPublisher publisher, Clock clock, UserDirectory users) {
+        this.users = users;
+        this.assignments = assignments;
+        this.memberships = memberships;
+        this.staff = new CourseStaff(memberships);
+        this.students = students;
+        this.assets = assets;
+        this.unitOfWork = unitOfWork;
+        this.publisher = publisher;
+        this.clock = clock;
+    }
+
+    public UUID create(UUID actorId, UUID courseId, Draft draft) {
+        staff.requireInstructor(actorId, courseId);
+        var assignment = build(UUID.randomUUID(), courseId, draft);
+        return unitOfWork.execute(() -> {
+            assignments.save(assignment);
+            publisher.publish(List.of(new AssignmentPublished(UUID.randomUUID(), clock.instant(), courseId,
+                    assignment.id(), assignment.title(), assignment.dueAt())));
+            return assignment.id();
+        });
+    }
+
+    public void update(UUID actorId, UUID assignmentId, Draft draft) {
+        var current = assignment(assignmentId);
+        staff.requireInstructor(actorId, current.courseId());
+        assignments.save(build(assignmentId, current.courseId(), draft));
+    }
+
+    public List<Assignment> list(UUID actorId, UUID courseId) {
+        if (memberships.roleOf(actorId, courseId).isEmpty() && !students.isStudent(actorId, courseId)) {
+            throw new ForbiddenException("not_in_course", "Bạn không thuộc khóa này");
+        }
+        return assignments.findByCourse(courseId);
+    }
+
+    public void extend(UUID actorId, UUID assignmentId, UUID studentId, Instant dueAt) {
+        var assignment = assignment(assignmentId);
+        staff.requireInstructor(actorId, assignment.courseId());
+        if (!students.isStudent(studentId, assignment.courseId())) {
+            throw new DomainException("not_a_student", "Người này không học khóa này");
+        }
+        if (dueAt == null || !dueAt.isAfter(assignment.dueAt())) {
+            throw new DomainException("invalid_extension", "Hạn mới phải sau hạn chung");
+        }
+        assignments.extend(assignmentId, studentId, dueAt);
+    }
+
+    public void submit(UUID studentId, UUID assignmentId, String text, List<SubmittedFile> files) {
+        var assignment = assignmentForStudent(studentId, assignmentId);
+        files.forEach(file -> requireOwnFile(studentId, assignment.courseId(), file.assetId()));
+        unitOfWork.execute(() -> {
+            var existing = assignments.findSubmissionForUpdate(assignmentId, studentId);
+            var submission = existing.orElseGet(
+                    () -> Submission.empty(UUID.randomUUID(), assignmentId, studentId));
+            submission.submit(text, files, dueFor(assignment, studentId), clock.instant());
+            if (existing.isPresent()) {
+                assignments.saveSubmission(submission);
+            } else {
+                assignments.addSubmission(submission);
+            }
+            return null;
+        });
+    }
+
+    public MySubmission mine(UUID studentId, UUID assignmentId) {
+        var assignment = assignmentForStudent(studentId, assignmentId);
+        var due = dueFor(assignment, studentId);
+        return unitOfWork.execute(() -> assignments.findSubmissionForUpdate(assignmentId, studentId)
+                .map(s -> new MySubmission(due, s.text(), s.files(), s.submittedAt(),
+                        s.grade().map(GradeEntry::score).orElse(null),
+                        s.grade().map(GradeEntry::comment).orElse(null)))
+                .orElseGet(() -> new MySubmission(due, "", List.of(), null, null, null)));
+    }
+
+    public PageResult<SubmissionDetail> submissions(UUID actorId, UUID assignmentId, PageQuery page) {
+        staff.requireStaff(actorId, assignment(assignmentId).courseId());
+        var found = assignments.findSubmissions(assignmentId, page);
+        return new PageResult<>(describe(found.items()), found.page(), found.size(), found.total());
+    }
+
+    public SubmissionDetail submission(UUID actorId, UUID submissionId) {
+        return unitOfWork.execute(() -> {
+            var submission = lock(submissionId);
+            staff.requireStaff(actorId, assignment(submission.assignmentId()).courseId());
+            return describe(List.of(submission)).getFirst();
+        });
+    }
+
+    public void grade(UUID actorId, UUID submissionId, int score, String comment) {
+        changeGrade(actorId, submissionId, (submission) -> submission.grade(score, comment, actorId,
+                assignment(submission.assignmentId()).maxScore(), clock.instant()));
+    }
+
+    public void undoGrade(UUID actorId, UUID submissionId) {
+        changeGrade(actorId, submissionId, submission -> submission.undoLastGrade(actorId, clock.instant()));
+    }
+
+    private List<SubmissionDetail> describe(List<Submission> items) {
+        var names = users.findByIds(items.stream().map(Submission::studentId).toList()).stream()
+                .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
+        return items.stream()
+                .map(s -> new SubmissionDetail(s.id(), s.studentId(), names.getOrDefault(s.studentId(), ""),
+                        s.text(), s.files(), s.submittedAt(),
+                        s.grade().map(GradeEntry::score).orElse(null), s.history()))
+                .toList();
+    }
+
+    private void changeGrade(UUID actorId, UUID submissionId, Consumer<Submission> change) {
+        unitOfWork.execute(() -> {
+            var submission = lock(submissionId);
+            var assignment = assignment(submission.assignmentId());
+            staff.requireStaff(actorId, assignment.courseId());
+            change.accept(submission);
+            assignments.saveSubmission(submission);
+            submission.grade().ifPresent(entry -> publisher.publish(List.of(new AssignmentGraded(
+                    UUID.randomUUID(), clock.instant(), submission.studentId(), assignment.courseId(),
+                    assignment.id(), assignment.title(), entry.score(), assignment.maxScore()))));
+            return null;
+        });
+    }
+
+    /** Chỉ nhận file do chính học viên tải lên trong khóa này, nếu không sẽ mở được file người khác. */
+    private void requireOwnFile(UUID studentId, UUID courseId, UUID assetId) {
+        boolean usable = assets.find(assetId)
+                .filter(a -> a.usable() && !a.video())
+                .filter(a -> a.courseId().equals(courseId) && a.ownerId().equals(studentId))
+                .isPresent();
+        if (!usable) {
+            throw new DomainException("file_not_usable", "Không dùng được file này cho bài nộp");
+        }
+    }
+
+    private Instant dueFor(Assignment assignment, UUID studentId) {
+        return assignments.extensionFor(assignment.id(), studentId)
+                .filter(extended -> extended.isAfter(assignment.dueAt()))
+                .orElse(assignment.dueAt());
+    }
+
+    private Assignment assignmentForStudent(UUID studentId, UUID assignmentId) {
+        var assignment = assignment(assignmentId);
+        if (!students.isStudent(studentId, assignment.courseId())) {
+            throw new ForbiddenException("not_in_course", "Bạn không học khóa này");
+        }
+        return assignment;
+    }
+
+    private Assignment assignment(UUID id) {
+        return assignments.findById(id)
+                .orElseThrow(() -> new NotFoundException("assignment_not_found", "Không tìm thấy bài tập"));
+    }
+
+    private Submission lock(UUID submissionId) {
+        return assignments.findSubmissionForUpdate(submissionId)
+                .orElseThrow(() -> new NotFoundException("submission_not_found", "Không tìm thấy bài nộp"));
+    }
+
+    private static Assignment build(UUID id, UUID courseId, Draft draft) {
+        return new Assignment(id, courseId, draft.title(), draft.instructions(), draft.maxScore(),
+                draft.dueAt());
+    }
+}

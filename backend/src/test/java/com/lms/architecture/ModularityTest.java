@@ -14,7 +14,8 @@ class ModularityTest {
     void declaresExactlyTheExpectedModules() {
         assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
                 .containsExactlyInAnyOrder(
-                        "identity", "course", "media", "learning", "assessment", "engagement", "shared");
+                        "identity", "course", "media", "learning", "assessment", "engagement",
+                        "payment", "promotion", "review", "flashcard", "shared");
     }
 
     @Test

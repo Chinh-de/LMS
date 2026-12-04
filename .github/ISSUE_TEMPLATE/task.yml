@@ -35,7 +35,7 @@ body:
     id: reference
     attributes:
       label: Tham chiếu
-      description: File ở tag reference-v1, ADR, mục đặc tả, endpoint Postman.
+      description: File mẫu, docs/modules, ADR, mục đặc tả, endpoint Postman.
   - type: textarea
     id: slices
     attributes:

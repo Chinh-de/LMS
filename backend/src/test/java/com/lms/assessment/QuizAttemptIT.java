@@ -1,0 +1,183 @@
+package com.lms.assessment;
+
+import com.lms.TestcontainersConfiguration;
+import com.lms.assessment.application.usecase.AttemptUseCases;
+import com.lms.support.ApiTestClient;
+import com.lms.support.CourseFixture;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Duration;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class QuizAttemptIT {
+
+    @Autowired WebApplicationContext context;
+    @Autowired AttemptUseCases attemptUseCases;
+    @Autowired JdbcTemplate jdbc;
+
+    /** Khóa có hai bài: bài kiểm tra (một câu điền "MVC") rồi một bài đọc. */
+    private record Setup(ApiTestClient api, ApiTestClient.TestUser teacher, ApiTestClient.TestUser student,
+                         String courseId, String quizId, String quizLessonId, String enrollmentId) {
+
+        String startPath() {
+            return "/api/v1/courses/" + courseId + "/quizzes/" + quizId + "/attempts";
+        }
+    }
+
+    private static String quizBody(int count, int maxAttempts) {
+        return """
+                {"title":"Giữa kỳ","matrix":[{"topic":"MVC","difficulty":"EASY","count":%d}],
+                 "durationMinutes":10,"maxAttempts":%d,"passPercent":100,
+                 "scoringMode":"ALL_OR_NOTHING","gradePolicy":"HIGHEST"}""".formatted(count, maxAttempts);
+    }
+
+    private Setup setup(int maxAttempts) throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        api.post(base + "/questions", teacher.token(), """
+                {"topic":"MVC","difficulty":"EASY","type":"SHORT_ANSWER","text":"Viết tắt?",
+                 "acceptedAnswers":["dap-an-bi-mat"]}""").andExpect(status().isCreated());
+        api.post(base + "/quizzes", teacher.token(), quizBody(2, maxAttempts))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("not_enough_questions"));
+        String quizId = ApiTestClient.read(api.post(base + "/quizzes", teacher.token(),
+                quizBody(1, maxAttempts)).andExpect(status().isCreated()), "$.id");
+        String sectionId = ApiTestClient.read(api.get(base, teacher.token()), "$.sections[0].id");
+        String quizLessonId = ApiTestClient.read(api.post(base + "/sections/" + sectionId + "/lessons",
+                teacher.token(), "{\"title\":\"Kiểm tra\",\"type\":\"QUIZ\",\"data\":{\"quizId\":\""
+                        + quizId + "\"}}").andExpect(status().isCreated()), "$.id");
+        var student = api.newStudent();
+        String enrollmentId = ApiTestClient.read(api.post(base + "/enrollments", student.token(), null)
+                .andExpect(status().isCreated()), "$.id");
+        var setup = new Setup(api, teacher, student, course.courseId(), quizId, quizLessonId, enrollmentId);
+        // Bài kiểm tra là bài thứ hai: chưa học bài đầu thì chưa được làm
+        api.post(setup.startPath(), student.token(), null).andExpect(status().isForbidden());
+        api.post("/api/v1/enrollments/" + enrollmentId + "/lessons/" + course.lessonIds().getFirst()
+                + "/completion", student.token(), null).andExpect(status().isOk());
+        return setup;
+    }
+
+    private static String answers(int revision, String questionId, String text) {
+        return "{\"revision\":" + revision + ",\"answers\":{\"" + questionId
+                + "\":{\"text\":\"" + text + "\"}}}";
+    }
+
+    @Test
+    void takingAQuizNeverRevealsAnswersAndPassingCompletesTheLesson() throws Exception {
+        var s = setup(2);
+        var api = s.api();
+        var token = s.student().token();
+        api.post("/api/v1/enrollments/" + s.enrollmentId() + "/lessons/" + s.quizLessonId() + "/completion",
+                token, null).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_not_passed"));
+
+        var started = api.post(s.startPath(), token, null).andExpect(status().isOk());
+        String attemptId = ApiTestClient.read(started, "$.attemptId");
+        String questionId = ApiTestClient.read(started, "$.questions[0].questionId");
+        var startedBody = started.andReturn().getResponse().getContentAsString();
+        assertThat(startedBody).doesNotContain("dap-an-bi-mat", "correct", "acceptedAnswers");
+        // Bấm làm bài lần nữa trả về đúng lượt đang dở
+        api.post(s.startPath(), token, null).andExpect(jsonPath("$.attemptId").value(attemptId));
+
+        var attempt = "/api/v1/attempts/" + attemptId;
+        api.put(attempt + "/answers", token, answers(2, questionId, "Dap-An-Bi-Mat"))
+                .andExpect(status().isOk());
+        api.put(attempt + "/answers", token, answers(1, questionId, "cũ đến muộn"))
+                .andExpect(jsonPath("$.revision").value(2))
+                .andExpect(jsonPath("$.answers." + questionId + ".text").value("Dap-An-Bi-Mat"));
+        api.get(attempt, api.newStudent().token()).andExpect(status().isForbidden());
+
+        api.post(attempt + "/submission", token, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.scorePercent").value(100));
+        var again = api.post(attempt + "/submission", token, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.scorePercent").value(100));
+        assertThat(again.andReturn().getResponse().getContentAsString()).doesNotContain("acceptedAnswers");
+        api.put(attempt + "/answers", token, answers(3, questionId, "x")).andExpect(status().isConflict());
+
+        var history = api.get("/api/v1/attempts/mine", token)
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].quizTitle").value("Giữa kỳ"))
+                .andExpect(jsonPath("$.items[0].scorePercent").value(100))
+                .andExpect(jsonPath("$.items[0].passed").value(true));
+        assertThat(history.andReturn().getResponse().getContentAsString()).doesNotContain("dap-an-bi-mat");
+        api.get("/api/v1/attempts/mine", api.newStudent().token()).andExpect(jsonPath("$.total").value(0));
+
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
+                api.get("/api/v1/courses/" + s.courseId() + "/learning", token)
+                        .andExpect(jsonPath("$.completed").value(true)));
+    }
+
+    @Test
+    void anExpiredAttemptIsSubmittedByTheJobAndCountsTowardsTheLimit() throws Exception {
+        var s = setup(1);
+        var started = s.api().post(s.startPath(), s.student().token(), null);
+        String attemptId = ApiTestClient.read(started, "$.attemptId");
+        String questionId = ApiTestClient.read(started, "$.questions[0].questionId");
+        jdbc.update("update assessment.attempts set deadline = now() - interval '1 minute' where id = ?",
+                UUID.fromString(attemptId));
+
+        s.api().put("/api/v1/attempts/" + attemptId + "/answers", s.student().token(),
+                        answers(1, questionId, "dap-an-bi-mat"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("deadline_passed"));
+        assertThat(attemptUseCases.submitExpired()).isGreaterThanOrEqualTo(1);
+
+        s.api().get("/api/v1/attempts/" + attemptId, s.student().token())
+                .andExpect(jsonPath("$.submittedAt").isNotEmpty())
+                .andExpect(jsonPath("$.scorePercent").value(0));
+        s.api().post(s.startPath(), s.student().token(), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("no_attempts_left"));
+    }
+
+    @Test
+    void concurrentSubmissionsGradeTheAttemptOnce() throws Exception {
+        var s = setup(1);
+        var started = s.api().post(s.startPath(), s.student().token(), null);
+        var attemptId = UUID.fromString(ApiTestClient.read(started, "$.attemptId"));
+        var together = new CyclicBarrier(4);
+
+        // Luồng riêng, đủ bốn luồng: commonPool chỉ có (số nhân - 1) luồng nên rào chắn bốn bên sẽ
+        // đứng chờ mãi trên máy ít nhân như runner của CI
+        var pool = Executors.newFixedThreadPool(4);
+        try {
+            var submissions = IntStream.range(0, 4)
+                    .mapToObj(i -> CompletableFuture.runAsync(() -> {
+                        try {
+                            together.await(10, TimeUnit.SECONDS);
+                        } catch (Exception e) {
+                            throw new IllegalStateException(e);
+                        }
+                        attemptUseCases.submit(s.student().id(), attemptId, null, null);
+                    }, pool))
+                    .toArray(CompletableFuture[]::new);
+            CompletableFuture.allOf(submissions).get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        // Mỗi lần chấm phát một QuizGraded với eventId riêng; mỗi listener lưu một bản của cùng nội dung
+        assertThat(jdbc.queryForObject("""
+                select count(distinct serialized_event) from event_publication
+                where event_type like '%QuizGraded' and serialized_event like ?""",
+                Integer.class, "%" + s.quizId() + "%")).isEqualTo(1);
+    }
+}
