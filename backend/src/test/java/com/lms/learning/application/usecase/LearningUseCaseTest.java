@@ -107,12 +107,12 @@ class LearningUseCaseTest {
     };
     private final Clock clock = Clock.systemUTC();
     private final CourseEnrollmentPolicy policy = (id, code) -> !"wrong".equals(code);
+    private boolean mayEnroll = true;
+    private com.lms.course.contracts.CourseRole staffRole;
     private final EnrollInteractor enroll =
             new EnrollInteractor(enrollments, outlines, policy, unitOfWork, publisher, clock,
                     (userId, permission) -> mayEnroll, (userId, courseId) -> Optional.ofNullable(staffRole),
                     purchases());
-    private boolean mayEnroll = true;
-    private com.lms.course.contracts.CourseRole staffRole;
     private boolean priced;
     private boolean paid;
     private final Set<UUID> handled = new HashSet<>();
