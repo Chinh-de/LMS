@@ -1,6 +1,6 @@
 package com.lms.engagement.presentation.rest;
 
-import com.lms.engagement.application.port.NotificationInbox;
+import com.lms.engagement.application.usecase.ReadNotifications;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
@@ -13,33 +13,40 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.UUID;
 
-/** Chỉ đọc và đánh dấu hộp thư của chính người gọi, nên dùng thẳng port. */
 @RestController
 @RequestMapping("/api/v1/notifications")
 class NotificationController {
 
-    record InboxResponse(long unread, PageResult<NotificationInbox.Entry> page) {}
+    record EntryResponse(UUID id, UUID courseId, String title, String body, Instant createdAt, boolean read) {}
 
-    private final NotificationInbox inbox;
+    record InboxResponse(long unread, PageResult<EntryResponse> page) {}
+
+    private final ReadNotifications notifications;
     private final CurrentUserProvider currentUser;
 
-    NotificationController(NotificationInbox inbox, CurrentUserProvider currentUser) {
-        this.inbox = inbox;
+    NotificationController(ReadNotifications notifications, CurrentUserProvider currentUser) {
+        this.notifications = notifications;
         this.currentUser = currentUser;
     }
 
     @GetMapping
     InboxResponse list(@RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "20") int size) {
-        var me = currentUser.require().id();
-        return new InboxResponse(inbox.unreadCount(me), inbox.find(me, new PageQuery(page, size)));
+        var result = notifications.list(currentUser.require().id(), new PageQuery(page, size));
+        var found = result.page();
+        var entries = found.items().stream()
+                .map(e -> new EntryResponse(e.id(), e.courseId(), e.title(), e.body(), e.createdAt(), e.read()))
+                .toList();
+        return new InboxResponse(result.unread(),
+                new PageResult<>(entries, found.page(), found.size(), found.total()));
     }
 
     @PostMapping("/{notificationId}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void markRead(@PathVariable UUID notificationId) {
-        inbox.markRead(currentUser.require().id(), notificationId);
+        notifications.markRead(currentUser.require().id(), notificationId);
     }
 }

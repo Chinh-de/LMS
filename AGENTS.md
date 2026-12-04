@@ -38,7 +38,7 @@ vấn đáp.
 Module: `identity`, `course`, `media`, `learning`, `assessment`, `engagement`, `payment`, `promotion`,
 `review`, `flashcard`, cộng `shared`.
 Mỗi module: `contracts/`, `domain/`, `application/` (`usecase/`, `port/`, `query/`), `infrastructure/`,
-`presentation/` (`rest/`, `event/`), `<Module>Config.java`.
+`presentation/` (`rest/`, `event/`, `schedule/`), `<Module>Config.java`.
 
 1. `domain`, `application` không import Spring, Jakarta, Hibernate, Jackson.
 2. Module khác chỉ dùng `contracts/` của nhau; `allowedDependencies` ở `package-info.java`; không phụ thuộc vòng;
@@ -50,11 +50,11 @@ Mỗi module: `contracts/`, `domain/`, `application/` (`usecase/`, `port/`, `que
 6. Quyền theo khóa kiểm tra trong use case. (review + test)
 7. Mỗi module một schema; không join hay FK chéo schema; migration đặt tên `V<yyyyMMddHHmm>__<module>_<việc>.sql`. (review)
 8. Mỗi `*UseCase`, `*Query` mà `presentation` gọi có input interface (ADR-0014). Ngoài ra không tạo interface khi
-   không có lý do (port ra ngoài, SPI giữa module, hoặc từ hai cách làm). Không output boundary, không presenter. (review)
+   không có lý do (port ra ngoài, SPI giữa module, hoặc từ hai cách làm). Không output boundary, không presenter.
+   CI chặn `presentation` phụ thuộc `domain`, `application.port`, `*UseCase`, `*Query`; phần còn lại review.
 9. Pattern GoF chỉ dùng khi nghiệp vụ cần; có pattern thì có file `docs/patterns/` kèm trích mã. (review)
 
-Use case mẫu: `learning/application/usecase/EnrollUseCase.java` và interface `Enroll`. Code của sáu module cũ còn
-chỗ gọi thẳng class; đang chuyển dần, không chép kiểu đó cho code mới.
+Use case mẫu: `learning/application/usecase/EnrollUseCase.java` và interface `Enroll`.
 
 ## Contract đóng băng
 `contracts/` đã có không đổi tên, không xóa, không đổi kiểu. Chỉ được **thêm**, qua issue `contract-change` và được

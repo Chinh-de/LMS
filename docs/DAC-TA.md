@@ -293,7 +293,8 @@ Danh sách contract và event: `docs/contracts/`.
 | `contracts` | Chỉ kiểu dữ liệu và interface thuần |
 
 `domain` và `application` không dùng framework. Use case quản lý transaction qua `UnitOfWork`, được gọi qua input
-interface (ADR-0014). Phần của sáu module cũ chưa chuyển còn gọi thẳng class và dùng kiểu của `domain`.
+interface (ADR-0014). `presentation` không phụ thuộc `domain`
+và `application.port` (ArchUnit kiểm).
 
 ### 6.4. Dữ liệu
 | Schema | Thực thể chính |
