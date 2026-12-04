@@ -1,8 +1,6 @@
 package com.lms.infrastructure.persistence.learning;
 
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -17,9 +15,6 @@ interface EnrollmentSpringDataRepository extends JpaRepository<EnrollmentJpaEnti
     boolean existsByStudentIdAndCourseIdAndWithdrawnAtIsNull(UUID studentId, UUID courseId);
 
     Optional<EnrollmentJpaEntity> findByStudentIdAndCourseId(UUID studentId, UUID courseId);
-
-    Page<EnrollmentJpaEntity>
-    findByStudentIdAndWithdrawnAtIsNullOrderByLastActivityAtDescIdAsc(UUID studentId, Pageable page);
 
     List<EnrollmentJpaEntity> findByCourseIdAndCompletedAtIsNullAndWithdrawnAtIsNull(UUID courseId);
 

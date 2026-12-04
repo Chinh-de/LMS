@@ -48,4 +48,12 @@ class EnrollmentTest {
         assertThat(enrollment.progressPercent(Set.of(kept, UUID.randomUUID()))).isZero();
         assertThat(enrollment.progressPercent(Set.of())).isZero();
     }
+
+    @Test
+    void progressFromCountsRoundsDownAndKeepsCompletedCoursesFull() {
+        assertThat(Enrollment.progressPercent(false, 1, 3)).isEqualTo(33);
+        assertThat(Enrollment.progressPercent(false, 0, 0)).isZero();
+        assertThat(Enrollment.progressPercent(true, 0, 0)).isEqualTo(100);
+        assertThat(Enrollment.progressPercent(true, 1, 4)).isEqualTo(100);
+    }
 }

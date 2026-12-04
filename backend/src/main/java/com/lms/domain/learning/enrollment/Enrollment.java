@@ -158,14 +158,19 @@ public class Enrollment extends AggregateRoot {
 
     /** Chỉ tính bài còn trong khóa. Đã học xong thì giữ 100% dù giảng viên thêm bài. */
     public int progressPercent(Set<UUID> courseLessons) {
-        if (completedAt != null) {
+        var done = completedLessons.stream().filter(courseLessons::contains).count();
+        return progressPercent(completedAt != null, done, courseLessons.size());
+    }
+
+    /** Như trên, khi đã đếm sẵn số bài còn trong khóa và số bài trong đó đã học xong. */
+    public static int progressPercent(boolean courseCompleted, long doneLessons, long courseLessons) {
+        if (courseCompleted) {
             return 100;
         }
-        if (courseLessons.isEmpty()) {
+        if (courseLessons == 0) {
             return 0;
         }
-        var done = completedLessons.stream().filter(courseLessons::contains).count();
-        return (int) (done * 100 / courseLessons.size());
+        return (int) (doneLessons * 100 / courseLessons);
     }
 
     public boolean belongsTo(UUID userId) {
