@@ -29,7 +29,42 @@ class AssignmentController {
 
     record ExtensionRequest(@NotNull Instant dueAt) {}
 
-    record SubmitRequest(String text, @NotNull List<ManageAssignments.File> files) {}
+    record AssignmentRequest(String title, String instructions, int maxScore, Instant dueAt) {
+
+        ManageAssignments.Draft toDraft() {
+            return new ManageAssignments.Draft(title, instructions, maxScore, dueAt);
+        }
+    }
+
+    record FileRequest(UUID assetId, String name) {
+
+        // Dựng bản của use case ngay khi đọc JSON để file sai bị từ chối từ lúc đọc request
+        FileRequest {
+            new ManageAssignments.File(assetId, name);
+        }
+
+        ManageAssignments.File toFile() {
+            return new ManageAssignments.File(assetId, name);
+        }
+    }
+
+    record SubmitRequest(String text, @NotNull List<FileRequest> files) {}
+
+    record FileResponse(UUID assetId, String name) {
+
+        static List<FileResponse> of(List<ManageAssignments.File> files) {
+            return files.stream().map(f -> new FileResponse(f.assetId(), f.name())).toList();
+        }
+    }
+
+    record GradeEntryResponse(Integer score, String comment, UUID graderId, Instant at, boolean undo) {
+
+        static List<GradeEntryResponse> of(List<ManageAssignments.GradeEntry> history) {
+            return history.stream()
+                    .map(g -> new GradeEntryResponse(g.score(), g.comment(), g.graderId(), g.at(), g.undo()))
+                    .toList();
+        }
+    }
 
     record GradeRequest(@NotNull Integer score, String comment) {}
 
@@ -42,16 +77,16 @@ class AssignmentController {
         }
     }
 
-    record MySubmissionResponse(Instant dueAt, String text, List<ManageAssignments.File> files,
+    record MySubmissionResponse(Instant dueAt, String text, List<FileResponse> files,
                                 Instant submittedAt, Integer score, String comment) {}
 
     record SubmissionResponse(UUID id, UUID studentId, String studentName, String text,
-                              List<ManageAssignments.File> files, Instant submittedAt, Integer score,
-                              List<ManageAssignments.GradeEntry> history) {
+                              List<FileResponse> files, Instant submittedAt, Integer score,
+                              List<GradeEntryResponse> history) {
 
         static SubmissionResponse of(ManageAssignments.SubmissionDetail s) {
-            return new SubmissionResponse(s.id(), s.studentId(), s.studentName(), s.text(), s.files(),
-                    s.submittedAt(), s.score(), s.history());
+            return new SubmissionResponse(s.id(), s.studentId(), s.studentName(), s.text(),
+                    FileResponse.of(s.files()), s.submittedAt(), s.score(), GradeEntryResponse.of(s.history()));
         }
     }
 
@@ -70,14 +105,14 @@ class AssignmentController {
 
     @PostMapping("/courses/{courseId}/assignments")
     @ResponseStatus(HttpStatus.CREATED)
-    CreatedResponse create(@PathVariable UUID courseId, @RequestBody ManageAssignments.Draft draft) {
-        return new CreatedResponse(assignments.create(actor(), courseId, draft));
+    CreatedResponse create(@PathVariable UUID courseId, @RequestBody AssignmentRequest request) {
+        return new CreatedResponse(assignments.create(actor(), courseId, request.toDraft()));
     }
 
     @PutMapping("/assignments/{assignmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void update(@PathVariable UUID assignmentId, @RequestBody ManageAssignments.Draft draft) {
-        assignments.update(actor(), assignmentId, draft);
+    void update(@PathVariable UUID assignmentId, @RequestBody AssignmentRequest request) {
+        assignments.update(actor(), assignmentId, request.toDraft());
     }
 
     @PutMapping("/assignments/{assignmentId}/extensions/{studentId}")
@@ -90,13 +125,15 @@ class AssignmentController {
     @GetMapping("/assignments/{assignmentId}/submission")
     MySubmissionResponse mine(@PathVariable UUID assignmentId) {
         var s = assignments.mine(actor(), assignmentId);
-        return new MySubmissionResponse(s.dueAt(), s.text(), s.files(), s.submittedAt(), s.score(), s.comment());
+        return new MySubmissionResponse(s.dueAt(), s.text(), FileResponse.of(s.files()), s.submittedAt(),
+                s.score(), s.comment());
     }
 
     @PutMapping("/assignments/{assignmentId}/submission")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void submit(@PathVariable UUID assignmentId, @Valid @RequestBody SubmitRequest request) {
-        assignments.submit(actor(), assignmentId, request.text(), request.files());
+        var files = request.files().stream().map(f -> f == null ? null : f.toFile()).toList();
+        assignments.submit(actor(), assignmentId, request.text(), files);
     }
 
     @GetMapping("/assignments/{assignmentId}/submissions")

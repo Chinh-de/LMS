@@ -45,39 +45,39 @@ class AssessmentConfig {
 
     @Bean
     ManageQuestionBank questionBankUseCases(QuestionRepository questions,
-                                              CourseMembershipQuery memberships) {
+                                            CourseMembershipQuery memberships) {
         return new QuestionBankUseCases(questions, memberships);
     }
 
     @Bean
     ManageQuizzes quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
-                                                CourseMembershipQuery memberships) {
+                                        CourseMembershipQuery memberships) {
         return new QuizAuthoringUseCases(quizzes, questions, memberships);
     }
 
     @Bean
     TakeQuiz attemptUseCases(QuizRepository quizzes, QuestionRepository questions,
-                                    AttemptRepository attempts, QuizAccessPolicy access,
-                                    UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
+                             AttemptRepository attempts, QuizAccessPolicy access,
+                             UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
         return new AttemptUseCases(quizzes, questions, attempts, access, unitOfWork, publisher, clock);
     }
 
     @Bean
     RemindDueAssignments remindDueAssignmentsUseCase(AssignmentRepository assignments,
-                                                            UnitOfWork unitOfWork, EventPublisher publisher,
-                                                            Clock clock) {
+                                                     UnitOfWork unitOfWork, EventPublisher publisher,
+                                                     Clock clock) {
         return new RemindDueAssignmentsUseCase(assignments, unitOfWork, publisher, clock);
     }
 
     @Bean
     ViewGradingInbox gradingInboxQuery(AssignmentRepository assignments, TaughtCourses courses,
-                                        UserDirectory users) {
+                                       UserDirectory users) {
         return new GradingInboxQuery(assignments, courses, users);
     }
 
     @Bean
     ViewAttemptHistory attemptHistoryQuery(AttemptRepository attempts, QuizRepository quizzes,
-                                            CourseSummaryQuery courses) {
+                                           CourseSummaryQuery courses) {
         return new AttemptHistoryQuery(attempts, quizzes, courses);
     }
 
@@ -88,7 +88,7 @@ class AssessmentConfig {
 
     @Bean
     GiveAttemptFeedback attemptFeedbackUseCase(AttemptRepository attempts, QuizRepository quizzes,
-                                                  UnitOfWork unitOfWork, TextGenerator ai) {
+                                               UnitOfWork unitOfWork, TextGenerator ai) {
         return new AttemptFeedbackUseCase(attempts, quizzes, unitOfWork, ai);
     }
 
@@ -99,9 +99,9 @@ class AssessmentConfig {
 
     @Bean
     ManageAssignments assignmentUseCases(AssignmentRepository assignments, CourseMembershipQuery memberships,
-                                          CourseStudents students, MediaAssetQuery assets,
-                                          UnitOfWork unitOfWork, EventPublisher publisher, Clock clock,
-                                          UserDirectory users) {
+                                         CourseStudents students, MediaAssetQuery assets,
+                                         UnitOfWork unitOfWork, EventPublisher publisher, Clock clock,
+                                         UserDirectory users) {
         return new AssignmentUseCases(assignments, memberships, students, assets, unitOfWork,
                 publisher, clock, users);
     }

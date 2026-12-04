@@ -56,7 +56,8 @@ public class DraftQuestionsUseCase implements DraftQuestions {
             var map = (Map<?, ?>) raw;
             var options = list(map.get("options")).stream()
                     .map(o -> (Map<?, ?>) o)
-                    .map(o -> new com.lms.assessment.domain.Option((String) o.get("text"), Boolean.TRUE.equals(o.get("correct"))))
+                    .map(o -> new com.lms.assessment.domain.Option((String) o.get("text"),
+                            Boolean.TRUE.equals(o.get("correct"))))
                     .toList();
             var accepted = list(map.get("acceptedAnswers")).stream().map(Objects::toString).toList();
             var question = new Question(UUID.randomUUID(), command.courseId(), command.topic(),

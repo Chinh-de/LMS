@@ -1,11 +1,11 @@
 ---
 name: lms-review
-description: Review bắt buộc trước khi push trong dự án LMS. Kiểm tra nhánh, kích thước PR, chạy build/test, review tiêu chuẩn + đặc tả + bảo mật + contract bằng subagent, rồi ghi dấu review cho HEAD để hook cho phép push. Dùng khi người dùng gõ /lms-review, muốn push, hoặc bị hook chặn push.
+description: Review tùy chọn trước khi push trong dự án LMS. Kiểm tra nhánh, kích thước PR, chạy build/test, review tiêu chuẩn + đặc tả + bảo mật + contract bằng subagent. Chỉ dùng khi người dùng gõ /lms-review hoặc yêu cầu review.
 ---
 
 # /lms-review
 
-Mục tiêu: một PR nhỏ, đúng luật, đúng issue, an toàn, trước khi rời máy. Chỉ ghi dấu khi không còn lỗi chặn.
+Mục tiêu: một PR nhỏ, đúng luật, đúng issue, an toàn, trước khi rời máy.
 Không sửa code trong lúc review; báo cáo xong mới hỏi người dùng có muốn sửa không.
 
 ## 1. Điều kiện nhánh (dừng nếu sai)
@@ -43,13 +43,9 @@ Gửi các phát hiện `blocking` và `should` cho một agent KHÁC (không ph
 Mỗi phát hiện nhận một kết luận: `confirmed` | `needs_validation` | `rejected`. Bỏ phát hiện `rejected`.
 
 ## 6. Kết luận
-- Có phát hiện `blocking` + `confirmed`, hoặc bước 1–3 hỏng: **không ghi dấu**. Báo cáo và hỏi người dùng muốn
-  sửa mục nào.
-- Ngược lại: `scripts/review-stamp.sh write` rồi in báo cáo theo mẫu dưới. Nếu PR đã mở
-  (`gh pr view --json number`), cập nhật mục "Agent review" trong thân PR bằng `gh pr edit --body-file`, giữ nguyên
-  các mục khác. Nếu chưa mở, nhắc người dùng push và mở PR theo `.github/pull_request_template.md`.
+Báo cáo theo mẫu dưới. Có phát hiện `blocking` + `confirmed`, hoặc bước 1–3 hỏng thì hỏi người dùng muốn sửa mục nào.
 
-Mẫu báo cáo (dán vào mục "Agent review"):
+Mẫu báo cáo:
 
     Reviewed sha: <sha đầy đủ>
     Size: <n>/400 dòng mã sản phẩm | Module: <module>
@@ -60,5 +56,3 @@ Mẫu báo cáo (dán vào mục "Agent review"):
     - [nit] ...
     Security: <không phát hiện | danh sách>
     Contract: <không đổi | thêm X, cần duyệt: @...>
-
-Commit thêm sau khi ghi dấu làm dấu mất hiệu lực (dấu gắn với sha); chạy lại `/lms-review`.

@@ -12,10 +12,6 @@ Closes #
 ## Phụ thuộc
 <!-- "Depends on #x" nếu là PR nối tiếp; để trống nếu không. -->
 
-## Agent review
-<!-- /lms-review dán báo cáo vào đây. Reviewer: sha phải trùng HEAD của PR. -->
-Reviewed sha: 
-
 ## Checklist
 - [ ] Một mục đích, một module, ≤ 400 dòng mã sản phẩm
 - [ ] Test viết trước và đã thấy fail

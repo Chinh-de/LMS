@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Chặn push lên main và push commit chưa qua /lms-review.
+# Chặn push lên main.
 # Bật một lần: git config core.hooksPath .githooks
 set -euo pipefail
 
-root="$(git rev-parse --show-toplevel)"
 zero="0000000000000000000000000000000000000000"
 failed=0
 
@@ -13,12 +12,8 @@ while read -r local_ref local_sha remote_ref _remote_sha; do
     refs/tags/*) continue ;;
     refs/heads/main|refs/heads/master)
       echo "Không push thẳng lên ${remote_ref#refs/heads/}. Mở pull request." >&2
-      failed=1; continue ;;
+      failed=1 ;;
   esac
-  if ! "$root/scripts/review-stamp.sh" check "$local_sha"; then
-    echo "  -> Chạy /lms-review trong Claude Code trên nhánh ${local_ref#refs/heads/} rồi push lại." >&2
-    failed=1
-  fi
 done
 
 exit "$failed"

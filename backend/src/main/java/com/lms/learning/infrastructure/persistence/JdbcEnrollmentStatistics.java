@@ -39,7 +39,8 @@ class JdbcEnrollmentStatistics implements EnrollmentStatistics {
 
     @Override
     public List<Instant> activeEnrollmentDatesSince(Instant from) {
-        return jdbc.query("select enrolled_at from learning.enrollments where withdrawn_at is null and enrolled_at >= ?",
+        return jdbc.query("select enrolled_at from learning.enrollments where withdrawn_at is null "
+                        + "and enrolled_at >= ?",
                 (row, index) -> row.getTimestamp(1).toInstant(), Timestamp.from(from));
     }
 }

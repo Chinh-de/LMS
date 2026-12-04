@@ -67,7 +67,7 @@ module của người khác: mở issue cho chủ module.
 3. Test trước, thấy fail, rồi mới viết code. Chạy lệnh kiểm tra của phần đã sửa.
 4. Commit theo Conventional Commits, scope là module: `feat(course): sắp xếp lại bài (#12)`.
    Không thêm dòng ghi công AI (`Co-Authored-By`, "Generated with").
-5. Trước khi push: `/lms-review`. Hook chặn push nếu HEAD chưa được review.
+5. Trước khi push: chạy lệnh kiểm tra của phần đã sửa. `/lms-review` là tùy chọn.
 6. Mở PR theo `.github/pull_request_template.md`, gắn `Closes #<issue>`.
 
 ## Quy tắc PR

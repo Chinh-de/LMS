@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -54,14 +54,12 @@ for (const command of ['git push -uf origin feat/1-x', 'git push --mirror origin
 
 test('đầu vào hỏng thì chặn', () => assert.equal(run('', 'không phải json').status, 2))
 
-// Repo tạm đang ở main, HEAD đã có dấu review
+// Repo tạm đang ở main
 const repo = mkdtempSync(join(tmpdir(), 'guard-'))
 const inRepo = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
 inRepo('init', '-q', '-b', 'main')
 inRepo('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
 inRepo('branch', 'feat/1-x')
-mkdirSync(join(repo, '.git', 'lms-review'))
-writeFileSync(join(repo, '.git', 'lms-review', inRepo('rev-parse', 'HEAD')), '')
 const runInRepo = (command) =>
   spawnSync('node', [hook], { cwd: repo, input: JSON.stringify({ tool_input: { command } }), encoding: 'utf8' })
 
@@ -73,7 +71,7 @@ for (const command of [
   'git push -d origin feat/9-cu',
   "cat > a.txt <<'EOF'\ngit push origin main\nnpm install\nEOF",
 ]) {
-  test(`đã review thì cho qua: ${command}`, () => assert.equal(runInRepo(command).status, 0, runInRepo(command).stderr))
+  test(`nhánh việc thì cho qua: ${command}`, () => assert.equal(runInRepo(command).status, 0, runInRepo(command).stderr))
 }
 
 for (const command of [
@@ -98,7 +96,7 @@ for (const command of [
   'git push origin :',
   'git push origin feat/1-x:heads/main',
 ]) {
-  test(`đã review vẫn chặn: ${command}`, () => assert.equal(runInRepo(command).status, 2))
+  test(`nhánh việc vẫn chặn: ${command}`, () => assert.equal(runInRepo(command).status, 2))
 }
 
 test('git commit -n bị chặn', () => assert.equal(runInRepo('git commit -nm x').status, 2))

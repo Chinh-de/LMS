@@ -1,7 +1,6 @@
 package com.lms.assessment.presentation.rest;
 
 import com.lms.assessment.application.query.ViewGradingInbox;
-import com.lms.assessment.application.usecase.ManageAssignments;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
@@ -18,13 +17,14 @@ class GradingInboxController {
 
     record SubmissionResponse(UUID id, UUID courseId, UUID assignmentId, String assignmentTitle, int maxScore,
                               UUID studentId, String studentName, String text,
-                              List<ManageAssignments.File> files, Instant submittedAt, Integer score,
-                              List<ManageAssignments.GradeEntry> history) {
+                              List<AssignmentController.FileResponse> files, Instant submittedAt, Integer score,
+                              List<AssignmentController.GradeEntryResponse> history) {
 
         static SubmissionResponse of(ViewGradingInbox.Item s) {
             return new SubmissionResponse(s.id(), s.courseId(), s.assignmentId(), s.assignmentTitle(),
-                    s.maxScore(), s.studentId(), s.studentName(), s.text(), s.files(), s.submittedAt(),
-                    s.score(), s.history());
+                    s.maxScore(), s.studentId(), s.studentName(), s.text(),
+                    AssignmentController.FileResponse.of(s.files()), s.submittedAt(), s.score(),
+                    AssignmentController.GradeEntryResponse.of(s.history()));
         }
     }
 

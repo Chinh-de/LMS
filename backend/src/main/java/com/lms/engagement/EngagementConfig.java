@@ -58,7 +58,7 @@ class EngagementConfig {
 
     @Bean
     ProjectEnrollment projectEnrollmentUseCase(CourseStatsStore stats, IdempotentConsumer consumer,
-                                                      UnitOfWork unitOfWork) {
+                                               UnitOfWork unitOfWork) {
         return new ProjectEnrollmentUseCase(stats, consumer, unitOfWork);
     }
 
@@ -75,8 +75,8 @@ class EngagementConfig {
 
     @Bean
     DiscussLessons discussionUseCases(PostStore posts, CourseMembershipQuery memberships,
-                                          CourseParticipants participants, UserDirectory users, Clock clock,
-                                          TaughtCourses courses) {
+                                      CourseParticipants participants, UserDirectory users, Clock clock,
+                                      TaughtCourses courses) {
         return new DiscussionUseCases(posts, memberships, participants, users, clock, courses);
     }
 
@@ -98,30 +98,30 @@ class EngagementConfig {
     /** Kênh được bật và tắt bằng cấu hình, không phải sửa use case. */
     @Bean
     Notify notifyUseCase(List<NotificationChannel> channels,
-                                @Value("${lms.notifications.channels}") List<String> enabled,
-                                UserDirectory users, IdempotentConsumer consumer, UnitOfWork unitOfWork,
-                                Clock clock) {
+                         @Value("${lms.notifications.channels}") List<String> enabled,
+                         UserDirectory users, IdempotentConsumer consumer, UnitOfWork unitOfWork,
+                         Clock clock) {
         var active = channels.stream().filter(channel -> enabled.contains(channel.name())).toList();
         return new NotifyUseCase(active, users, consumer, unitOfWork, clock);
     }
 
     @Bean
     SendPendingEmails sendPendingEmailsUseCase(EmailOutbox outbox, EmailSender sender,
-                                                      UnitOfWork unitOfWork) {
+                                               UnitOfWork unitOfWork) {
         return new SendPendingEmailsUseCase(outbox, sender, unitOfWork);
     }
 
     @Bean
     ManageAudit auditUseCases(AuditLog log, UserDirectory users, UserPermissions permissions,
-                                IdempotentConsumer consumer, UnitOfWork unitOfWork) {
+                              IdempotentConsumer consumer, UnitOfWork unitOfWork) {
         return new AuditUseCases(log, users, permissions, consumer, unitOfWork);
     }
 
     @Bean
     ViewOverviews overviewQueries(UserPermissions permissions, TaughtCourses taught, CourseSummaryQuery courses,
-                                    CourseParticipants participants, UserStatistics users,
-                                    CourseStatistics courseNumbers, EnrollmentStatistics enrollments,
-                                    Clock clock) {
+                                  CourseParticipants participants, UserStatistics users,
+                                  CourseStatistics courseNumbers, EnrollmentStatistics enrollments,
+                                  Clock clock) {
         return new OverviewQueries(permissions, taught, courses, participants, users, courseNumbers,
                 enrollments, clock);
     }
@@ -133,8 +133,8 @@ class EngagementConfig {
 
     @Bean
     ViewCourseReport courseReportQuery(CourseMembershipQuery memberships, CourseSummaryQuery courses,
-                                        CourseParticipants participants, CourseScores scores,
-                                        UserDirectory users, Clock clock) {
+                                       CourseParticipants participants, CourseScores scores,
+                                       UserDirectory users, Clock clock) {
         return new CourseReportQuery(memberships, courses, participants, scores, users,
                 List.of(new PdfReportRenderer(), new ExcelReportRenderer()), clock);
     }

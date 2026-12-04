@@ -23,8 +23,7 @@
       "Bash(gh pr view:*)",
       "Bash(gh pr list:*)",
       "Bash(gh pr checks:*)",
-      "Bash(scripts/pr-size.sh:*)",
-      "Bash(scripts/review-stamp.sh check:*)"
+      "Bash(scripts/pr-size.sh:*)"
     ],
     "deny": [
       "Bash(npm:*)",

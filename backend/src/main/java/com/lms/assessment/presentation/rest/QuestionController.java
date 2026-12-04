@@ -25,13 +25,34 @@ class QuestionController {
 
     record CreatedResponse(UUID id) {}
 
+    record OptionRequest(String text, boolean correct) {}
+
+    record QuestionRequest(String topic, ManageQuestionBank.Difficulty difficulty,
+                           ManageQuestionBank.QuestionType type, String text,
+                           List<OptionRequest> options, List<String> acceptedAnswers) {
+
+        ManageQuestionBank.Draft toDraft() {
+            var choices = options == null ? null : options.stream()
+                    .map(o -> o == null ? null : new ManageQuestionBank.Option(o.text(), o.correct()))
+                    .toList();
+            return new ManageQuestionBank.Draft(topic, difficulty, type, text, choices, acceptedAnswers);
+        }
+    }
+
+    record OptionResponse(String text, boolean correct) {
+
+        static List<OptionResponse> of(List<ManageQuestionBank.Option> options) {
+            return options.stream().map(o -> new OptionResponse(o.text(), o.correct())).toList();
+        }
+    }
+
     record QuestionResponse(UUID id, UUID courseId, String topic, ManageQuestionBank.Difficulty difficulty,
                             ManageQuestionBank.QuestionType type, String text,
-                            List<ManageQuestionBank.Option> options, List<String> acceptedAnswers) {
+                            List<OptionResponse> options, List<String> acceptedAnswers) {
 
         static QuestionResponse of(ManageQuestionBank.Item q) {
             return new QuestionResponse(q.id(), q.courseId(), q.topic(), q.difficulty(), q.type(), q.text(),
-                    q.options(), q.acceptedAnswers());
+                    OptionResponse.of(q.options()), q.acceptedAnswers());
         }
     }
 
@@ -54,18 +75,18 @@ class QuestionController {
                 found.page(), found.size(), found.total());
     }
 
-    // Quy tắc dữ liệu nằm trong Question, nên request dùng thẳng Draft của use case
+    // Quy tắc dữ liệu của câu hỏi nằm trong domain, use case kiểm
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    CreatedResponse add(@PathVariable UUID courseId, @RequestBody ManageQuestionBank.Draft draft) {
-        return new CreatedResponse(bank.add(actor(), courseId, draft));
+    CreatedResponse add(@PathVariable UUID courseId, @RequestBody QuestionRequest request) {
+        return new CreatedResponse(bank.add(actor(), courseId, request.toDraft()));
     }
 
     @PutMapping("/{questionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@PathVariable UUID courseId, @PathVariable UUID questionId,
-                @RequestBody ManageQuestionBank.Draft draft) {
-        bank.update(actor(), courseId, questionId, draft);
+                @RequestBody QuestionRequest request) {
+        bank.update(actor(), courseId, questionId, request.toDraft());
     }
 
     @DeleteMapping("/{questionId}")

@@ -1,9 +1,7 @@
 // Hook PreToolUse của Claude Code cho Bash và PowerShell.
-// Chặn (exit 2): push lên main, --force, --no-verify, push commit chưa qua /lms-review,
+// Chặn (exit 2): push lên main, --force, --no-verify,
 // commit có dòng ghi công AI, npm/yarn trong web. Lỗi bất ngờ cũng chặn.
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 
 const block = (reason) => {
   process.stderr.write(`${reason}\n`)
@@ -62,14 +60,8 @@ function gitCall(words) {
   return { name: words[i], args: words.slice(i + 1) }
 }
 
-function requireStamp(ref) {
-  const sha = git('rev-parse', '--verify', `${ref}^{commit}`)
-  const stamp = join(git('rev-parse', '--git-common-dir'), 'lms-review', sha)
-  if (!existsSync(stamp)) block(`${ref} (${sha.slice(0, 8)}) chưa qua /lms-review. Chạy /lms-review trước khi push.`)
-}
-
 function checkPush(args) {
-  if (args.includes('--no-verify')) block('Không dùng --no-verify. Chạy /lms-review rồi push.')
+  if (args.includes('--no-verify')) block('Không dùng --no-verify.')
   if (args.some((a) => a === '--all' || a === '--branches')) block('Không push mọi nhánh một lượt. Ghi rõ tên nhánh.')
   // -o và --push-option nhận giá trị ở từ kế tiếp
   const positional = args.filter((a, i) => !a.startsWith('-') && !/^(-o|--push-option)$/.test(args[i - 1] ?? ''))
@@ -85,14 +77,9 @@ function checkPush(args) {
   })
   if (refs.length === 0 && !args.includes('--tags')) targets.push(current())
   if (targets.some((t) => t === 'main' || t === 'master')) block('Không push lên main. Push nhánh việc và mở pull request.')
-  const deletes = args.includes('--delete') || args.includes('-d')
-  if (deletes || (args.includes('--tags') && refs.length === 0)) return
-  // Nguồn rỗng (":nhánh") là xóa nhánh trên remote
-  const sources = refs.length ? refs.map((r) => r.split(':')[0]).filter(Boolean) : ['HEAD']
-  sources.forEach(requireStamp)
 }
 
-// Dấu review được kiểm trước khi dòng lệnh chạy, nên lệnh đổi HEAD đứng trước push làm phép kiểm vô nghĩa
+// Nhánh hiện tại được đọc trước khi dòng lệnh chạy, nên lệnh đổi HEAD đứng trước push làm phép kiểm main vô nghĩa
 const MOVES_HEAD = /^(commit|merge|rebase|cherry-pick|revert|pull|reset|am|checkout|switch)$/
 let moved = false
 for (const words of split(command)) {

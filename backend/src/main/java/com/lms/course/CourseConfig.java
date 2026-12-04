@@ -46,7 +46,7 @@ class CourseConfig {
 
     @Bean
     CreateCourse createCourseUseCase(CourseRepository courses, UnitOfWork unitOfWork,
-                                            UserPermissions permissions) {
+                                     UserPermissions permissions) {
         return new CreateCourseUseCase(courses, unitOfWork, permissions);
     }
 
@@ -57,22 +57,22 @@ class CourseConfig {
 
     @Bean
     EditCourseContent courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                                LessonTypes lessonTypes, OutlineChanges changes,
-                                                MediaAssetQuery assets, QuizCatalog quizzes) {
+                                            LessonTypes lessonTypes, OutlineChanges changes,
+                                            MediaAssetQuery assets, QuizCatalog quizzes) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
                 new LessonAssets(courses, assets, quizzes));
     }
 
     @Bean
     ManageCourseMembers courseMemberUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                              UserDirectory directory, UserPermissions permissions) {
+                                             UserDirectory directory, UserPermissions permissions) {
         return new CourseMemberUseCases(courses, unitOfWork, directory, permissions);
     }
 
     @Bean
     BrowsePublicCourses publicCourseQuery(CourseCatalog catalog, CourseRepository courses,
-                                        CategoryStore categories, UserDirectory users,
-                                        PublicImageLinks images) {
+                                          CategoryStore categories, UserDirectory users,
+                                          PublicImageLinks images) {
         return new PublicCourseQuery(catalog, courses, categories, users, images);
     }
 
@@ -84,7 +84,7 @@ class CourseConfig {
 
     @Bean
     ConfigureCourse courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
-                                                  UnitOfWork unitOfWork, MediaAssetQuery assets) {
+                                           UnitOfWork unitOfWork, MediaAssetQuery assets) {
         return new CourseSettingsUseCases(courses, categories, unitOfWork, assets);
     }
 
@@ -100,7 +100,7 @@ class CourseConfig {
 
     @Bean
     ChangeCourseVisibility courseVisibilityUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                                      OutlineChanges changes) {
+                                                    OutlineChanges changes) {
         return new CourseVisibilityUseCases(courses, unitOfWork, changes);
     }
 
