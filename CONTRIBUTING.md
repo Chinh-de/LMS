@@ -24,7 +24,7 @@ Dành cho người trong nhóm. Agent đọc `AGENTS.md`; hai file nói cùng m�
 2. Trong Claude Code: `/start-task <số issue>`. Agent tạo nhánh `<type>/<issue>-<slug>` từ `origin/main`, đọc
    issue và `AGENTS.md` của module, đề xuất cách chia PR.
 3. Test trước, rồi code. Đọc và hiểu mọi dòng agent viết: bạn bảo vệ code này khi vấn đáp.
-4. `/lms-review`: chạy kiểm tra, review tiêu chuẩn, đặc tả, bảo mật; ghi dấu cho HEAD. Sửa đến khi qua.
+4. Chạy kiểm tra (`./mvnw verify`, `pnpm check`). Muốn agent soát thêm thì gõ `/lms-review` (tùy chọn).
 5. `git push`, mở PR (agent điền mẫu). Gắn `Closes #<issue>`. Reviewer tự được gán theo CODEOWNERS.
 6. Reviewer duyệt → squash merge → xóa nhánh. Issue tự đóng.
 
@@ -36,7 +36,6 @@ Dành cho người trong nhóm. Agent đọc `AGENTS.md`; hai file nói cùng m�
 
 ## Review
 - Reviewer chính theo bảng; trả lời trong 2 giờ (ít nhất ở lượt 13:00 và 18:00). Quá 2 giờ, ai rảnh duyệt thay.
-- So sha trong mục "Agent review" của PR với HEAD của PR. Lệch thì yêu cầu chạy lại `/lms-review`.
 - Đọc theo thứ tự: test → domain → use case → adapter. Hỏi "vì sao" khi không giải thích được.
 - Đổi `contracts/` hoặc `shared/`: mọi bên dùng phải duyệt.
 
