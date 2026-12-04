@@ -9,17 +9,12 @@ import com.lms.learning.domain.enrollment.Enrollment;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
 
-import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public class MyEnrollmentsQuery {
-
-    /** {@code published} bằng false: giảng viên đang ẩn khóa. */
-    public record Item(UUID enrollmentId, UUID courseId, String title, boolean published,
-                       int progressPercent, boolean completed, Instant lastActivityAt) {}
+public class MyEnrollmentsQuery implements ListMyEnrollments {
 
     private final EnrollmentRepository enrollments;
     private final CourseSummaryQuery courses;
@@ -32,6 +27,7 @@ public class MyEnrollmentsQuery {
         this.outlines = outlines;
     }
 
+    @Override
     public PageResult<Item> execute(UUID studentId, PageQuery page) {
         var found = enrollments.findByStudent(studentId, page);
         var summaries = courses.summaries(found.items().stream().map(Enrollment::courseId).toList())

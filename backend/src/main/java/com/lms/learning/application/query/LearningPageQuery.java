@@ -10,26 +10,15 @@ import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.usecase.CoursePath;
 import com.lms.learning.domain.enrollment.Enrollment;
 import com.lms.learning.domain.enrollment.LessonWatch;
-import com.lms.learning.domain.enrollment.LockReason;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Trang học: lộ trình kèm trạng thái, và nội dung của một bài đang mở. */
-public class LearningPageQuery {
-
-    /** {@code lockReason} null: học được. {@code positionSeconds}: vị trí xem tiếp. */
-    public record LessonStatus(UUID lessonId, int position, String title, UUID sectionId,
-                               String sectionTitle, String type, Instant availableFrom, boolean completed,
-                               LockReason lockReason, int watchedPercent, int positionSeconds) {}
-
-    public record Page(UUID enrollmentId, UUID courseId, String title, int progressPercent,
-                       boolean completed, List<LessonStatus> lessons) {}
+public class LearningPageQuery implements ViewLearning {
 
     private final EnrollmentRepository enrollments;
     private final CourseOutlineQuery outlines;
@@ -46,6 +35,7 @@ public class LearningPageQuery {
         this.clock = clock;
     }
 
+    @Override
     public Page page(UUID studentId, UUID courseId) {
         var enrollment = enrollment(studentId, courseId);
         var outline = outline(courseId);
@@ -55,7 +45,8 @@ public class LearningPageQuery {
             var watch = enrollment.watch(l.lessonId());
             return new LessonStatus(l.lessonId(), l.position(), l.title(), l.sectionId(), l.sectionTitle(),
                     l.type(), l.availableFrom(), enrollment.hasCompleted(l.lessonId()),
-                    enrollment.lockOf(l.lessonId(), path, now).orElse(null),
+                    enrollment.lockOf(l.lessonId(), path, now)
+                            .map(reason -> LockReason.valueOf(reason.name())).orElse(null),
                     watch.map(LessonWatch::watchedPercent).orElse(0),
                     watch.map(LessonWatch::positionSeconds).orElse(0));
         }).toList();
@@ -66,6 +57,7 @@ public class LearningPageQuery {
                 enrollment.completedAt().isPresent(), lessons);
     }
 
+    @Override
     public LessonDetail lesson(UUID studentId, UUID courseId, UUID lessonId) {
         var enrollment = enrollment(studentId, courseId);
         CoursePath.requireOpen(enrollment, outline(courseId), lessonId, clock.instant());

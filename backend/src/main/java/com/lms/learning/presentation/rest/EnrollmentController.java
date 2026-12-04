@@ -3,7 +3,7 @@ package com.lms.learning.presentation.rest;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.learning.application.usecase.CompleteLesson;
 import com.lms.learning.application.usecase.Enroll;
-import com.lms.learning.application.usecase.WithdrawUseCase;
+import com.lms.learning.application.usecase.Withdraw;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,13 +23,15 @@ class EnrollmentController {
 
     record CreatedResponse(UUID id) {}
 
+    record CompletionResponse(int progressPercent) {}
+
     private final Enroll enroll;
-    private final WithdrawUseCase withdraw;
+    private final Withdraw withdraw;
     private final CompleteLesson completeLesson;
     private final CurrentUserProvider currentUser;
 
     EnrollmentController(Enroll enroll, CompleteLesson completeLesson,
-                         CurrentUserProvider currentUser, WithdrawUseCase withdraw) {
+                         CurrentUserProvider currentUser, Withdraw withdraw) {
         this.withdraw = withdraw;
         this.enroll = enroll;
         this.completeLesson = completeLesson;
@@ -48,12 +50,13 @@ class EnrollmentController {
     @DeleteMapping("/enrollments/{enrollmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void withdraw(@PathVariable UUID enrollmentId) {
-        withdraw.execute(currentUser.require().id(), enrollmentId);
+        withdraw.execute(new Withdraw.Command(currentUser.require().id(), enrollmentId));
     }
 
     @PostMapping("/enrollments/{enrollmentId}/lessons/{lessonId}/completion")
-    CompleteLesson.Result complete(@PathVariable UUID enrollmentId, @PathVariable UUID lessonId) {
-        return completeLesson.execute(
+    CompletionResponse complete(@PathVariable UUID enrollmentId, @PathVariable UUID lessonId) {
+        var result = completeLesson.execute(
                 new CompleteLesson.Command(currentUser.require().id(), enrollmentId, lessonId));
+        return new CompletionResponse(result.progressPercent());
     }
 }

@@ -6,9 +6,8 @@ import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;
 
 import java.time.Clock;
-import java.util.UUID;
 
-public class WithdrawUseCase {
+public class WithdrawUseCase implements Withdraw {
 
     private final EnrollmentRepository enrollments;
     private final UnitOfWork unitOfWork;
@@ -20,11 +19,12 @@ public class WithdrawUseCase {
         this.clock = clock;
     }
 
-    public void execute(UUID studentId, UUID enrollmentId) {
+    @Override
+    public void execute(Command command) {
         unitOfWork.execute(() -> {
-            var enrollment = enrollments.findById(enrollmentId)
+            var enrollment = enrollments.findById(command.enrollmentId())
                     .orElseThrow(() -> new NotFoundException("enrollment_not_found", "Không tìm thấy lượt học"));
-            if (!enrollment.belongsTo(studentId)) {
+            if (!enrollment.belongsTo(command.studentId())) {
                 throw new ForbiddenException("not_your_enrollment", "Đây không phải lượt học của bạn");
             }
             enrollment.withdraw(clock);

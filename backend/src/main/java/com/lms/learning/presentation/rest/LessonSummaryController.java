@@ -1,7 +1,7 @@
 package com.lms.learning.presentation.rest;
 
 import com.lms.identity.contracts.CurrentUserProvider;
-import com.lms.learning.application.query.LessonSummaryQuery;
+import com.lms.learning.application.query.SummarizeLesson;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,10 +13,10 @@ class LessonSummaryController {
 
     record SummaryResponse(String text) {}
 
-    private final LessonSummaryQuery summaries;
+    private final SummarizeLesson summaries;
     private final CurrentUserProvider currentUser;
 
-    LessonSummaryController(LessonSummaryQuery summaries, CurrentUserProvider currentUser) {
+    LessonSummaryController(SummarizeLesson summaries, CurrentUserProvider currentUser) {
         this.summaries = summaries;
         this.currentUser = currentUser;
     }

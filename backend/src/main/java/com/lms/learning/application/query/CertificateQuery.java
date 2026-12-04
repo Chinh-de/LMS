@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Chứng chỉ được tạo mỗi lần tải, không lưu file: dữ liệu nguồn đã đủ. Mã chứng chỉ là mã lượt học. */
-public class CertificateQuery {
+public class CertificateQuery implements DownloadCertificate {
 
     private final EnrollmentRepository enrollments;
     private final CourseSummaryQuery courses;
@@ -27,6 +27,7 @@ public class CertificateQuery {
         this.renderer = renderer;
     }
 
+    @Override
     public byte[] execute(UUID studentId, UUID enrollmentId) {
         var enrollment = enrollments.findById(enrollmentId)
                 .orElseThrow(() -> new NotFoundException("enrollment_not_found", "Không tìm thấy lượt học"));

@@ -6,10 +6,9 @@ import com.lms.shared.application.IdempotentConsumer;
 import com.lms.shared.application.UnitOfWork;
 
 import java.time.Clock;
-import java.util.UUID;
 
 /** Thanh toán xong thì ghi danh, không hỏi mã lớp: tiền đã trả nên không còn điều kiện nào để từ chối. */
-public class EnrollPaidStudentUseCase {
+public class EnrollPaidStudentUseCase implements EnrollPaidStudent {
 
     private final EnrollmentRepository enrollments;
     private final IdempotentConsumer consumer;
@@ -26,11 +25,12 @@ public class EnrollPaidStudentUseCase {
         this.clock = clock;
     }
 
-    public void execute(UUID eventId, UUID studentId, UUID courseId) {
+    @Override
+    public void execute(Command command) {
         unitOfWork.execute(() -> {
-            consumer.runOnce(eventId, "learning.enroll-paid-student", () -> {
-                if (!enrollments.exists(studentId, courseId)) {
-                    Admission.admit(studentId, courseId, enrollments, publisher, clock);
+            consumer.runOnce(command.eventId(), "learning.enroll-paid-student", () -> {
+                if (!enrollments.exists(command.studentId(), command.courseId())) {
+                    Admission.admit(command.studentId(), command.courseId(), enrollments, publisher, clock);
                 }
             });
             return null;

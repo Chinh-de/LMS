@@ -11,7 +11,7 @@ import java.time.Clock;
 import java.util.UUID;
 
 /** Đạt bài kiểm tra thì các bài học dùng nó được tính là hoàn thành. */
-public class CompleteQuizLessonsUseCase {
+public class CompleteQuizLessonsUseCase implements CompleteQuizLessons {
 
     private final EnrollmentRepository enrollments;
     private final CourseOutlineQuery outlines;
@@ -33,10 +33,11 @@ public class CompleteQuizLessonsUseCase {
         this.clock = clock;
     }
 
-    public void execute(UUID eventId, UUID studentId, UUID courseId, UUID quizId) {
+    @Override
+    public void execute(Command command) {
         unitOfWork.execute(() -> {
-            consumer.runOnce(eventId, "learning.complete-quiz-lessons",
-                    () -> complete(studentId, courseId, quizId));
+            consumer.runOnce(command.eventId(), "learning.complete-quiz-lessons",
+                    () -> complete(command.studentId(), command.courseId(), command.quizId()));
             return null;
         });
     }
