@@ -1,6 +1,6 @@
 package com.lms.learning.application.usecase;
 
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.IdempotentConsumer;
 import com.lms.shared.application.UnitOfWork;

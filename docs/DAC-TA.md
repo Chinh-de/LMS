@@ -288,11 +288,13 @@ Danh sách contract và event: `docs/contracts/`.
 | --- | --- |
 | `domain` | `domain` cùng module, `shared/kernel` |
 | `application` | `domain`, `application`, `shared/kernel`, `contracts` |
-| `presentation` | `application`, `contracts`, kiểu của `domain` cùng module để đổi sang response; không gọi `infrastructure` |
+| `presentation` | `application/port/in`, `contracts`; không gọi `infrastructure` |
 | `infrastructure` | `application`, `domain`, `shared`, `contracts` |
 | `contracts` | Chỉ kiểu dữ liệu và interface thuần |
 
-`domain` và `application` không dùng framework. Use case quản lý transaction qua `UnitOfWork`.
+`domain` và `application` không dùng framework. Interactor quản lý transaction qua `UnitOfWork`. Controller gọi
+input boundary, presenter cài đặt output boundary (ADR-0014). Phần của sáu module cũ chưa chuyển còn dùng use case
+và kiểu của `domain` trực tiếp.
 
 ### 6.4. Dữ liệu
 | Schema | Thực thể chính |

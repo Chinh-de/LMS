@@ -2,7 +2,11 @@ package com.lms.learning.application.usecase;
 
 import com.lms.course.contracts.CourseEnrollmentPolicy;
 import com.lms.course.contracts.CourseOutlineQuery;
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.in.EnrollInputBoundary;
+import com.lms.learning.application.port.in.EnrollOutputBoundary;
+import com.lms.learning.application.port.in.EnrollRequestData;
+import com.lms.learning.application.port.in.EnrollResponseData;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.shared.application.EventPublisher;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.ConflictException;
@@ -17,9 +21,7 @@ import com.lms.payment.contracts.CoursePurchases;
 import java.time.Clock;
 import java.util.UUID;
 
-public class EnrollUseCase {
-
-    public record Command(UUID studentId, UUID courseId, String code) {}
+public class EnrollInteractor implements EnrollInputBoundary {
 
     private final EnrollmentRepository enrollments;
     private final CourseOutlineQuery outlines;
@@ -31,7 +33,7 @@ public class EnrollUseCase {
     private final CourseMembershipQuery memberships;
     private final CoursePurchases purchases;
 
-    public EnrollUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
+    public EnrollInteractor(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
                          CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
                          EventPublisher publisher, Clock clock,
                          UserPermissions permissions, CourseMembershipQuery memberships,
@@ -47,8 +49,9 @@ public class EnrollUseCase {
         this.clock = clock;
     }
 
-    public UUID execute(Command command) {
-        return unitOfWork.execute(() -> {
+    @Override
+    public void execute(EnrollRequestData command, EnrollOutputBoundary output) {
+        UUID enrollmentId = unitOfWork.execute(() -> {
             if (!permissions.allows(command.studentId(), Permission.COURSE_ENROLL)) {
                 throw new ForbiddenException("student_required", "Chỉ tài khoản học viên được đăng ký học");
             }
@@ -72,5 +75,7 @@ public class EnrollUseCase {
             }
             return Admission.admit(command.studentId(), command.courseId(), enrollments, publisher, clock);
         });
+        // Trình bày sau khi transaction đã commit
+        output.present(new EnrollResponseData(enrollmentId));
     }
 }

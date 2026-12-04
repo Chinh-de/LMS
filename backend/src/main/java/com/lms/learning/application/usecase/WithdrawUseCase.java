@@ -1,6 +1,6 @@
 package com.lms.learning.application.usecase;
 
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.shared.application.UnitOfWork;
 import com.lms.shared.kernel.ForbiddenException;
 import com.lms.shared.kernel.NotFoundException;

@@ -2,7 +2,7 @@ package com.lms.learning.application.query;
 
 import com.lms.assessment.contracts.CourseStudents;
 import com.lms.course.contracts.CourseOutlineQuery;
-import com.lms.learning.application.port.EnrollmentRepository;
+import com.lms.learning.application.port.out.EnrollmentRepository;
 import com.lms.media.contracts.MediaContributorPolicy;
 
 import java.util.UUID;
