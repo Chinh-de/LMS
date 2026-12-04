@@ -7,7 +7,7 @@ import com.lms.shared.kernel.ForbiddenException;
 
 import java.util.UUID;
 
-public class GetCourseStatsUseCase {
+public class GetCourseStatsUseCase implements GetCourseStats {
 
     private final CourseStatsStore stats;
     private final CourseMembershipQuery memberships;
@@ -17,10 +17,12 @@ public class GetCourseStatsUseCase {
         this.memberships = memberships;
     }
 
-    public CourseStatsStore.CourseStats execute(UUID actorId, UUID courseId) {
+    @Override
+    public Result execute(UUID actorId, UUID courseId) {
         if (memberships.roleOf(actorId, courseId).filter(CourseRole.INSTRUCTOR::equals).isEmpty()) {
             throw new ForbiddenException("not_instructor", "Chỉ giảng viên của khóa được xem");
         }
-        return stats.find(courseId);
+        var found = stats.find(courseId);
+        return new Result(found.studentCount(), found.completedLessonCount());
     }
 }

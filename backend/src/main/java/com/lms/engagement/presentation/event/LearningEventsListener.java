@@ -1,7 +1,7 @@
 package com.lms.engagement.presentation.event;
 
-import com.lms.engagement.application.usecase.ProjectEnrollmentUseCase;
-import com.lms.engagement.application.usecase.ProjectLessonCompletionUseCase;
+import com.lms.engagement.application.usecase.ProjectEnrollment;
+import com.lms.engagement.application.usecase.ProjectLessonCompletion;
 import com.lms.learning.contracts.LessonCompleted;
 import com.lms.learning.contracts.StudentEnrolled;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -14,11 +14,11 @@ import org.springframework.stereotype.Component;
 @Component
 class LearningEventsListener {
 
-    private final ProjectEnrollmentUseCase projectEnrollment;
-    private final ProjectLessonCompletionUseCase projectCompletion;
+    private final ProjectEnrollment projectEnrollment;
+    private final ProjectLessonCompletion projectCompletion;
 
-    LearningEventsListener(ProjectEnrollmentUseCase projectEnrollment,
-                           ProjectLessonCompletionUseCase projectCompletion) {
+    LearningEventsListener(ProjectEnrollment projectEnrollment,
+                           ProjectLessonCompletion projectCompletion) {
         this.projectEnrollment = projectEnrollment;
         this.projectCompletion = projectCompletion;
     }

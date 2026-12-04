@@ -1,5 +1,15 @@
 package com.lms.engagement;
 
+import com.lms.engagement.application.usecase.ProjectEnrollment;
+import com.lms.engagement.application.usecase.ProjectLessonCompletion;
+import com.lms.engagement.application.usecase.GetCourseStats;
+import com.lms.engagement.application.usecase.DiscussLessons;
+import com.lms.engagement.application.usecase.Notify;
+import com.lms.engagement.application.usecase.SendPendingEmails;
+import com.lms.engagement.application.usecase.ManageAudit;
+import com.lms.engagement.application.usecase.ViewOverviews;
+import com.lms.engagement.application.usecase.CommentOnReport;
+import com.lms.engagement.application.usecase.ViewCourseReport;
 import com.lms.engagement.infrastructure.report.PdfReportRenderer;
 import com.lms.engagement.infrastructure.report.ExcelReportRenderer;
 import com.lms.engagement.application.usecase.CourseReportQuery;
@@ -44,24 +54,24 @@ import org.springframework.context.annotation.Configuration;
 class EngagementConfig {
 
     @Bean
-    ProjectEnrollmentUseCase projectEnrollmentUseCase(CourseStatsStore stats, IdempotentConsumer consumer,
+    ProjectEnrollment projectEnrollmentUseCase(CourseStatsStore stats, IdempotentConsumer consumer,
                                                       UnitOfWork unitOfWork) {
         return new ProjectEnrollmentUseCase(stats, consumer, unitOfWork);
     }
 
     @Bean
-    ProjectLessonCompletionUseCase projectLessonCompletionUseCase(
+    ProjectLessonCompletion projectLessonCompletionUseCase(
             CourseStatsStore stats, IdempotentConsumer consumer, UnitOfWork unitOfWork) {
         return new ProjectLessonCompletionUseCase(stats, consumer, unitOfWork);
     }
 
     @Bean
-    GetCourseStatsUseCase getCourseStatsUseCase(CourseStatsStore stats, CourseMembershipQuery memberships) {
+    GetCourseStats getCourseStatsUseCase(CourseStatsStore stats, CourseMembershipQuery memberships) {
         return new GetCourseStatsUseCase(stats, memberships);
     }
 
     @Bean
-    DiscussionUseCases discussionUseCases(PostStore posts, CourseMembershipQuery memberships,
+    DiscussLessons discussionUseCases(PostStore posts, CourseMembershipQuery memberships,
                                           CourseParticipants participants, UserDirectory users, Clock clock,
                                           TaughtCourses courses) {
         return new DiscussionUseCases(posts, memberships, participants, users, clock, courses);
@@ -79,7 +89,7 @@ class EngagementConfig {
 
     /** Kênh được bật và tắt bằng cấu hình, không phải sửa use case. */
     @Bean
-    NotifyUseCase notifyUseCase(List<NotificationChannel> channels,
+    Notify notifyUseCase(List<NotificationChannel> channels,
                                 @Value("${lms.notifications.channels}") List<String> enabled,
                                 UserDirectory users, IdempotentConsumer consumer, UnitOfWork unitOfWork,
                                 Clock clock) {
@@ -88,19 +98,19 @@ class EngagementConfig {
     }
 
     @Bean
-    SendPendingEmailsUseCase sendPendingEmailsUseCase(EmailOutbox outbox, EmailSender sender,
+    SendPendingEmails sendPendingEmailsUseCase(EmailOutbox outbox, EmailSender sender,
                                                       UnitOfWork unitOfWork) {
         return new SendPendingEmailsUseCase(outbox, sender, unitOfWork);
     }
 
     @Bean
-    AuditUseCases auditUseCases(AuditLog log, UserDirectory users, UserPermissions permissions,
+    ManageAudit auditUseCases(AuditLog log, UserDirectory users, UserPermissions permissions,
                                 IdempotentConsumer consumer, UnitOfWork unitOfWork) {
         return new AuditUseCases(log, users, permissions, consumer, unitOfWork);
     }
 
     @Bean
-    OverviewQueries overviewQueries(UserPermissions permissions, TaughtCourses taught, CourseSummaryQuery courses,
+    ViewOverviews overviewQueries(UserPermissions permissions, TaughtCourses taught, CourseSummaryQuery courses,
                                     CourseParticipants participants, UserStatistics users,
                                     CourseStatistics courseNumbers, EnrollmentStatistics enrollments,
                                     Clock clock) {
@@ -109,12 +119,12 @@ class EngagementConfig {
     }
 
     @Bean
-    ReportCommentaryQuery reportCommentaryQuery(CourseReportQuery reports, TextGenerator ai) {
+    CommentOnReport reportCommentaryQuery(ViewCourseReport reports, TextGenerator ai) {
         return new ReportCommentaryQuery(reports, ai);
     }
 
     @Bean
-    CourseReportQuery courseReportQuery(CourseMembershipQuery memberships, CourseSummaryQuery courses,
+    ViewCourseReport courseReportQuery(CourseMembershipQuery memberships, CourseSummaryQuery courses,
                                         CourseParticipants participants, CourseScores scores,
                                         UserDirectory users, Clock clock) {
         return new CourseReportQuery(memberships, courses, participants, scores, users,

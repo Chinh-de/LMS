@@ -1,9 +1,8 @@
 package com.lms.engagement.presentation.rest;
 
-import com.lms.engagement.application.usecase.CourseReportQuery;
-import com.lms.engagement.application.usecase.ReportCommentaryQuery;
+import com.lms.engagement.application.usecase.ViewCourseReport;
+import com.lms.engagement.application.usecase.CommentOnReport;
 import org.springframework.web.bind.annotation.PostMapping;
-import com.lms.engagement.domain.CourseReport;
 import com.lms.identity.contracts.CurrentUserProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -14,26 +13,44 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/courses/{courseId}/report")
 class CourseReportController {
 
-    private final CourseReportQuery reports;
-    private final ReportCommentaryQuery commentary;
+    private final ViewCourseReport reports;
+    private final CommentOnReport commentary;
     private final CurrentUserProvider currentUser;
 
-    CourseReportController(CourseReportQuery reports, CurrentUserProvider currentUser,
-                           ReportCommentaryQuery commentary) {
+    CourseReportController(ViewCourseReport reports, CurrentUserProvider currentUser,
+                           CommentOnReport commentary) {
         this.commentary = commentary;
         this.reports = reports;
         this.currentUser = currentUser;
     }
 
+    record RowResponse(String studentName, String email, int progressPercent, boolean completed,
+                       Integer averageScore) {}
+
+    record BandResponse(String label, int students) {}
+
+    record ReportResponse(String courseTitle, Instant generatedAt, int studentCount, int completedCount,
+                          int completionRate, Integer averageScore, List<BandResponse> scoreBands,
+                          List<RowResponse> rows) {}
+
     @GetMapping
-    CourseReport report(@PathVariable UUID courseId) {
-        return reports.report(currentUser.require().id(), courseId);
+    ReportResponse report(@PathVariable UUID courseId) {
+        var report = reports.report(currentUser.require().id(), courseId);
+        return new ReportResponse(report.courseTitle(), report.generatedAt(), report.studentCount(),
+                report.completedCount(), report.completionRate(), report.averageScore(),
+                report.scoreBands().stream().map(b -> new BandResponse(b.label(), b.students())).toList(),
+                report.rows().stream()
+                        .map(r -> new RowResponse(r.studentName(), r.email(), r.progressPercent(), r.completed(),
+                                r.averageScore()))
+                        .toList());
     }
 
     record CommentaryResponse(String text) {}

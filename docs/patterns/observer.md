@@ -70,11 +70,11 @@ Phát ngoài transaction bị chặn ngay, vì event khi đó sẽ mất mà kh�
 @Component
 class LearningEventsListener {
 
-    private final ProjectEnrollmentUseCase projectEnrollment;
-    private final ProjectLessonCompletionUseCase projectCompletion;
+    private final ProjectEnrollment projectEnrollment;
+    private final ProjectLessonCompletion projectCompletion;
 
-    LearningEventsListener(ProjectEnrollmentUseCase projectEnrollment,
-                           ProjectLessonCompletionUseCase projectCompletion) {
+    LearningEventsListener(ProjectEnrollment projectEnrollment,
+                           ProjectLessonCompletion projectCompletion) {
         this.projectEnrollment = projectEnrollment;
         this.projectCompletion = projectCompletion;
     }

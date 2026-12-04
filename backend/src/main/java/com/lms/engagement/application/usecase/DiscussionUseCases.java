@@ -16,19 +16,13 @@ import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** Hỏi đáp theo bài: học viên đang mở được bài, cùng giảng viên và trợ giảng. */
-public class DiscussionUseCases {
-
-    public record PostView(UUID id, UUID authorId, String authorName, boolean fromStaff, String body,
-                           Instant createdAt, boolean deleted, List<PostView> replies) {}
-
-    public record InboxItem(UUID courseId, UUID lessonId, PostView question) {}
+public class DiscussionUseCases implements DiscussLessons {
 
     private final TaughtCourses courses;
     private final PostStore posts;
@@ -48,6 +42,7 @@ public class DiscussionUseCases {
         this.clock = clock;
     }
 
+    @Override
     public UUID write(UUID actorId, UUID courseId, UUID lessonId, UUID parentId, String body) {
         requireParticipant(actorId, courseId, lessonId);
         var parent = parentId == null ? null : post(courseId, parentId);
@@ -56,13 +51,14 @@ public class DiscussionUseCases {
         return created.id();
     }
 
+    @Override
     public PageResult<PostView> list(UUID actorId, UUID courseId, UUID lessonId, PageQuery page) {
         requireParticipant(actorId, courseId, lessonId);
         var questions = posts.questions(courseId, lessonId, page);
         return new PageResult<>(thread(questions.items()), questions.page(), questions.size(), questions.total());
     }
 
-    /** Câu hỏi của mọi khóa mà người này giảng dạy hoặc trợ giảng. */
+    @Override
     public PageResult<InboxItem> inbox(UUID actorId, UUID courseId, UUID lessonId, boolean unanswered,
                                        PageQuery page) {
         var mine = courses.staffedBy(actorId);
@@ -99,7 +95,7 @@ public class DiscussionUseCases {
                 .toList();
     }
 
-    /** Tác giả xóa bài của mình; giảng viên và trợ giảng xóa được mọi bài trong khóa. */
+    @Override
     public void delete(UUID actorId, UUID courseId, UUID postId) {
         var target = post(courseId, postId);
         if (!target.authorId().equals(actorId) && memberships.roleOf(actorId, courseId).isEmpty()) {

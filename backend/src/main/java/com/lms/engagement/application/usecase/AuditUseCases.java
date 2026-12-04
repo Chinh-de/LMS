@@ -16,9 +16,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public class AuditUseCases {
-
-    public record Item(Instant occurredAt, String actorName, String detail) {}
+public class AuditUseCases implements ManageAudit {
 
     private final AuditLog log;
     private final UserDirectory users;
@@ -35,6 +33,7 @@ public class AuditUseCases {
         this.unitOfWork = unitOfWork;
     }
 
+    @Override
     public void record(UUID eventId, Instant occurredAt, UUID actorId, String detail) {
         unitOfWork.execute(() -> {
             consumer.runOnce(eventId, "engagement.audit",
@@ -43,6 +42,7 @@ public class AuditUseCases {
         });
     }
 
+    @Override
     public PageResult<Item> list(UUID viewerId, UUID actorId, PageQuery page) {
         if (!permissions.allows(viewerId, Permission.USER_MANAGE)) {
             throw new ForbiddenException("admin_required", "Chỉ admin được xem nhật ký");

@@ -1,6 +1,6 @@
-package com.lms.engagement.infrastructure.notification;
+package com.lms.engagement.presentation.schedule;
 
-import com.lms.engagement.application.usecase.SendPendingEmailsUseCase;
+import com.lms.engagement.application.usecase.SendPendingEmails;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component;
 @Profile("worker")
 class EmailSchedule {
 
-    private final SendPendingEmailsUseCase sendPendingEmails;
+    private final SendPendingEmails sendPendingEmails;
 
-    EmailSchedule(SendPendingEmailsUseCase sendPendingEmails) {
+    EmailSchedule(SendPendingEmails sendPendingEmails) {
         this.sendPendingEmails = sendPendingEmails;
     }
 

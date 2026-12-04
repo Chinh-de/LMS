@@ -4,7 +4,7 @@ import com.lms.identity.contracts.RolePermissionChanged;
 import com.lms.identity.contracts.AccountPasswordReset;
 import com.lms.course.contracts.CategoryCreated;
 import com.lms.course.contracts.CategoryDeleted;
-import com.lms.engagement.application.usecase.AuditUseCases;
+import com.lms.engagement.application.usecase.ManageAudit;
 import com.lms.identity.contracts.AccountCreatedByAdmin;
 import com.lms.identity.contracts.AccountLockChanged;
 import com.lms.identity.contracts.AccountRoleChanged;
@@ -15,9 +15,9 @@ import org.springframework.stereotype.Component;
 @Component
 class AuditEventsListener {
 
-    private final AuditUseCases audit;
+    private final ManageAudit audit;
 
-    AuditEventsListener(AuditUseCases audit) {
+    AuditEventsListener(ManageAudit audit) {
         this.audit = audit;
     }
 

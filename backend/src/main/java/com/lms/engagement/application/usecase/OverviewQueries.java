@@ -23,21 +23,11 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** Số liệu tổng quan, tính khi được hỏi từ dữ liệu hiện tại của các module. */
-public class OverviewQueries {
+public class OverviewQueries implements ViewOverviews {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final int MONTHS = 6;
     private static final int TOP = 5;
-
-    public record CourseSize(UUID courseId, String title, int students) {}
-
-    public record Month(String month, long enrollments) {}
-
-    public record Teaching(int courseCount, long publishedCount, int studentCount, int enrollmentCount,
-                           List<CourseSize> topCourses, List<Month> monthly) {}
-
-    public record Admin(Map<String, Long> usersByRole, long lockedUsers, long publishedCourses,
-                        long draftCourses, long enrollments, List<CourseSize> topCourses, List<Month> monthly) {}
 
     private final UserPermissions permissions;
     private final TaughtCourses taught;
@@ -62,6 +52,7 @@ public class OverviewQueries {
     }
 
     // shortcut: tải từng khóa một; đủ cho vài chục khóa mỗi giảng viên, nhiều hơn thì cần truy vấn theo lô
+    @Override
     public Teaching teaching(UUID actorId) {
         require(actorId, Permission.COURSE_CREATE, "Chỉ giảng viên được xem");
         var summaries = courses.summaries(taught.taughtBy(actorId));
@@ -84,6 +75,7 @@ public class OverviewQueries {
                 monthly);
     }
 
+    @Override
     public Admin admin(UUID actorId) {
         require(actorId, Permission.USER_MANAGE, "Chỉ admin được xem");
         var accounts = users.count();

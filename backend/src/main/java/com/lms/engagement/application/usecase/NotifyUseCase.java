@@ -7,15 +7,11 @@ import com.lms.shared.application.IdempotentConsumer;
 import com.lms.shared.application.UnitOfWork;
 
 import java.time.Clock;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 /** Gửi một thông báo đến nhiều người qua mọi kênh đang bật. */
-public class NotifyUseCase {
-
-    public record Command(UUID eventId, Collection<UUID> recipients, UUID courseId, String title,
-                          String body) {}
+public class NotifyUseCase implements Notify {
 
     private final List<NotificationChannel> channels;
     private final UserDirectory users;
@@ -32,6 +28,7 @@ public class NotifyUseCase {
         this.clock = clock;
     }
 
+    @Override
     public void execute(Command command) {
         unitOfWork.execute(() -> {
             consumer.runOnce(command.eventId(), "engagement.notify", () -> deliver(command));

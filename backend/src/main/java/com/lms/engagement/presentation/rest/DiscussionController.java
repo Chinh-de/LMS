@@ -1,6 +1,6 @@
 package com.lms.engagement.presentation.rest;
 
-import com.lms.engagement.application.usecase.DiscussionUseCases;
+import com.lms.engagement.application.usecase.DiscussLessons;
 import com.lms.identity.contracts.CurrentUserProvider;
 import com.lms.shared.kernel.PageQuery;
 import com.lms.shared.kernel.PageResult;
@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -25,19 +27,30 @@ class DiscussionController {
 
     record CreatedResponse(UUID id) {}
 
-    private final DiscussionUseCases discussion;
+    record PostResponse(UUID id, UUID authorId, String authorName, boolean fromStaff, String body,
+                        Instant createdAt, boolean deleted, List<PostResponse> replies) {
+
+        static PostResponse of(DiscussLessons.PostView post) {
+            return new PostResponse(post.id(), post.authorId(), post.authorName(), post.fromStaff(), post.body(),
+                    post.createdAt(), post.deleted(), post.replies().stream().map(PostResponse::of).toList());
+        }
+    }
+
+    private final DiscussLessons discussion;
     private final CurrentUserProvider currentUser;
 
-    DiscussionController(DiscussionUseCases discussion, CurrentUserProvider currentUser) {
+    DiscussionController(DiscussLessons discussion, CurrentUserProvider currentUser) {
         this.discussion = discussion;
         this.currentUser = currentUser;
     }
 
     @GetMapping("/lessons/{lessonId}/questions-and-answers")
-    PageResult<DiscussionUseCases.PostView> list(@PathVariable UUID courseId, @PathVariable UUID lessonId,
+    PageResult<PostResponse> list(@PathVariable UUID courseId, @PathVariable UUID lessonId,
                                                  @RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "20") int size) {
-        return discussion.list(actor(), courseId, lessonId, new PageQuery(page, size));
+        var found = discussion.list(actor(), courseId, lessonId, new PageQuery(page, size));
+        return new PageResult<>(found.items().stream().map(PostResponse::of).toList(), found.page(), found.size(),
+                found.total());
     }
 
     @PostMapping("/lessons/{lessonId}/questions-and-answers")
