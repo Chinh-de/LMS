@@ -109,8 +109,10 @@ class LearningUseCaseTest {
     private final CourseEnrollmentPolicy policy = (id, code) -> !"wrong".equals(code);
     private final EnrollInteractor enroll =
             new EnrollInteractor(enrollments, outlines, policy, unitOfWork, publisher, clock,
-                    (userId, permission) -> true, (userId, courseId) -> java.util.Optional.empty(),
+                    (userId, permission) -> mayEnroll, (userId, courseId) -> Optional.ofNullable(staffRole),
                     purchases());
+    private boolean mayEnroll = true;
+    private com.lms.course.contracts.CourseRole staffRole;
     private boolean priced;
     private boolean paid;
     private final Set<UUID> handled = new HashSet<>();
@@ -142,6 +144,22 @@ class LearningUseCaseTest {
 
     private UUID enrolled() {
         return enrollWith(student, courseId, null);
+    }
+
+    @Test
+    void anAccountWithoutTheEnrollPermissionIsRefused() {
+        mayEnroll = false;
+
+        assertThatThrownBy(this::enrolled).isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("học viên");
+    }
+
+    @Test
+    void courseStaffCannotEnrollInTheirOwnCourse() {
+        staffRole = com.lms.course.contracts.CourseRole.INSTRUCTOR;
+
+        assertThatThrownBy(this::enrolled).isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("phụ trách");
     }
 
     @Test

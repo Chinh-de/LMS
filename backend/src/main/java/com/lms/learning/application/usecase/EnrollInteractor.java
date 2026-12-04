@@ -34,10 +34,10 @@ public class EnrollInteractor implements EnrollInputBoundary {
     private final CoursePurchases purchases;
 
     public EnrollInteractor(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
-                         CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
-                         EventPublisher publisher, Clock clock,
-                         UserPermissions permissions, CourseMembershipQuery memberships,
-                         CoursePurchases purchases) {
+                            CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
+                            EventPublisher publisher, Clock clock,
+                            UserPermissions permissions, CourseMembershipQuery memberships,
+                            CoursePurchases purchases) {
         this.purchases = purchases;
         this.permissions = permissions;
         this.memberships = memberships;
@@ -50,30 +50,30 @@ public class EnrollInteractor implements EnrollInputBoundary {
     }
 
     @Override
-    public void execute(EnrollRequestData command, EnrollOutputBoundary output) {
+    public void execute(EnrollRequestData input, EnrollOutputBoundary output) {
         UUID enrollmentId = unitOfWork.execute(() -> {
-            if (!permissions.allows(command.studentId(), Permission.COURSE_ENROLL)) {
+            if (!permissions.allows(input.studentId(), Permission.COURSE_ENROLL)) {
                 throw new ForbiddenException("student_required", "Chỉ tài khoản học viên được đăng ký học");
             }
-            if (memberships.roleOf(command.studentId(), command.courseId()).isPresent()) {
+            if (memberships.roleOf(input.studentId(), input.courseId()).isPresent()) {
                 throw new ForbiddenException("course_staff", "Bạn đang phụ trách khóa này nên không đăng ký học");
             }
-            if (outlines.findPublished(command.courseId()).isEmpty()) {
+            if (outlines.findPublished(input.courseId()).isEmpty()) {
                 throw new NotFoundException("course_not_found", "Không tìm thấy khóa học");
             }
-            if (enrollments.exists(command.studentId(), command.courseId())) {
+            if (enrollments.exists(input.studentId(), input.courseId())) {
                 throw new ConflictException("already_enrolled", "Bạn đã đăng ký khóa này");
             }
-            boolean priced = purchases.requiresPayment(command.courseId());
-            boolean paid = priced && purchases.hasPaid(command.studentId(), command.courseId());
+            boolean priced = purchases.requiresPayment(input.courseId());
+            boolean paid = priced && purchases.hasPaid(input.studentId(), input.courseId());
             if (priced && !paid) {
                 throw new ForbiddenException("payment_required", "Khóa học này cần thanh toán trước khi học");
             }
             // Đã trả tiền thì mã lớp không còn là điều kiện, giống đường ghi danh sau thanh toán
-            if (!paid && !policy.admits(command.courseId(), command.code())) {
+            if (!paid && !policy.admits(input.courseId(), input.code())) {
                 throw new ForbiddenException("invalid_enrollment_code", "Mã lớp không đúng");
             }
-            return Admission.admit(command.studentId(), command.courseId(), enrollments, publisher, clock);
+            return Admission.admit(input.studentId(), input.courseId(), enrollments, publisher, clock);
         });
         // Trình bày sau khi transaction đã commit
         output.present(new EnrollResponseData(enrollmentId));

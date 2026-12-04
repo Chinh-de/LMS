@@ -288,7 +288,7 @@ Danh sách contract và event: `docs/contracts/`.
 | --- | --- |
 | `domain` | `domain` cùng module, `shared/kernel` |
 | `application` | `domain`, `application`, `shared/kernel`, `contracts` |
-| `presentation` | `application/port/in`, `contracts`; không gọi `infrastructure` |
+| `presentation` | `presentation`, `application/port/in`, `contracts`, `shared/kernel`; không gọi `infrastructure` |
 | `infrastructure` | `application`, `domain`, `shared`, `contracts` |
 | `contracts` | Chỉ kiểu dữ liệu và interface thuần |
 

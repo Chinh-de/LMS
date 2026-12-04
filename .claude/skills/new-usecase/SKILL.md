@@ -22,6 +22,9 @@ Module mới: đọc `docs/modules/<module>.md`.
 - Bất biến nằm trong aggregate (`domain/`).
 - `presentation/`: controller, `request/`, `presenter/` (tạo mới mỗi request), `response/`.
 - Đăng ký bean trong `<Module>Config.java`, kiểu trả về là input boundary.
+- Chức năng chỉ đọc theo cùng khuôn, không cần `UnitOfWork` nếu chỉ một truy vấn.
+- Listener và bộ hẹn giờ nằm ở `presentation/`, gọi input boundary.
+- Cài đặt contract hoặc SPI cho module khác: `application/provider/`, không thêm boundary.
 
 ## Thứ tự
 1. Viết unit test ở `backend/src/test/java/com/lms/<module>/application/` dùng fake (repository trong bộ nhớ, fake

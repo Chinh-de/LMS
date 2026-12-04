@@ -38,7 +38,8 @@ vấn đáp.
 Module: `identity`, `course`, `media`, `learning`, `assessment`, `engagement`, `payment`, `promotion`,
 `review`, `flashcard`, cộng `shared`.
 Mỗi module: `contracts/`, `domain/`, `application/` (`port/in/`, `port/out/`, `usecase/`), `infrastructure/`,
-`presentation/` (`controller/`, `request/`, `presenter/`, `response/`, `event/`), `<Module>Config.java` (ADR-0014).
+`presentation/` (`controller/`, `request/`, `presenter/`, `response/`, `event/`); cài đặt contract cho module khác ở
+`application/provider/`, `<Module>Config.java` (ADR-0014).
 Sáu module cũ đang chuyển dần; chỗ còn `rest/`, `query/`, `*UseCase` là kiểu cũ, không chép cho code mới.
 
 1. `domain`, `application` không import Spring, Jakarta, Hibernate, Jackson.
@@ -54,7 +55,8 @@ Sáu module cũ đang chuyển dần; chỗ còn `rest/`, `query/`, `*UseCase` l
 9. Pattern GoF chỉ dùng khi nghiệp vụ cần; có pattern thì có file `docs/patterns/` kèm trích mã. (review)
 
 Chức năng mẫu: đăng ký khóa học, từ `learning/presentation/controller/EnrollmentController.java` đến
-`learning/application/usecase/EnrollInteractor.java`.
+`learning/application/usecase/EnrollInteractor.java`. Trong controller đó chỉ phương thức `enroll` là mẫu; hai
+phương thức còn lại chưa chuyển.
 
 ## Contract đóng băng
 `contracts/` đã có không đổi tên, không xóa, không đổi kiểu. Chỉ được **thêm**, qua issue `contract-change` và được

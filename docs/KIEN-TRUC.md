@@ -65,6 +65,8 @@ Chỉ phụ thuộc vào phần `contracts` của module khác.
 
 `domain` và `application` không import Spring, Jakarta, Hibernate hay Jackson.
 
+Mỗi chức năng đi qua input boundary, interactor, output boundary và presenter (ADR-0014).
+
 ## 5. Giao tiếp và dữ liệu
 
 - **Cần trả lời ngay:** gọi query trong `contracts`. Khi gọi thẳng sẽ tạo vòng thì đảo phụ thuộc bằng SPI,

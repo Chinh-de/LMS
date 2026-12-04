@@ -21,6 +21,9 @@ Vẫn chia module. Mỗi chức năng theo sơ đồ input boundary, interactor,
 - Chức năng đọc cũng theo khuôn này.
 - Controller không dùng `domain` và `application/port/out`.
 - Listener và bộ hẹn giờ là đầu vào, nằm ở `presentation`, gọi qua input boundary.
+- Cài đặt contract hoặc SPI cho module khác nằm ở `application/provider/`; interface trong `contracts/` đóng vai
+  input boundary, không thêm boundary thứ hai.
+- Phần dùng chung giữa các interactor (như `Admission`) là class package-private trong `application/usecase/`.
 - `contracts/`, URL và JSON không đổi.
 
 Bốn module mới áp dụng từ đầu. Sáu module cũ chuyển dần; mẫu đầu tiên là đăng ký khóa học trong `learning`.

@@ -6,6 +6,7 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -56,7 +57,8 @@ class CleanArchitectureTest {
     @ArchTest
     static final ArchRule interactorsImplementAnInputBoundary = classes()
             .that().haveSimpleNameEndingWith("Interactor")
-            .should().implement(resideInAPackage("com.lms..application.port.in.."));
+            .should().implement(resideInAPackage("com.lms..application.port.in..")
+                    .and(simpleNameEndingWith("InputBoundary")));
 
     /** Áp cho phần đã chuyển sang khuôn mới (ADR-0014); presentation/rest là phần chưa chuyển. */
     @ArchTest
