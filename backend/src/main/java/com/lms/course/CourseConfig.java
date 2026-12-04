@@ -5,7 +5,12 @@ import com.lms.course.contracts.QuizCatalog;
 import com.lms.course.application.port.CategoryStore;
 import com.lms.course.application.port.CourseRepository;
 import com.lms.course.application.query.CourseQueries;
+import com.lms.course.application.query.ListCourseRoles;
+import com.lms.course.application.query.ListCourseRolesQuery;
+import com.lms.course.application.query.ListManagedCourses;
+import com.lms.course.application.query.ListManagedCoursesQuery;
 import com.lms.course.application.query.PublicCourseQuery;
+import com.lms.course.application.query.BrowsePublicCourses;
 import com.lms.course.application.port.CourseCatalog;
 import com.lms.media.contracts.PublicImageLinks;
 import com.lms.course.application.query.AssetAudienceQueries;
@@ -65,7 +70,7 @@ class CourseConfig {
     }
 
     @Bean
-    PublicCourseQuery publicCourseQuery(CourseCatalog catalog, CourseRepository courses,
+    BrowsePublicCourses publicCourseQuery(CourseCatalog catalog, CourseRepository courses,
                                         CategoryStore categories, UserDirectory users,
                                         PublicImageLinks images) {
         return new PublicCourseQuery(catalog, courses, categories, users, images);
@@ -102,6 +107,16 @@ class CourseConfig {
     @Bean
     OutlineChanges outlineChanges(EventPublisher publisher, Clock clock) {
         return new OutlineChanges(publisher, clock);
+    }
+
+    @Bean
+    ListManagedCourses listManagedCoursesQuery(CourseCatalog catalog) {
+        return new ListManagedCoursesQuery(catalog);
+    }
+
+    @Bean
+    ListCourseRoles listCourseRolesQuery() {
+        return new ListCourseRolesQuery();
     }
 
     @Bean

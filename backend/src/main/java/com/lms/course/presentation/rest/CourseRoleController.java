@@ -1,11 +1,10 @@
 package com.lms.course.presentation.rest;
 
-import com.lms.course.domain.CoursePermission;
-import com.lms.course.domain.MemberRole;
+import com.lms.course.application.query.ListCourseRoles;
+import com.lms.course.contracts.CourseRole;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -13,10 +12,16 @@ import java.util.Set;
 @RestController
 class CourseRoleController {
 
-    record Role(MemberRole role, Set<CoursePermission> permissions) {}
+    record Role(CourseRole role, Set<String> permissions) {}
+
+    private final ListCourseRoles roles;
+
+    CourseRoleController(ListCourseRoles roles) {
+        this.roles = roles;
+    }
 
     @GetMapping("/api/v1/course-roles")
     List<Role> list() {
-        return Arrays.stream(MemberRole.values()).map(r -> new Role(r, r.permissions())).toList();
+        return roles.execute().stream().map(r -> new Role(r.role(), r.permissions())).toList();
     }
 }

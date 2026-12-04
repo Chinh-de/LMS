@@ -19,17 +19,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** Dữ liệu cho khách chưa đăng nhập: chỉ khóa đã xuất bản, không có nội dung bài và email. */
-public class PublicCourseQuery {
-
-    public record Card(UUID id, String title, String summary, String categoryName, URI coverUrl, String subject) {}
-
-    public record LessonTitle(String title, String type) {}
-
-    public record SectionOutline(String title, List<LessonTitle> lessons) {}
-
-    public record Preview(UUID id, String title, String summary, String description, String categoryName,
-                          URI coverUrl, List<String> instructors, boolean requiresCode,
-                          List<SectionOutline> sections) {}
+public class PublicCourseQuery implements BrowsePublicCourses {
 
     private final CourseCatalog catalog;
     private final CourseRepository courses;
@@ -46,10 +36,12 @@ public class PublicCourseQuery {
         this.images = images;
     }
 
+    @Override
     public List<String> subjects() {
         return catalog.publishedSubjects();
     }
 
+    @Override
     public PageResult<Card> search(UUID categoryId, String subject, String text, PageQuery page) {
         var found = catalog.published(categoryId, subject, text, page);
         var names = categoryNames();
@@ -59,6 +51,7 @@ public class PublicCourseQuery {
                 .toList(), found.page(), found.size(), found.total());
     }
 
+    @Override
     public Preview preview(UUID courseId) {
         var course = courses.findById(courseId).filter(Course::isPublished)
                 .orElseThrow(() -> new NotFoundException("course_not_found", "Không tìm thấy khóa học"));
