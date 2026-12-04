@@ -177,7 +177,7 @@ for number, (grade, subject, cover, summary, questions) in enumerate(COURSES):
 # Rải ngày đăng ký trong 6 tháng, dày dần về gần đây
 subprocess.run(['docker', 'exec', 'lms-postgres-1', 'psql', '-U', os.environ.get('DB_USER', 'lms'), '-d', 'lms', '-q',
                 '-v', 'ON_ERROR_STOP=1', '-c',
-                "select setseed(0.42); update learning.enrollments "
+                "select setseed(0.42); update enrollments "
                 "set enrolled_at = now() - make_interval(days => floor(power(random(), 1.6) * 165)::int)"],
                check=True, stdout=subprocess.DEVNULL)
 print('xong')

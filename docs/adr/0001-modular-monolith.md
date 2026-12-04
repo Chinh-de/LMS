@@ -1,6 +1,6 @@
 # ADR-0001: Modular Monolith
 
-**Trạng thái:** chấp nhận (01/12/2026)
+**Trạng thái:** bị thay bởi ADR-0015 (04/12/2026); trước đó chấp nhận (01/12/2026)
 
 **Bối cảnh:** 5 người, khoảng 10 tuần, mục tiêu 200 người xem đồng thời. Xử lý video là tải khác biệt nhất.
 

@@ -1,12 +1,13 @@
-# Contract giữa các module
+# API dùng chung giữa các nghiệp vụ
 
-Module chỉ nói chuyện với nhau qua `contracts/` (ADR-0004). Contract đã có chỉ được thêm, qua `/contract-change`.
+Nghiệp vụ dùng nhau qua `application/api/<nghiệp vụ>/` (interface, DTO) và `application/event/<nghiệp vụ>/`
+(event), ADR-0015. API đã có chỉ được thêm, qua `/contract-change`.
 Event: xem `events.md`.
 
 - **Query**: module chủ khai báo và cài đặt; bên khác gọi để lấy câu trả lời ngay.
-- **SPI**: bên cần hỏi khai báo trong `contracts/` của mình, bên biết câu trả lời cài đặt. Dùng khi gọi thẳng sẽ
+- **SPI**: bên cần hỏi khai báo trong `application/api/` của mình, bên biết câu trả lời cài đặt. Dùng khi gọi thẳng sẽ
   tạo vòng phụ thuộc.
-- Contract chưa có bản thật thì module cài đặt giữ một **stub** (`infrastructure/stub/`) để app chạy được. Viết bản
+- Contract chưa có bản thật thì bên cài đặt giữ một **stub** (`infrastructure/stub/<nghiệp vụ>/`) để app chạy được. Viết bản
   thật thì xóa stub; bên dùng không sửa gì.
 
 | Contract | Loại | Khai báo ở | Cài đặt ở | Bên dùng |
@@ -42,4 +43,4 @@ Module mới còn dùng: `CourseParticipants` (review, flashcard), `CourseSummar
 `LessonContentQuery`, `CourseOutlineQuery` (flashcard, phần AI), `CurrentUserProvider`.
 
 Kiểu dữ liệu đi kèm (`CurrentUser`, `UserSummary`, `CourseOutline`, `LessonRef`, `CourseRole`...) nằm cùng gói
-`contracts/` và cũng đóng băng.
+`application/api/<nghiệp vụ>/` và cũng đóng băng.

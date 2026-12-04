@@ -1,6 +1,6 @@
 # ADR-0005: Mỗi module một schema
 
-**Trạng thái:** chấp nhận (01/12/2026)
+**Trạng thái:** bị thay bởi ADR-0015 (04/12/2026); trước đó chấp nhận (01/12/2026)
 
 **Quyết định:** mỗi module sở hữu một schema PostgreSQL; chỉ tham chiếu chéo bằng ID. Flyway quản lý schema, Hibernate chỉ `validate`.
 

@@ -13,7 +13,7 @@ public final class TestAssets {
     public static String readyDocument(JdbcTemplate jdbc, String courseId) {
         var id = UUID.randomUUID();
         jdbc.update("""
-                insert into media.assets (id, course_id, owner_id, file_name, kind, size_bytes, status, version)
+                insert into assets (id, course_id, owner_id, file_name, kind, size_bytes, status, version)
                 values (?, ?, ?, 'a.pdf', 'PDF', 10, 'READY', 0)""",
                 id, UUID.fromString(courseId), UUID.randomUUID());
         return id.toString();

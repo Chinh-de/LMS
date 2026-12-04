@@ -20,21 +20,16 @@
 /backend/pom.xml                            @Chinh-de @minucedev
 
 # Backend: chủ module + người review
-/backend/src/main/java/com/lms/shared/                  @Chinh-de @minucedev
-/backend/src/main/java/com/lms/identity/                @Chinh-de @minucedev
-/backend/src/main/java/com/lms/course/                  @Chinh-de @minucedev
-/backend/src/main/java/com/lms/media/                   @Chinh-de @minucedev
-/backend/src/main/java/com/lms/learning/                @Chinh-de @minucedev
-/backend/src/main/java/com/lms/assessment/              @Chinh-de @minucedev
-/backend/src/main/java/com/lms/engagement/              @Chinh-de @minucedev
-/backend/src/main/java/com/lms/payment/                 @minucedev @HuyTrieuNg
-/backend/src/test/java/com/lms/payment/                 @minucedev @HuyTrieuNg
-/backend/src/main/java/com/lms/promotion/               @HuyTrieuNg @minucedev
-/backend/src/test/java/com/lms/promotion/               @HuyTrieuNg @minucedev
-/backend/src/main/java/com/lms/review/                  @NSM177 @LeTrungPhong
-/backend/src/test/java/com/lms/review/                  @NSM177 @LeTrungPhong
-/backend/src/main/java/com/lms/flashcard/               @LeTrungPhong @NSM177
-/backend/src/test/java/com/lms/flashcard/               @LeTrungPhong @NSM177
+# Package theo tầng (ADR-0015): phần của từng nghiệp vụ là thư mục <nghiệp vụ>/ trong mỗi tầng
+/backend/src/main/java/com/lms/                         @Chinh-de @minucedev
+/backend/src/**/payment/                                @minucedev @HuyTrieuNg
+/backend/src/main/java/com/lms/config/PaymentConfig.java @minucedev @HuyTrieuNg
+/backend/src/**/promotion/                              @HuyTrieuNg @minucedev
+/backend/src/main/java/com/lms/config/PromotionConfig.java @HuyTrieuNg @minucedev
+/backend/src/**/review/                                 @NSM177 @LeTrungPhong
+/backend/src/main/java/com/lms/config/ReviewConfig.java @NSM177 @LeTrungPhong
+/backend/src/**/flashcard/                              @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/config/FlashcardConfig.java @LeTrungPhong @NSM177
 /web/                                                   @Chinh-de
 /web/src/features/payment/                              @minucedev @HuyTrieuNg
 /web/src/features/promotion/                            @HuyTrieuNg @minucedev
@@ -51,12 +46,10 @@
 /docs/modules/review.md                                 @NSM177 @Chinh-de
 /docs/modules/flashcard.md                              @LeTrungPhong @Chinh-de
 
-# Contract: chủ module + bên dùng
-/backend/src/main/java/com/lms/identity/contracts/      @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
-/backend/src/main/java/com/lms/course/contracts/        @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
-/backend/src/main/java/com/lms/media/contracts/         @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
-/backend/src/main/java/com/lms/learning/contracts/      @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
-/backend/src/main/java/com/lms/assessment/contracts/    @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
-/backend/src/main/java/com/lms/payment/contracts/       @minucedev @HuyTrieuNg @Chinh-de
-/backend/src/main/java/com/lms/shared/kernel/           @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
-/backend/src/main/java/com/lms/shared/application/      @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
+# API dùng chung, event, kernel: chủ + bên dùng
+/backend/src/main/java/com/lms/application/api/         @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/application/event/       @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/application/shared/      @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/kernel/                  @Chinh-de @minucedev @HuyTrieuNg @LeTrungPhong @NSM177
+/backend/src/main/java/com/lms/application/api/payment/ @minucedev @HuyTrieuNg @Chinh-de
+/backend/src/main/java/com/lms/application/event/payment/ @minucedev @HuyTrieuNg @Chinh-de

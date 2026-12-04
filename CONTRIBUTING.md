@@ -37,7 +37,7 @@ Dành cho người trong nhóm. Agent đọc `AGENTS.md`; hai file nói cùng m�
 ## Review
 - Reviewer chính theo bảng; trả lời trong 2 giờ (ít nhất ở lượt 13:00 và 18:00). Quá 2 giờ, ai rảnh duyệt thay.
 - Đọc theo thứ tự: test → domain → use case → adapter. Hỏi "vì sao" khi không giải thích được.
-- Đổi `contracts/` hoặc `shared/`: mọi bên dùng phải duyệt.
+- Đổi `application/api/`, `application/event/`, `application/shared/` hoặc `kernel/`: mọi bên dùng phải duyệt.
 
 | Người | Module | Review chéo |
 | --- | --- | --- |

@@ -1,11 +1,11 @@
 package com.lms.support;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lms.identity.application.port.PasswordHasher;
-import com.lms.identity.application.port.UserRepository;
-import com.lms.identity.domain.user.Email;
-import com.lms.identity.domain.user.SystemRole;
-import com.lms.identity.domain.user.User;
+import com.lms.application.port.identity.PasswordHasher;
+import com.lms.application.port.identity.UserRepository;
+import com.lms.domain.identity.user.Email;
+import com.lms.domain.identity.user.SystemRole;
+import com.lms.domain.identity.user.User;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;

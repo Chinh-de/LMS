@@ -8,7 +8,7 @@ Hệ thống học trực tuyến cỡ nhỏ: khóa học, video, kiểm tra, b�
 
 | Thuộc tính | Yêu cầu | Chiến thuật | Bằng chứng |
 | --- | --- | --- | --- |
-| Tính module | Module không truy cập nội bộ của nhau, không phụ thuộc vòng | `contracts`, `allowedDependencies`, schema riêng | `ModularityTest`, `CleanArchitectureTest` chạy trong CI |
+| Tách tầng | Phụ thuộc hướng vào trong; lõi không dùng framework | Package theo tầng, port, input interface | `CleanArchitectureTest` chạy trong CI |
 | Dễ mở rộng | Thêm loại bài, cách chấm, kênh báo, nơi lưu mà ít sửa mã cũ | Port, Strategy, Adapter, registry | Mục 7 |
 | Hiệu năng | API p95 dưới 300 ms khi đang chuyển mã; 200 người xem | Worker riêng, HLS, byte video không qua API | `../infra/loadtest/KET-QUA.md`: p95 20 ms, 200 luồng không giật (một máy, loopback) |
 | Tin cậy | Không mất event, việc dở được làm lại | Outbox, consumer idempotent, lease của hàng đợi | `EventReliabilityIT`, `../infra/smoke/kill_worker.py` |
@@ -17,12 +17,13 @@ Hệ thống học trực tuyến cỡ nhỏ: khóa học, video, kiểm tra, b�
 
 ## 2. Phong cách kiến trúc
 
-**Modular Monolith**, bên trong mỗi module theo **Clean Architecture** (ADR-0001, 0002).
+**Monolith theo Clean Architecture**, package chia theo tầng ở gốc, trong mỗi tầng chia theo nghiệp vụ
+(ADR-0015, 0002). Bản trước ADR-0015 là Modular Monolith (ADR-0001, tag `reference-v1`).
 
 | Phương án đã cân nhắc | Vì sao không chọn |
 | --- | --- |
 | Microservices | Thêm mạng, nhất quán phân tán, vận hành nhiều service khi chưa cần scale độc lập |
-| Monolith không chia module | Mã dễ dính chéo, khó chia việc |
+| Modular Monolith (bản trước) | Ranh giới module và contract đóng băng làm thay đổi xuyên nghiệp vụ chậm so với cỡ nhóm |
 | Phân lớp truyền thống | Nghiệp vụ phụ thuộc cơ sở dữ liệu, khó test |
 
 Một file JAR chạy thành hai tiến trình: `api` phục vụ REST, `worker` chuyển mã video, gửi lại event, gửi email,
@@ -40,30 +41,33 @@ tự nộp bài hết giờ và nhắc hạn.
 | Làm và nộp bài kiểm tra | ![Nộp bài](architecture/out/sequence-submit-quiz.svg) |
 | Xem video bằng link có hạn | ![Xem video](architecture/out/sequence-watch-video.svg) |
 
-## 4. Module
+## 4. Tầng và nghiệp vụ
 
-| Module | Trách nhiệm | Được phụ thuộc |
-| --- | --- | --- |
-| identity | Tài khoản, đăng nhập, vai trò, quyền | shared |
-| course | Khóa, chương, bài, thành viên, danh mục, môn | media, identity |
-| media | Upload, chuyển mã, link phát | identity |
-| learning | Đăng ký, tiến độ, mở bài, chứng chỉ | course, media, assessment, payment, identity |
-| assessment | Câu hỏi, kiểm tra, bài tập, chấm điểm | course, media, identity |
-| engagement | Hỏi đáp, thông báo, báo cáo, nhật ký | identity, media, course, assessment, learning |
-| payment | Giá khóa, đơn hàng, cổng thanh toán | course, identity |
-| promotion | Mã giảm giá | payment, course, identity |
-| review | Đánh giá khóa | learning, course, identity |
-| flashcard | Bộ thẻ, ôn ngắt quãng | learning, course, identity |
-| shared | Kernel và hạ tầng chung | (mọi module dùng được) |
+    com.lms
+    ├── kernel/                        kiểu nền thuần Java
+    ├── domain/<nghiệp vụ>/
+    ├── application/{usecase,query,port,api,event}/<nghiệp vụ>/, application/shared/
+    ├── infrastructure/<loại>/<nghiệp vụ>/
+    ├── presentation/{rest,event,schedule}/<nghiệp vụ>/
+    └── config/                        khai báo bean use case
 
-Chỉ phụ thuộc vào phần `contracts` của module khác.
-
-### Tầng trong một module
-    presentation ──► application ──► domain
+    presentation ──► application ──► domain ──► kernel
     infrastructure ─┘ (cài đặt port của application)
-    contracts: phần duy nhất module khác nhìn thấy
 
-`domain` và `application` không import Spring, Jakarta, Hibernate hay Jackson.
+`kernel`, `domain` và `application` không import Spring, Jakarta, Hibernate hay Jackson.
+
+| Nghiệp vụ | Trách nhiệm |
+| --- | --- |
+| identity | Tài khoản, đăng nhập, vai trò, quyền |
+| course | Khóa, chương, bài, thành viên, danh mục, môn |
+| media | Upload, chuyển mã, link phát |
+| learning | Đăng ký, tiến độ, mở bài, chứng chỉ |
+| assessment | Câu hỏi, kiểm tra, bài tập, chấm điểm |
+| engagement | Hỏi đáp, thông báo, báo cáo, nhật ký |
+| payment | Giá khóa, đơn hàng, cổng thanh toán |
+| promotion | Mã giảm giá |
+| review | Đánh giá khóa |
+| flashcard | Bộ thẻ, ôn ngắt quãng |
 
 Một luồng (đăng ký khóa học):
 
@@ -73,13 +77,12 @@ Một luồng (đăng ký khóa học):
 
 ## 5. Giao tiếp và dữ liệu
 
-- **Cần trả lời ngay:** gọi query trong `contracts`. Khi gọi thẳng sẽ tạo vòng thì đảo phụ thuộc bằng SPI,
-  ví dụ `CourseStudents` do assessment khai báo, learning cài đặt (ADR-0004).
-- **Báo việc đã xảy ra:** integration event, ghi cùng transaction với dữ liệu (Event Publication Registry),
-  giao ít nhất một lần, consumer ghi `(event_id, consumer)` để không xử lý hai lần (ADR-0006).
+- **Cần trả lời ngay:** gọi interface trong `application.api` của nghiệp vụ kia, ví dụ `CourseOutlineQuery`.
+  Interface do bên cần khai báo, bên biết câu trả lời cài đặt khi cần đảo chiều, ví dụ `CourseStudents`.
+- **Báo việc đã xảy ra:** integration event trong `application.event`, ghi cùng transaction với dữ liệu (Event
+  Publication Registry), giao ít nhất một lần, consumer ghi `(event_id, consumer)` để không xử lý hai lần (ADR-0006).
 - **Transaction:** qua port `UnitOfWork`.
-- **Dữ liệu:** mỗi module một schema PostgreSQL, tham chiếu chéo chỉ bằng ID (ADR-0005). Join chéo schema
-  không bị test bắt, phải kiểm khi review.
+- **Dữ liệu:** một schema `public` (ADR-0015); được join và dùng foreign key giữa bảng của các nghiệp vụ.
 
 ## 6. Mối quan tâm xuyên suốt
 
@@ -89,7 +92,7 @@ Một luồng (đăng ký khóa học):
 | Phân quyền | Vai trò hệ thống (chỉnh được, ADR-0012) và vai trò trong khóa (ADR-0009); web chỉ ẩn hiện theo quyền server trả về |
 | Video | Upload thẳng vào storage; chuyển HLS 720p và 360p; phát bằng playlist ký sẵn (ADR-0008) |
 | Việc nền | Hàng đợi trên PostgreSQL với `skip locked` và lease (ADR-0007) |
-| Kiểm tra kiến trúc | Spring Modulith và ArchUnit trong CI |
+| Kiểm tra kiến trúc | ArchUnit trong CI |
 | AI tùy chọn | Một port, hai adapter, tắt khi không có khóa; không gửi tên, email, đáp án (ADR-0011) |
 
 ## 7. Design pattern
@@ -111,11 +114,11 @@ bảng đọc (projection) cho thống kê, registry loại bài.
 
 | ADR | Quyết định |
 | --- | --- |
-| 0001 | Modular Monolith |
-| 0002 | Clean Architecture trong từng module |
+| 0001 | Modular Monolith (thay bởi 0015) |
+| 0002 | Clean Architecture |
 | 0003 | Java 21, Spring Boot 4.1, Spring Modulith |
-| 0004 | Giao tiếp giữa module |
-| 0005 | Mỗi module một schema |
+| 0004 | Giao tiếp giữa module (thay bởi 0015) |
+| 0005 | Mỗi module một schema (thay bởi 0015) |
 | 0006 | Event tin cậy |
 | 0007 | Hàng đợi video trên PostgreSQL |
 | 0008 | Phát video bằng playlist ký sẵn |
@@ -125,6 +128,7 @@ bảng đọc (projection) cho thống kê, registry loại bài.
 | 0012 | Quản trị viên chỉnh quyền vai trò |
 | 0013 | Thêm payment, promotion, review, flashcard thành module riêng |
 | 0014 | Input interface cho use case, không output boundary và presenter |
+| 0015 | Monolith theo Clean Architecture, package theo tầng, một schema |
 
 ## 9. Kiểm chứng
 
@@ -134,7 +138,7 @@ bảng đọc (projection) cho thống kê, registry loại bài.
 ## 10. Hạn chế và nợ kỹ thuật
 
 - Đo tải trên một máy, chưa qua mạng thật.
-- Join chéo schema chỉ chặn bằng review.
+- Phụ thuộc giữa nghiệp vụ không có công cụ chặn, chỉ giữ bằng review.
 - Event không bảo đảm thứ tự; email có thể gửi lặp.
 - Hạn mức AI nằm trong bộ nhớ từng tiến trình.
 - Tổng quan giảng viên tải số liệu từng khóa một; đủ cho vài chục khóa.

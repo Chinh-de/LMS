@@ -13,7 +13,7 @@ Cùng một báo cáo khóa học phải xuất ra PDF hoặc Excel theo lựa c
 ## Mã
 
 ### 1. Giao diện
-`backend/src/main/java/com/lms/engagement/application/port/ReportRenderer.java`
+`backend/src/main/java/com/lms/application/port/engagement/ReportRenderer.java`
 
 ```java
 /** Một định dạng xuất báo cáo. Thêm định dạng: thêm một cài đặt. */
@@ -29,7 +29,7 @@ public interface ReportRenderer {
 ```
 
 ### 2. Một cài đặt
-`backend/src/main/java/com/lms/engagement/infrastructure/report/ExcelReportRenderer.java`
+`backend/src/main/java/com/lms/infrastructure/report/engagement/ExcelReportRenderer.java`
 
 ```java
 @Override
@@ -38,7 +38,7 @@ public String format() {
 }
 ```
 
-`backend/src/main/java/com/lms/engagement/infrastructure/report/ExcelReportRenderer.java`
+`backend/src/main/java/com/lms/infrastructure/report/engagement/ExcelReportRenderer.java`
 
 ```java
 @Override
@@ -57,7 +57,7 @@ public byte[] render(CourseReport report) {
 (phần dựng bảng và biểu đồ xem trong file)
 
 ### 3. Chọn theo yêu cầu
-`backend/src/main/java/com/lms/engagement/application/usecase/CourseReportQuery.java`
+`backend/src/main/java/com/lms/application/usecase/engagement/CourseReportQuery.java`
 
 ```java
 @Override

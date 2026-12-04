@@ -11,7 +11,7 @@ mã lớp, mục đã xóa.
 | Client | use case nhân bản khóa |
 
 ## Mã
-`backend/src/main/java/com/lms/course/domain/Course.java`
+`backend/src/main/java/com/lms/domain/course/Course.java`
 
 ```java
 /**
