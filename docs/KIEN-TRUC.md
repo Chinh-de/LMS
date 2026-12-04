@@ -65,7 +65,11 @@ Chỉ phụ thuộc vào phần `contracts` của module khác.
 
 `domain` và `application` không import Spring, Jakarta, Hibernate hay Jackson.
 
-Mỗi chức năng đi qua input boundary, interactor, output boundary và presenter (ADR-0014).
+Một luồng (đăng ký khóa học):
+
+    EnrollmentController ──► «Enroll» ◄── EnrollUseCase ──► Enrollment
+                                               │
+                                     «EnrollmentRepository» ◄── JpaEnrollmentRepository
 
 ## 5. Giao tiếp và dữ liệu
 
@@ -120,7 +124,7 @@ bảng đọc (projection) cho thống kê, registry loại bài.
 | 0011 | Tính năng AI sau một port |
 | 0012 | Quản trị viên chỉnh quyền vai trò |
 | 0013 | Thêm payment, promotion, review, flashcard thành module riêng |
-| 0014 | Clean Architecture đầy đủ trong mỗi module |
+| 0014 | Input interface cho use case, không output boundary và presenter |
 
 ## 9. Kiểm chứng
 

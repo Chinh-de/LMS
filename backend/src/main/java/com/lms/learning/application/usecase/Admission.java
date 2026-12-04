@@ -1,6 +1,6 @@
 package com.lms.learning.application.usecase;
 
-import com.lms.learning.application.port.out.EnrollmentRepository;
+import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.contracts.StudentEnrolled;
 import com.lms.learning.domain.enrollment.EnrolledInCourse;
 import com.lms.learning.domain.enrollment.Enrollment;

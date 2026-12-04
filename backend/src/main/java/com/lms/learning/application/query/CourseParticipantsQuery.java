@@ -2,7 +2,7 @@ package com.lms.learning.application.query;
 
 import java.util.Set;
 import com.lms.course.contracts.CourseOutlineQuery;
-import com.lms.learning.application.port.out.EnrollmentRepository;
+import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.usecase.CoursePath;
 import com.lms.learning.contracts.CourseParticipants;
 

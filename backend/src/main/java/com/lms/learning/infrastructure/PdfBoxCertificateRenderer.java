@@ -1,7 +1,7 @@
 package com.lms.learning.infrastructure;
 
 import com.lms.shared.infrastructure.pdf.PdfText;
-import com.lms.learning.application.port.out.CertificateRenderer;
+import com.lms.learning.application.port.CertificateRenderer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;

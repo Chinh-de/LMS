@@ -1,7 +1,7 @@
 package com.lms.learning;
 
 import com.lms.TestcontainersConfiguration;
-import com.lms.learning.application.port.out.EnrollmentRepository;
+import com.lms.learning.application.port.EnrollmentRepository;
 import com.lms.learning.application.usecase.RecordWatch;
 import com.lms.learning.domain.enrollment.WatchedSegments.Segment;
 import com.lms.support.ApiTestClient;

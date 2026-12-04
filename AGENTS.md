@@ -37,26 +37,24 @@ vấn đáp.
 
 Module: `identity`, `course`, `media`, `learning`, `assessment`, `engagement`, `payment`, `promotion`,
 `review`, `flashcard`, cộng `shared`.
-Mỗi module: `contracts/`, `domain/`, `application/` (`port/in/`, `port/out/`, `usecase/`), `infrastructure/`,
-`presentation/` (`controller/`, `request/`, `presenter/`, `response/`, `event/`); cài đặt contract cho module khác ở
-`application/provider/`, `<Module>Config.java` (ADR-0014).
-Sáu module cũ đang chuyển dần; chỗ còn `rest/`, `query/`, `*UseCase` là kiểu cũ, không chép cho code mới.
+Mỗi module: `contracts/`, `domain/`, `application/` (`usecase/`, `port/`, `query/`), `infrastructure/`,
+`presentation/` (`rest/`, `event/`), `<Module>Config.java`.
 
 1. `domain`, `application` không import Spring, Jakarta, Hibernate, Jackson.
 2. Module khác chỉ dùng `contracts/` của nhau; `allowedDependencies` ở `package-info.java`; không phụ thuộc vòng;
    `presentation` không gọi `infrastructure`.
-3. Controller chỉ validate, gọi input boundary, trả view model của presenter; không `@Transactional`; không trả aggregate. (review)
+3. Controller chỉ validate, gọi input interface, đổi sang response record của chính nó; không `@Transactional`;
+   không trả aggregate hay kiểu của `domain`. (review)
 4. Transaction qua `UnitOfWork`; integration event phát qua `EventPublisher` trong cùng transaction.
 5. Listener dùng `@ApplicationModuleListener(id = "...")` và idempotent qua `IdempotentConsumer`. (review)
 6. Quyền theo khóa kiểm tra trong use case. (review + test)
 7. Mỗi module một schema; không join hay FK chéo schema; migration đặt tên `V<yyyyMMddHHmm>__<module>_<việc>.sql`. (review)
-8. Mỗi chức năng có input boundary, interactor, output boundary (nếu trả dữ liệu) và presenter. Ngoài boundary,
-   không tạo interface khi không có lý do (port ra ngoài, SPI giữa module, hoặc từ hai cách làm). (review)
+8. Mỗi `*UseCase`, `*Query` mà `presentation` gọi có input interface (ADR-0014). Ngoài ra không tạo interface khi
+   không có lý do (port ra ngoài, SPI giữa module, hoặc từ hai cách làm). Không output boundary, không presenter. (review)
 9. Pattern GoF chỉ dùng khi nghiệp vụ cần; có pattern thì có file `docs/patterns/` kèm trích mã. (review)
 
-Chức năng mẫu: đăng ký khóa học, từ `learning/presentation/controller/EnrollmentController.java` đến
-`learning/application/usecase/EnrollInteractor.java`. Trong controller đó chỉ phương thức `enroll` là mẫu; hai
-phương thức còn lại chưa chuyển.
+Use case mẫu: `learning/application/usecase/EnrollUseCase.java` và interface `Enroll`. Code của sáu module cũ còn
+chỗ gọi thẳng class; đang chuyển dần, không chép kiểu đó cho code mới.
 
 ## Contract đóng băng
 `contracts/` đã có không đổi tên, không xóa, không đổi kiểu. Chỉ được **thêm**, qua issue `contract-change` và được

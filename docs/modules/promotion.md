@@ -52,7 +52,7 @@ Quyền: `UserPermissions.allows(userId, PROMOTION_MANAGE)`, người dùng hi�
 Nhiều đơn đang chờ cùng một mã có thể vượt giới hạn lượt.
 
 ## Quy ước chung
-- Cấu trúc theo ADR-0014 (boundary, interactor, presenter); "use case" ở tài liệu này là một interactor.
+- Mỗi use case có input interface; không presenter (ADR-0014).
 - API có tiền tố `/api/v1`, JSON camelCase; lỗi theo `ApiExceptionHandler`. Phân trang dùng `PageQuery`, `PageResult`.
 - Bảng nằm trong schema của module; migration đầu tiên có `create schema`. Không FK sang schema khác.
 - Quyền kiểm tra trong use case. Không có quyền thì `ForbiddenException`, không thấy thì `NotFoundException`.
