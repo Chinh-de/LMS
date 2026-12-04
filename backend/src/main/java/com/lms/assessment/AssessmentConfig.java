@@ -1,5 +1,10 @@
 package com.lms.assessment;
 
+import com.lms.assessment.application.usecase.ManageQuestionBank;
+import com.lms.assessment.application.usecase.ManageQuizzes;
+import com.lms.assessment.application.usecase.TakeQuiz;
+import com.lms.assessment.application.query.ViewAttemptHistory;
+import com.lms.assessment.application.usecase.DraftQuestions;
 import com.lms.assessment.application.usecase.RemindDueAssignments;
 import com.lms.assessment.application.query.ViewGradingInbox;
 import com.lms.assessment.application.usecase.GiveAttemptFeedback;
@@ -39,19 +44,19 @@ import java.time.Clock;
 class AssessmentConfig {
 
     @Bean
-    QuestionBankUseCases questionBankUseCases(QuestionRepository questions,
+    ManageQuestionBank questionBankUseCases(QuestionRepository questions,
                                               CourseMembershipQuery memberships) {
         return new QuestionBankUseCases(questions, memberships);
     }
 
     @Bean
-    QuizAuthoringUseCases quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
+    ManageQuizzes quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
                                                 CourseMembershipQuery memberships) {
         return new QuizAuthoringUseCases(quizzes, questions, memberships);
     }
 
     @Bean
-    AttemptUseCases attemptUseCases(QuizRepository quizzes, QuestionRepository questions,
+    TakeQuiz attemptUseCases(QuizRepository quizzes, QuestionRepository questions,
                                     AttemptRepository attempts, QuizAccessPolicy access,
                                     UnitOfWork unitOfWork, EventPublisher publisher, Clock clock) {
         return new AttemptUseCases(quizzes, questions, attempts, access, unitOfWork, publisher, clock);
@@ -71,13 +76,13 @@ class AssessmentConfig {
     }
 
     @Bean
-    AttemptHistoryQuery attemptHistoryQuery(AttemptRepository attempts, QuizRepository quizzes,
+    ViewAttemptHistory attemptHistoryQuery(AttemptRepository attempts, QuizRepository quizzes,
                                             CourseSummaryQuery courses) {
         return new AttemptHistoryQuery(attempts, quizzes, courses);
     }
 
     @Bean
-    DraftQuestionsUseCase draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai) {
+    DraftQuestions draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai) {
         return new DraftQuestionsUseCase(memberships, ai);
     }
 

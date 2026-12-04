@@ -1,7 +1,7 @@
 package com.lms.assessment;
 
 import com.lms.TestcontainersConfiguration;
-import com.lms.assessment.application.usecase.AttemptUseCases;
+import com.lms.assessment.application.usecase.TakeQuiz;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class QuizAttemptIT {
 
     @Autowired WebApplicationContext context;
-    @Autowired AttemptUseCases attemptUseCases;
+    @Autowired TakeQuiz attemptUseCases;
     @Autowired JdbcTemplate jdbc;
 
     /** Khóa có hai bài: bài kiểm tra (một câu điền "MVC") rồi một bài đọc. */

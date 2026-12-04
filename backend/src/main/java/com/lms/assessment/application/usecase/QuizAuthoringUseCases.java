@@ -1,11 +1,9 @@
 package com.lms.assessment.application.usecase;
 
+import com.lms.assessment.application.usecase.ManageQuestionBank.Difficulty;
 import com.lms.assessment.application.port.QuestionRepository;
 import com.lms.assessment.application.port.QuizRepository;
-import com.lms.assessment.domain.GradePolicy;
-import com.lms.assessment.domain.MatrixRow;
 import com.lms.assessment.domain.Quiz;
-import com.lms.assessment.domain.ScoringMode;
 import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.shared.kernel.NotFoundException;
 
@@ -13,11 +11,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
-/** Giảng viên định nghĩa bài kiểm tra. Lượt đã làm giữ bản chụp đề nên sửa định nghĩa là an toàn. */
-public class QuizAuthoringUseCases {
-
-    public record Draft(String title, List<MatrixRow> matrix, int durationMinutes, int maxAttempts,
-                        int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy) {}
+public class QuizAuthoringUseCases implements ManageQuizzes {
 
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
@@ -30,6 +24,7 @@ public class QuizAuthoringUseCases {
         this.staff = new CourseStaff(memberships);
     }
 
+    @Override
     public UUID create(UUID actorId, UUID courseId, Draft draft) {
         staff.requireInstructor(actorId, courseId);
         var quiz = build(UUID.randomUUID(), courseId, draft);
@@ -37,6 +32,7 @@ public class QuizAuthoringUseCases {
         return quiz.id();
     }
 
+    @Override
     public void update(UUID actorId, UUID courseId, UUID quizId, Draft draft) {
         staff.requireInstructor(actorId, courseId);
         if (quizzes.findById(quizId).filter(q -> q.courseId().equals(courseId)).isEmpty()) {
@@ -45,9 +41,10 @@ public class QuizAuthoringUseCases {
         save(build(quizId, courseId, draft));
     }
 
-    public List<Quiz> list(UUID actorId, UUID courseId) {
+    @Override
+    public List<Item> list(UUID actorId, UUID courseId) {
         staff.requireInstructor(actorId, courseId);
-        return quizzes.findByCourse(courseId);
+        return quizzes.findByCourse(courseId).stream().map(QuizAuthoringUseCases::item).toList();
     }
 
     private void save(Quiz quiz) {
@@ -57,7 +54,25 @@ public class QuizAuthoringUseCases {
     }
 
     private static Quiz build(UUID id, UUID courseId, Draft draft) {
-        return new Quiz(id, courseId, draft.title(), draft.matrix(), draft.durationMinutes(),
-                draft.maxAttempts(), draft.passPercent(), draft.scoringMode(), draft.gradePolicy());
+        // Dòng null giữ nguyên để Quiz xử lý như trước
+        var matrix = draft.matrix() == null ? null : draft.matrix().stream()
+                .map(r -> r == null ? null : new com.lms.assessment.domain.MatrixRow(
+                        r.topic(), QuestionBankUseCases.domain(r.difficulty()), r.count()))
+                .toList();
+        var scoring = draft.scoringMode() == null ? null
+                : com.lms.assessment.domain.ScoringMode.valueOf(draft.scoringMode().name());
+        var policy = draft.gradePolicy() == null ? null
+                : com.lms.assessment.domain.GradePolicy.valueOf(draft.gradePolicy().name());
+        return new Quiz(id, courseId, draft.title(), matrix, draft.durationMinutes(),
+                draft.maxAttempts(), draft.passPercent(), scoring, policy);
+    }
+
+    private static Item item(Quiz q) {
+        var matrix = q.matrix().stream()
+                .map(r -> new MatrixRow(r.topic(), Difficulty.valueOf(r.difficulty().name()), r.count()))
+                .toList();
+        return new Item(q.id(), q.courseId(), q.title(), matrix, q.durationMinutes(), q.maxAttempts(),
+                q.passPercent(), ScoringMode.valueOf(q.scoringMode().name()),
+                GradePolicy.valueOf(q.gradePolicy().name()));
     }
 }

@@ -1,9 +1,8 @@
 package com.lms.assessment.application.usecase;
 
-import com.lms.assessment.domain.Difficulty;
-import com.lms.assessment.domain.Option;
+import com.lms.assessment.application.usecase.ManageQuestionBank.Difficulty;
+import com.lms.assessment.application.usecase.ManageQuestionBank.QuestionType;
 import com.lms.assessment.domain.Question;
-import com.lms.assessment.domain.QuestionType;
 import com.lms.course.contracts.CourseMembershipQuery;
 import com.lms.shared.application.TextGenerator;
 import com.lms.shared.kernel.DomainException;
@@ -15,19 +14,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Nhờ AI soạn câu hỏi nháp. Không lưu gì: giảng viên xem lại rồi mới thêm vào ngân hàng.
- * Mọi câu phải qua đúng quy tắc của {@link Question} như câu soạn tay.
- */
-public class DraftQuestionsUseCase {
+/** Mọi câu AI soạn phải qua đúng quy tắc của {@link Question} như câu soạn tay. */
+public class DraftQuestionsUseCase implements DraftQuestions {
 
     private static final int MAX_COUNT = 10;
-
-    public record Command(UUID actorId, UUID courseId, String topic, Difficulty difficulty, int count,
-                          String sourceText) {}
-
-    public record Draft(String topic, Difficulty difficulty, QuestionType type, String text,
-                        List<Option> options, List<String> acceptedAnswers) {}
 
     private final CourseStaff staff;
     private final TextGenerator ai;
@@ -37,6 +27,7 @@ public class DraftQuestionsUseCase {
         this.ai = ai;
     }
 
+    @Override
     public List<Draft> execute(Command command) {
         staff.requireInstructor(command.actorId(), command.courseId());
         if (command.count() < 1 || command.count() > MAX_COUNT) {
@@ -65,14 +56,16 @@ public class DraftQuestionsUseCase {
             var map = (Map<?, ?>) raw;
             var options = list(map.get("options")).stream()
                     .map(o -> (Map<?, ?>) o)
-                    .map(o -> new Option((String) o.get("text"), Boolean.TRUE.equals(o.get("correct"))))
+                    .map(o -> new com.lms.assessment.domain.Option((String) o.get("text"), Boolean.TRUE.equals(o.get("correct"))))
                     .toList();
             var accepted = list(map.get("acceptedAnswers")).stream().map(Objects::toString).toList();
             var question = new Question(UUID.randomUUID(), command.courseId(), command.topic(),
-                    command.difficulty(), QuestionType.valueOf((String) map.get("type")),
+                    QuestionBankUseCases.domain(command.difficulty()),
+                    com.lms.assessment.domain.QuestionType.valueOf((String) map.get("type")),
                     (String) map.get("text"), options, accepted);
-            return java.util.Optional.of(new Draft(question.topic(), question.difficulty(), question.type(),
-                    question.text(), question.options(), question.acceptedAnswers()));
+            return java.util.Optional.of(new Draft(question.topic(), command.difficulty(),
+                    QuestionType.valueOf(question.type().name()), question.text(),
+                    QuestionBankUseCases.options(question.options()), question.acceptedAnswers()));
         } catch (DomainException | IllegalArgumentException | ClassCastException | NullPointerException invalid) {
             return java.util.Optional.empty();
         }
