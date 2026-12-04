@@ -21,18 +21,19 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 class AssessmentAiController {
 
-    record DraftRequest(@NotBlank @Size(max = 100) String topic, @NotNull ManageQuestionBank.Difficulty difficulty, int count,
+    record DraftRequest(@NotBlank @Size(max = 100) String topic,
+                        @NotNull ManageQuestionBank.Difficulty difficulty, int count,
                         @NotBlank @Size(max = 20_000) String sourceText) {}
 
     record FeedbackResponse(String text) {}
 
     record DraftResponse(String topic, ManageQuestionBank.Difficulty difficulty,
                          ManageQuestionBank.QuestionType type, String text,
-                         List<ManageQuestionBank.Option> options, List<String> acceptedAnswers) {
+                         List<QuestionController.OptionResponse> options, List<String> acceptedAnswers) {
 
         static DraftResponse of(DraftQuestions.Draft d) {
-            return new DraftResponse(d.topic(), d.difficulty(), d.type(), d.text(), d.options(),
-                    d.acceptedAnswers());
+            return new DraftResponse(d.topic(), d.difficulty(), d.type(), d.text(),
+                    QuestionController.OptionResponse.of(d.options()), d.acceptedAnswers());
         }
     }
 

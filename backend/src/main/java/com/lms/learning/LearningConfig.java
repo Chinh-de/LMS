@@ -54,9 +54,9 @@ class LearningConfig {
 
     @Bean
     Enroll enroll(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
-                                CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
-                                EventPublisher publisher, Clock clock, UserPermissions permissions,
-                                CourseMembershipQuery memberships, CoursePurchases purchases) {
+                  CourseEnrollmentPolicy policy, UnitOfWork unitOfWork,
+                  EventPublisher publisher, Clock clock, UserPermissions permissions,
+                  CourseMembershipQuery memberships, CoursePurchases purchases) {
         return new EnrollUseCase(enrollments, outlines, policy, unitOfWork, publisher, clock,
                 permissions, memberships, purchases);
     }

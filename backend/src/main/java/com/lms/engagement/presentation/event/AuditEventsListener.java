@@ -35,13 +35,15 @@ class AuditEventsListener {
 
     @ApplicationModuleListener(id = "engagement.audit-password-reset")
     void on(AccountPasswordReset event) {
-        audit.record(event.eventId(), event.occurredAt(), event.actorId(), "Đặt lại mật khẩu " + event.email());
+        audit.record(event.eventId(), event.occurredAt(), event.actorId(),
+                "Đặt lại mật khẩu " + event.email());
     }
 
     @ApplicationModuleListener(id = "engagement.audit-role-permission")
     void on(RolePermissionChanged event) {
         audit.record(event.eventId(), event.occurredAt(), event.actorId(),
-                (event.granted() ? "Cấp quyền " : "Thu quyền ") + event.permission() + " của vai trò " + event.role());
+                (event.granted() ? "Cấp quyền " : "Thu quyền ") + event.permission()
+                        + " của vai trò " + event.role());
     }
 
     @ApplicationModuleListener(id = "engagement.audit-lock-changed")

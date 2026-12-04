@@ -135,8 +135,10 @@ class CourseContentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void configureLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId,
                          @Valid @RequestBody SettingsRequest request) {
-        content.configureLesson(actor(), courseId, lessonId, request.availableFrom(),
-                request.attachments().stream().map(a -> new EditCourseContent.AttachmentInput(a.assetId(), a.name())).toList());
+        var attachments = request.attachments().stream()
+                .map(a -> new EditCourseContent.AttachmentInput(a.assetId(), a.name()))
+                .toList();
+        content.configureLesson(actor(), courseId, lessonId, request.availableFrom(), attachments);
     }
 
     private static LessonResponse toResponse(GetCourseTree.LessonView l) {

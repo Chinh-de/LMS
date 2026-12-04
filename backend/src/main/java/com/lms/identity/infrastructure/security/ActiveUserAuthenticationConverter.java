@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** Đọc trạng thái, vai trò và dấu mật khẩu từ CSDL ở mỗi request, nên khóa tài khoản hay đổi mật khẩu có hiệu lực ngay. */
+/**
+ * Đọc trạng thái, vai trò và dấu mật khẩu từ CSDL ở mỗi request, nên khóa tài khoản hay đổi mật khẩu có hiệu lực
+ * ngay.
+ */
 @Component
 class ActiveUserAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 

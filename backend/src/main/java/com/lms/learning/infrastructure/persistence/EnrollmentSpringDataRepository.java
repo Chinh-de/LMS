@@ -18,7 +18,8 @@ interface EnrollmentSpringDataRepository extends JpaRepository<EnrollmentJpaEnti
 
     Optional<EnrollmentJpaEntity> findByStudentIdAndCourseId(UUID studentId, UUID courseId);
 
-    Page<EnrollmentJpaEntity> findByStudentIdAndWithdrawnAtIsNullOrderByLastActivityAtDescIdAsc(UUID studentId, Pageable page);
+    Page<EnrollmentJpaEntity>
+    findByStudentIdAndWithdrawnAtIsNullOrderByLastActivityAtDescIdAsc(UUID studentId, Pageable page);
 
     List<EnrollmentJpaEntity> findByCourseIdAndCompletedAtIsNullAndWithdrawnAtIsNull(UUID courseId);
 

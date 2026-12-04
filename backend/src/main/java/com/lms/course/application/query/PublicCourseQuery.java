@@ -47,7 +47,8 @@ public class PublicCourseQuery implements BrowsePublicCourses {
         var names = categoryNames();
         return new PageResult<>(found.items().stream()
                 .map(c -> new Card(c.id(), c.title(), c.summary(),
-                        c.categoryId() == null ? null : names.get(c.categoryId()), cover(c.coverAssetId()), c.subject()))
+                        c.categoryId() == null ? null : names.get(c.categoryId()), cover(c.coverAssetId()),
+                        c.subject()))
                 .toList(), found.page(), found.size(), found.total());
     }
 

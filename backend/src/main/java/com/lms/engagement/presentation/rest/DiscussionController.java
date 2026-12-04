@@ -46,8 +46,8 @@ class DiscussionController {
 
     @GetMapping("/lessons/{lessonId}/questions-and-answers")
     PageResult<PostResponse> list(@PathVariable UUID courseId, @PathVariable UUID lessonId,
-                                                 @RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "20") int size) {
+                                  @RequestParam(defaultValue = "0") int page,
+                                  @RequestParam(defaultValue = "20") int size) {
         var found = discussion.list(actor(), courseId, lessonId, new PageQuery(page, size));
         return new PageResult<>(found.items().stream().map(PostResponse::of).toList(), found.page(), found.size(),
                 found.total());

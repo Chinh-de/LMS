@@ -47,10 +47,10 @@ class CourseCatalogController {
     /** Công khai, xem SecurityConfig. */
     @GetMapping
     PageResult<CardResponse> published(@RequestParam(required = false) UUID categoryId,
-                                                 @RequestParam(defaultValue = "") String subject,
-                                                 @RequestParam(defaultValue = "") String q,
-                                                 @RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "20") int size) {
+                                       @RequestParam(defaultValue = "") String subject,
+                                       @RequestParam(defaultValue = "") String q,
+                                       @RequestParam(defaultValue = "0") int page,
+                                       @RequestParam(defaultValue = "20") int size) {
         var found = publicCourses.search(categoryId, subject, q, new PageQuery(page, size));
         return new PageResult<>(found.items().stream()
                 .map(c -> new CardResponse(c.id(), c.title(), c.summary(), c.categoryName(), c.coverUrl(),
@@ -79,7 +79,7 @@ class CourseCatalogController {
 
     @GetMapping("/mine")
     PageResult<ManagedCourseResponse> mine(@RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "20") int size) {
+                                           @RequestParam(defaultValue = "20") int size) {
         var found = managedCourses.execute(currentUser.require().id(), new PageQuery(page, size));
         return new PageResult<>(found.items().stream()
                 .map(c -> new ManagedCourseResponse(c.id(), c.title(), c.status(), c.myRole()))
