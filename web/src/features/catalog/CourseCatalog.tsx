@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/shared/ui/button'
 import { onSubmit, Select, TextField } from '@/shared/ui/form'
@@ -9,7 +10,7 @@ import { useCategories, usePublicCourses, useSubjects } from './publicCourses'
 import { useEnrolledIds } from './useEnrolledIds'
 
 /** Tìm kiếm nằm trên địa chỉ trang để chia sẻ được và nút quay lại hoạt động đúng. */
-export function CourseCatalog({ isStudent }: { isStudent: boolean }) {
+export function CourseCatalog({ isStudent, renderRating }: { isStudent: boolean; renderRating?: (courseId: string) => ReactNode }) {
   const [params, setParams] = useSearchParams()
   const text = params.get('q') ?? ''
   const categoryId = params.get('category') ?? ''
@@ -60,6 +61,7 @@ export function CourseCatalog({ isStudent }: { isStudent: boolean }) {
                 <li key={course.id}>
                   <CourseCard
                     course={course}
+                    rating={renderRating?.(course.id)}
                     action={
                       enrolled.has(course.id) ? (
                         <Button asChild><Link to={`/learn/${course.id}`}>Vào học</Link></Button>

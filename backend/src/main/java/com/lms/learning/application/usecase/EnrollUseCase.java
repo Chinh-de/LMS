@@ -61,11 +61,13 @@ public class EnrollUseCase {
             if (enrollments.exists(command.studentId(), command.courseId())) {
                 throw new ConflictException("already_enrolled", "Bạn đã đăng ký khóa này");
             }
-            if (purchases.requiresPayment(command.courseId())
-                    && !purchases.hasPaid(command.studentId(), command.courseId())) {
+            boolean priced = purchases.requiresPayment(command.courseId());
+            boolean paid = priced && purchases.hasPaid(command.studentId(), command.courseId());
+            if (priced && !paid) {
                 throw new ForbiddenException("payment_required", "Khóa học này cần thanh toán trước khi học");
             }
-            if (!policy.admits(command.courseId(), command.code())) {
+            // Đã trả tiền thì mã lớp không còn là điều kiện, giống đường ghi danh sau thanh toán
+            if (!paid && !policy.admits(command.courseId(), command.code())) {
                 throw new ForbiddenException("invalid_enrollment_code", "Mã lớp không đúng");
             }
             return Admission.admit(command.studentId(), command.courseId(), enrollments, publisher, clock);

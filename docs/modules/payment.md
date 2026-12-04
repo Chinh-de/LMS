@@ -13,7 +13,8 @@ Giá khóa (VND), đơn hàng `PENDING` -> `PAID` | `FAILED` | `EXPIRED`, cổng
 | `PaymentSucceeded` | event | learning, promotion |
 
 ## Dùng của module khác
-`CourseMembershipQuery` (ai được đặt giá), `CourseSummaryQuery`, `CurrentUserProvider`.
+`CourseMembershipQuery` (ai được đặt giá), `CourseSummaryQuery`, `CurrentUserProvider`, `UserPermissions` (`COURSE_ENROLL`). "Người quản lý khóa" là `CourseMembershipQuery.roleOf`
+trả `INSTRUCTOR`.
 
 ## Bất biến
 - Chỉ tin webhook đã kiểm chữ ký; webhook đến nhiều lần chỉ ghi nhận một lần.
@@ -30,7 +31,8 @@ Giá khóa + `CoursePurchases` thật -> đơn hàng -> cổng giả lập + web
 3. Một người chỉ có một đơn `PENDING` cho một khóa; gọi lại trả đơn cũ. Đổi mã giảm giá thì đơn cũ thành `EXPIRED`.
 4. Đơn: `PENDING` -> `PAID` | `FAILED` | `EXPIRED` (quá 30 phút). Webhook báo thành công cho đơn `EXPIRED` vẫn ghi
    `PAID` vì tiền đã trả.
-5. Giá cuối = giá khóa trừ `DiscountPolicy`; mã không hợp lệ thì từ chối tạo đơn. Giá cuối 0 thì đơn `PAID` ngay.
+5. Giá cuối = giá khóa trừ `DiscountPolicy`; mã không hợp lệ thì từ chối tạo đơn. Giá cuối 0 thì đơn `PAID` ngay và
+   vẫn phát `PaymentSucceeded` (`amountVnd=0`) để learning ghi danh, promotion ghi lượt dùng.
 6. Webhook sai chữ ký bị từ chối; lặp lại không phát thêm `PaymentSucceeded`; sai số tiền thì không ghi `PAID`.
 
 ## API
@@ -41,6 +43,7 @@ Giá khóa + `CoursePurchases` thật -> đơn hàng -> cổng giả lập + web
 | `POST /orders` | học viên | `{courseId, couponCode?}` | `{order, checkoutUrl}` |
 | `GET /orders/{id}` | chủ đơn | | `order` |
 | `GET /orders/mine` | học viên | `page, size` | trang `order` |
+| `POST /payments/fake/{orderId}` | chủ đơn, chỉ khi gateway là `fake` | `{success}` | `order` |
 | `POST /payments/webhooks/{gateway}` | cổng | thân và header của cổng | 200, hoặc 400 khi sai chữ ký |
 
 `order`: `{id, courseId, courseTitle, priceVnd, discountVnd, amountVnd, couponCode, status, createdAt}`.
@@ -51,13 +54,14 @@ Giá khóa + `CoursePurchases` thật -> đơn hàng -> cổng giả lập + web
   created_at, paid_at, version)`; unique một phần `(user_id, course_id) where status = 'PENDING'`.
 
 ## Cổng thanh toán
-Port `PaymentGateway` (tạo phiên, kiểm và đọc webhook). Cấu hình `lms.payment.*` đã khai báo. `fake`: trang giả có nút
-thành công, thất bại, gửi webhook ký HMAC. `stripe`: gọi HTTP bằng `RestClient`, không thêm thư viện; VND không nhân 100.
+Port `PaymentGateway` (tạo phiên, kiểm và đọc webhook). Cấu hình `lms.payment.*` đã khai báo. `fake`: không có trang riêng;
+`checkoutUrl` là `{web-url}/checkout/{courseId}?orderId=`, `Checkout` hiện hai nút thành công, thất bại gọi
+`POST /payments/fake/{orderId}`; backend tự ký HMAC và đi qua đúng luồng xử lý webhook. Không cần sửa bảo mật hay route. `stripe`: gọi HTTP bằng `RestClient`, không thêm thư viện; VND không nhân 100.
 Gateway trống thì tạo đơn trả lỗi.
 
 ## Web
 `Checkout` (`/checkout/:courseId`, ô mã giảm giá), `PaymentResult` (`/payments/result?orderId=`, hỏi lại khi còn
-`PENDING`), `OrderHistory`, `CourseAction` (khóa trả phí chưa mua thì thay nút đăng ký), `CoursePriceSetting`.
+`PENDING`), `OrderHistory`, `CoursePrice` (giá, khách cũng thấy), `CourseAction` (khóa trả phí chưa mua thì thay nút đăng ký), `CoursePriceSetting`.
 
 ## Tiêu chí chấp nhận
 - [ ] Mỗi luật 1-6 có test.

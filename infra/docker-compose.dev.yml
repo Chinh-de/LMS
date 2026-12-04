@@ -4,3 +4,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: api,dev
       SEED_PASSWORD: ${SEED_PASSWORD:?set SEED_PASSWORD in backend/.env}
+      # File gốc truyền biến rỗng khi chưa đặt, nên mặc định cho dev đặt ở đây
+      PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-webhook-secret}

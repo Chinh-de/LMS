@@ -16,7 +16,7 @@ export function CourseCover({ url, title, className = '' }: { url: string | null
   )
 }
 
-export function CourseCard({ course, action }: { course: CourseCardData; action?: ReactNode }) {
+export function CourseCard({ course, action, rating }: { course: CourseCardData; action?: ReactNode; rating?: ReactNode }) {
   return (
     <Card variant="clay" className="h-full overflow-hidden pt-0 pb-5">
       <CourseCover url={course.coverUrl} title={course.title} />
@@ -28,6 +28,7 @@ export function CourseCard({ course, action }: { course: CourseCardData; action?
         <h3 className="text-lg font-semibold break-words">
           <Link to={`/courses/${course.id}`} className="inline-block py-1 hover:underline">{course.title}</Link>
         </h3>
+        {rating}
         {course.summary && <p className="line-clamp-3 text-muted-foreground">{course.summary}</p>}
         {action && <div className="mt-auto pt-2">{action}</div>}
       </CardContent>

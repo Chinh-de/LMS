@@ -284,4 +284,14 @@ class LearningUseCaseTest {
 
         assertThat(published).isEmpty();
     }
+
+    @Test
+    void aStudentWhoPaidIsNotAskedForTheClassCode() {
+        priced = true;
+        paid = true;
+
+        enroll.execute(new EnrollUseCase.Command(student, courseId, "wrong"));
+
+        assertThat(enrollments.exists(student, courseId)).isTrue();
+    }
 }

@@ -13,7 +13,7 @@ Event: xem `events.md`.
 | --- | --- | --- | --- | --- |
 | `CurrentUserProvider` | query | identity | identity | mọi module |
 | `UserDirectory` | query | identity | identity | course, learning, assessment, engagement |
-| `UserPermissions` | query | identity | identity | course, learning, engagement |
+| `UserPermissions` | query | identity | identity | course, learning, engagement, payment, promotion, review |
 | `UserStatistics` | query | identity | identity | engagement |
 | `CourseOutlineQuery` | query | course | course | learning |
 | `CourseMembershipQuery` | query | course | course | learning, assessment, engagement |
@@ -38,7 +38,8 @@ Event: xem `events.md`.
 | `DiscountPolicy` | SPI | payment | promotion (đang stub) | payment |
 
 Module mới còn dùng: `CourseParticipants` (review, flashcard), `CourseSummaryQuery` (payment, review),
-`CourseMembershipQuery` (payment, flashcard), `UserDirectory` (review), `CurrentUserProvider`.
+`CourseMembershipQuery` (payment, flashcard), `UserDirectory` (review), `UserPermissions` (payment, promotion, review),
+`LessonContentQuery`, `CourseOutlineQuery` (flashcard, phần AI), `CurrentUserProvider`.
 
 Kiểu dữ liệu đi kèm (`CurrentUser`, `UserSummary`, `CourseOutline`, `LessonRef`, `CourseRole`...) nằm cùng gói
 `contracts/` và cũng đóng băng.

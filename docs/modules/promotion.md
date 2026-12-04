@@ -16,6 +16,8 @@ Khi payment chưa phát event, test bằng event tự tạo.
 ## Thứ tự làm
 Quản lý mã -> `DiscountPolicy` thật (xóa `PromotionStubs`) -> nghe `PaymentSucceeded` -> web.
 
+Quyền: `UserPermissions.allows(userId, PROMOTION_MANAGE)`, người dùng hiện tại lấy qua `CurrentUserProvider`.
+
 ## Luật nghiệp vụ
 1. Người có `PROMOTION_MANAGE` tạo và tắt mã. Mã 4-20 ký tự chữ và số, không phân biệt hoa thường, không trùng.
 2. Giảm theo `PERCENT` (1-100) hoặc `AMOUNT` (VND > 0). Mức giảm không vượt giá; phần trăm làm tròn xuống.
@@ -45,6 +47,8 @@ Quản lý mã -> `DiscountPolicy` thật (xóa `PromotionStubs`) -> nghe `Payme
 - [ ] Event giao hai lần chỉ ghi một lượt.
 
 ## Giới hạn chấp nhận
+Đơn cũ trả muộn sau khi đơn mới đã trả có thể ghi lượt thứ hai cho cùng người và mã; vẫn ghi, không đặt unique
+`(coupon_id, user_id)` để event không bị lặp mãi.
 Nhiều đơn đang chờ cùng một mã có thể vượt giới hạn lượt.
 
 ## Quy ước chung

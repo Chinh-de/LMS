@@ -9,7 +9,8 @@ qua `TextGenerator`, người dùng duyệt rồi mới lưu.
 Chưa có contract riêng.
 
 ## Dùng của module khác
-`CourseParticipants.studentIds`, `CourseMembershipQuery`, `CurrentUserProvider`, `shared` `TextGenerator`.
+`CourseParticipants.studentIds`, `CourseMembershipQuery`, `CurrentUserProvider`, `shared` `TextGenerator`; phần AI thêm `LessonContentQuery`, `CourseOutlineQuery` (chỉ khóa đã
+xuất bản).
 
 ## Bất biến
 - Chỉ người đang học hoặc dạy khóa mới xem được bộ thẻ của khóa; kiểm tra trong use case.
@@ -36,6 +37,7 @@ Bộ thẻ và thẻ -> lịch ôn -> persistence -> REST -> web -> AI.
 | `POST /decks/{deckId}/cards` | quản lý khóa | `{front, back}` | `card` |
 | `PUT`, `DELETE /cards/{cardId}` | quản lý khóa | `{front, back}` | `card` hoặc 204 |
 | `GET /decks/{deckId}/due` | người học, thành viên | | `[{id, front, back, box}]` |
+| `POST /decks/{deckId}/drafts` (tùy chọn) | quản lý khóa | `{lessonId}` | `[{front, back}]`, chưa lưu |
 | `POST /cards/{cardId}/review` | người học, thành viên | `{remembered}` | `{box, dueAt}` |
 
 ## Dữ liệu (schema `flashcard`)

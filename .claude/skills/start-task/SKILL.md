@@ -14,7 +14,7 @@ description: Bắt đầu một issue GitHub trong dự án LMS - đọc issue, 
    tiếng Anh, chữ thường, gạch ngang. PR nối tiếp: tạo từ nhánh PR trước thay vì `origin/main`, và ghi lại điều đó.
    Báo người dùng tên nhánh cũ để quay về nếu cần.
 4. **Đọc ngữ cảnh** (chỉ phần cần): `docs/modules/<module>.md` nếu có; contract và event liên quan trong
-   `docs/contracts/`; `docs/modules/<module>.md`; code mẫu ghi trong issue; endpoint trong
+   `docs/contracts/`; code mẫu ghi trong issue; endpoint trong
    `infra/demo/lms.postman_collection.json` nếu có REST.
 5. **Đề xuất chia PR**: mỗi PR ≤ 400 dòng mã sản phẩm, một module, thứ tự domain + use case → persistence + migration
    → REST → web. Với mỗi PR: tên, file dự kiến, tiêu chí chấp nhận nó đóng, test sẽ viết trước. Ước lượng dòng
