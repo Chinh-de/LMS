@@ -9,6 +9,7 @@ import com.lms.application.port.assessment.QuizRepository;
 import com.lms.application.api.assessment.QuizAccessPolicy;
 import com.lms.application.event.assessment.QuizGraded;
 import com.lms.domain.assessment.Attempt;
+import com.lms.domain.assessment.MatrixRow;
 import com.lms.domain.assessment.Quiz;
 import com.lms.application.shared.EventPublisher;
 import com.lms.application.shared.UnitOfWork;
@@ -45,6 +46,20 @@ public class AttemptUseCases implements TakeQuiz {
         this.clock = clock;
     }
 
+    @Override
+    public Summary summary(UUID studentId, UUID courseId, UUID quizId) {
+        requireAccess(studentId, courseId, quizId);
+        var quiz = quiz(quizId);
+        var taken = attempts.findByStudent(studentId, quizId, courseId);
+        var scores = taken.stream().flatMap(a -> a.scorePercent().stream()).toList();
+        Integer grade = scores.isEmpty() ? null : quiz.gradePolicy().gradeOf(scores);
+        int questionCount = quiz.matrix().stream().mapToInt(MatrixRow::count).sum();
+        return new Summary(quiz.title(), quiz.durationMinutes(), questionCount, quiz.passPercent(),
+                allowedAttempts(quiz, studentId), taken.size(), grade,
+                grade != null && grade >= quiz.passPercent(),
+                taken.stream().anyMatch(a -> a.submittedAt().isEmpty()));
+    }
+
     /** Đang có lượt dở thì trả lại lượt đó (tải lại trang, rớt mạng); nếu không thì sinh đề mới. */
     @Override
     public View start(UUID studentId, UUID courseId, UUID quizId) {
@@ -57,8 +72,7 @@ public class AttemptUseCases implements TakeQuiz {
             if (open.isPresent()) {
                 return describe(open.get(), quiz.title());
             }
-            int allowed = quiz.maxAttempts() + quizzes.extraAttempts(quizId, studentId);
-            if (previous.size() >= allowed) {
+            if (previous.size() >= allowedAttempts(quiz, studentId)) {
                 throw new ConflictException("no_attempts_left", "Bạn đã dùng hết số lượt làm bài");
             }
             var attempt = Attempt.start(UUID.randomUUID(), quizId, courseId, studentId, previous.size() + 1,
@@ -182,6 +196,11 @@ public class AttemptUseCases implements TakeQuiz {
         if (!access.canTake(studentId, courseId, quizId)) {
             throw new ForbiddenException("quiz_not_available", "Bài kiểm tra chưa mở với bạn");
         }
+    }
+
+    /** Số lượt chung cộng lượt giảng viên cấp thêm cho riêng học viên. */
+    private int allowedAttempts(Quiz quiz, UUID studentId) {
+        return quiz.maxAttempts() + quizzes.extraAttempts(quiz.id(), studentId);
     }
 
     private Quiz quiz(UUID quizId) {

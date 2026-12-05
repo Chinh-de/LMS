@@ -169,6 +169,35 @@ class QuizAttemptIT {
     }
 
     @Test
+    void aStudentSeesTheQuizRulesAndTheirStandingBeforeStarting() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var summary = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary";
+        api.get(summary, api.newStudent().token()).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("quiz_not_available"));
+        api.get(summary, s.student().token())
+                .andExpect(jsonPath("$.title").value("Giữa kỳ"))
+                .andExpect(jsonPath("$.durationMinutes").value(10))
+                .andExpect(jsonPath("$.questionCount").value(1))
+                .andExpect(jsonPath("$.passPercent").value(100))
+                .andExpect(jsonPath("$.attemptsAllowed").value(1))
+                .andExpect(jsonPath("$.attemptsUsed").value(0))
+                .andExpect(jsonPath("$.grade").value((Object) null))
+                .andExpect(jsonPath("$.inProgress").value(false));
+
+        takeOnce(s, "sai");
+        api.put("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/extra-attempts",
+                s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+
+        var after = api.get(summary, s.student().token())
+                .andExpect(jsonPath("$.attemptsAllowed").value(2))
+                .andExpect(jsonPath("$.attemptsUsed").value(1))
+                .andExpect(jsonPath("$.grade").value(0))
+                .andExpect(jsonPath("$.passed").value(false));
+        assertThat(after.andReturn().getResponse().getContentAsString()).doesNotContain("dap-an-bi-mat");
+    }
+
+    @Test
     void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
         var s = setup(1);
         var api = s.api();

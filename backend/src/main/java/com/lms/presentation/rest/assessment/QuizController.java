@@ -35,6 +35,16 @@ class QuizController {
 
     record CreatedResponse(UUID id) {}
 
+    record SummaryResponse(String title, int durationMinutes, int questionCount, int passPercent,
+                           int attemptsAllowed, int attemptsUsed, Integer grade, boolean passed,
+                           boolean inProgress) {
+
+        static SummaryResponse of(TakeQuiz.Summary s) {
+            return new SummaryResponse(s.title(), s.durationMinutes(), s.questionCount(), s.passPercent(),
+                    s.attemptsAllowed(), s.attemptsUsed(), s.grade(), s.passed(), s.inProgress());
+        }
+    }
+
     record ExtraAttemptsRequest(@NotBlank @Email String email, int extra) {}
 
     record AnswerRequest(List<Integer> selected, String text) {
@@ -172,6 +182,11 @@ class QuizController {
     void update(@PathVariable UUID courseId, @PathVariable UUID quizId,
                 @RequestBody QuizRequest request) {
         authoring.update(actor(), courseId, quizId, request.toDraft());
+    }
+
+    @GetMapping("/courses/{courseId}/quizzes/{quizId}/summary")
+    SummaryResponse summary(@PathVariable UUID courseId, @PathVariable UUID quizId) {
+        return SummaryResponse.of(attempts.summary(actor(), courseId, quizId));
     }
 
     @PostMapping("/courses/{courseId}/quizzes/{quizId}/attempts")

@@ -25,6 +25,12 @@ public interface TakeQuiz {
                 Instant deadline, long revision, List<Question> questions, Map<UUID, Answer> answers,
                 Instant submittedAt, Integer scorePercent) {}
 
+    /** Luật của bài và tình trạng của học viên, xem trước khi bắt đầu. {@code grade} null khi chưa nộp lượt nào. */
+    record Summary(String title, int durationMinutes, int questionCount, int passPercent, int attemptsAllowed,
+                   int attemptsUsed, Integer grade, boolean passed, boolean inProgress) {}
+
+    Summary summary(UUID studentId, UUID courseId, UUID quizId);
+
     View start(UUID studentId, UUID courseId, UUID quizId);
 
     View view(UUID studentId, UUID attemptId);
