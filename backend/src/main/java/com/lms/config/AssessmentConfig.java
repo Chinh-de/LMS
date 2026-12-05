@@ -14,6 +14,7 @@ import com.lms.application.port.assessment.GradingInboxReader;
 import com.lms.application.api.course.TaughtCourses;
 import com.lms.application.api.identity.UserDirectory;
 import com.lms.application.query.assessment.CourseScoresQuery;
+import com.lms.application.query.assessment.QuizResultsQuery;
 import com.lms.application.api.media.MediaAssetQuery;
 import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.usecase.assessment.AssignmentUseCases;
@@ -53,8 +54,10 @@ class AssessmentConfig {
     @Bean
     ManageQuizzes quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
                                         CourseMembershipQuery memberships, UserDirectory users,
-                                        CourseStudents students) {
-        return new QuizAuthoringUseCases(quizzes, questions, memberships, users, students);
+                                        CourseStudents students, UnitOfWork unitOfWork,
+                                        EventPublisher publisher, Clock clock) {
+        return new QuizAuthoringUseCases(quizzes, questions, memberships, users, students, unitOfWork,
+                publisher, clock);
     }
 
     @Bean
@@ -110,6 +113,11 @@ class AssessmentConfig {
     @Bean
     SubmissionFileAudience submissionFileAudience(AssignmentRepository assignments) {
         return new SubmissionFileAudience(assignments);
+    }
+
+    @Bean
+    QuizResultsQuery quizResultsQuery(QuizRepository quizzes, AttemptRepository attempts) {
+        return new QuizResultsQuery(quizzes, attempts);
     }
 
     @Bean

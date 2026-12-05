@@ -7,9 +7,13 @@ import com.lms.domain.assessment.Quiz;
 import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.api.course.CourseMembershipQuery;
 import com.lms.application.api.identity.UserDirectory;
+import com.lms.application.event.assessment.QuizRulesChanged;
+import com.lms.application.shared.EventPublisher;
+import com.lms.application.shared.UnitOfWork;
 import com.lms.kernel.DomainException;
 import com.lms.kernel.NotFoundException;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -23,10 +27,17 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     private final CourseStaff staff;
     private final UserDirectory users;
     private final CourseStudents students;
+    private final UnitOfWork unitOfWork;
+    private final EventPublisher publisher;
+    private final Clock clock;
 
     public QuizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
                                  CourseMembershipQuery memberships, UserDirectory users,
-                                 CourseStudents students) {
+                                 CourseStudents students, UnitOfWork unitOfWork,
+                                 EventPublisher publisher, Clock clock) {
+        this.unitOfWork = unitOfWork;
+        this.publisher = publisher;
+        this.clock = clock;
         this.quizzes = quizzes;
         this.questions = questions;
         this.staff = new CourseStaff(memberships);
@@ -46,7 +57,13 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     public void update(UUID actorId, UUID courseId, UUID quizId, Draft draft) {
         staff.requireInstructor(actorId, courseId);
         requireQuizInCourse(courseId, quizId);
-        save(build(quizId, courseId, draft));
+        var quiz = build(quizId, courseId, draft);
+        unitOfWork.execute(() -> {
+            save(quiz);
+            // learning tính lại bài đã đạt, vì điểm đạt hay cách tính điểm có thể vừa đổi
+            publisher.publish(List.of(new QuizRulesChanged(UUID.randomUUID(), clock.instant(), courseId, quizId)));
+            return null;
+        });
     }
 
     @Override

@@ -33,6 +33,7 @@ Event: xem `events.md`.
 | `CourseParticipants` | query | learning | learning | engagement |
 | `EnrollmentStatistics` | query | learning | learning | engagement |
 | `CourseScores` | query | assessment | assessment | engagement |
+| `QuizResults` | query | assessment | assessment | learning |
 | `CourseStudents` | SPI | assessment | learning | assessment |
 | `QuizAccessPolicy` | SPI | assessment | learning | assessment |
 | `CoursePurchases` | query | payment | payment (đang stub) | learning |
