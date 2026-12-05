@@ -61,7 +61,7 @@ class CourseAuthoringTest {
     private final Map<UUID, UUID> quizOwners = new HashMap<>();
     private final CourseContentUseCases content = new CourseContentUseCases(courses, unitOfWork,
             LessonTypes.standard(), changes, new LessonAssets(courses, id -> Optional.ofNullable(assets.get(id)),
-                    id -> Optional.ofNullable(quizOwners.get(id))));
+                    id -> Optional.ofNullable(quizOwners.get(id)), LessonTypes.standard()));
     private final CourseVisibilityUseCases visibility =
             new CourseVisibilityUseCases(courses, unitOfWork, changes);
     private final CourseQueries queries = new CourseQueries(courses);

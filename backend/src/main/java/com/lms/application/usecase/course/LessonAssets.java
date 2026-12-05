@@ -6,6 +6,7 @@ import com.lms.domain.course.Attachment;
 import com.lms.domain.course.Course;
 import com.lms.domain.course.MemberRole;
 import com.lms.domain.course.content.LessonContent;
+import com.lms.domain.course.content.LessonTypes;
 import com.lms.application.api.media.MediaAssetQuery;
 import com.lms.kernel.DomainException;
 
@@ -22,22 +23,27 @@ public class LessonAssets {
     private final MediaAssetQuery assets;
 
     private final QuizCatalog quizzes;
+    private final LessonTypes lessonTypes;
 
-    public LessonAssets(CourseRepository courses, MediaAssetQuery assets, QuizCatalog quizzes) {
+    public LessonAssets(CourseRepository courses, MediaAssetQuery assets, QuizCatalog quizzes,
+                        LessonTypes lessonTypes) {
         this.quizzes = quizzes;
+        this.lessonTypes = lessonTypes;
         this.courses = courses;
         this.assets = assets;
     }
 
     void requireUsable(UUID actorId, Course course, LessonContent content) {
-        var assetId = content.data().get("assetId");
-        if (assetId != null) {
-            require(actorId, course, UUID.fromString(assetId), content.type().equals("VIDEO"));
-        }
-        var quizId = content.data().get("quizId");
-        if (quizId != null && quizzes.courseOfQuiz(UUID.fromString(quizId))
+        lessonTypes.assetOf(content)
+                .ifPresent(asset -> require(actorId, course, asset.assetId(), asset.video()));
+        lessonTypes.quizOf(content).ifPresent(quizId -> requireUsableQuiz(actorId, course, quizId));
+    }
+
+    private void requireUsableQuiz(UUID actorId, Course course, UUID quizId) {
+        boolean usable = quizzes.courseOfQuiz(quizId)
                 .filter(owner -> mayUseFrom(actorId, course, owner))
-                .isEmpty()) {
+                .isPresent();
+        if (!usable) {
             throw new DomainException("quiz_not_usable", "Không dùng được bài kiểm tra này cho bài học");
         }
     }

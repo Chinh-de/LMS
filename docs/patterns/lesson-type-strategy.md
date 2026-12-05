@@ -10,7 +10,7 @@ một hàm sẽ thành chuỗi `if` dài và khó thêm loại mới.
 | --- | --- |
 | Strategy | `LessonType` |
 | ConcreteStrategy | `VideoLessonType`, `ArticleLessonType`, `DocumentLessonType`, `QuizLessonType` |
-| Context | `CourseContentUseCases` (thêm và sửa bài) |
+| Context | `CourseContentUseCases` (thêm và sửa bài), `LessonAssets` (kiểm tra file và bài kiểm tra mà bài dùng) |
 | Nơi chọn | `LessonTypes`, tra theo mã loại bài |
 
 ## Mã
@@ -26,6 +26,16 @@ public interface LessonType {
 
     /** Kiểm tra và trả về dữ liệu đã chuẩn hóa, chỉ gồm các khóa loại này dùng. */
     Map<String, String> validate(Map<String, String> data);
+
+    /** File mà bài dùng, để kiểm tra quyền dùng file trước khi lưu. {@code data} đã qua {@link #validate}. */
+    default Optional<AssetReference> asset(Map<String, String> data) {
+        return Optional.empty();
+    }
+
+    /** Bài kiểm tra mà bài dùng. {@code data} đã qua {@link #validate}. */
+    default Optional<UUID> quiz(Map<String, String> data) {
+        return Optional.empty();
+    }
 }
 ```
 
@@ -57,6 +67,13 @@ class VideoLessonType implements LessonType {
             default -> throw LessonData.invalid("Nguồn video không được hỗ trợ");
         };
     }
+
+    @Override
+    public Optional<AssetReference> asset(Map<String, String> data) {
+        // Video YouTube không có file trong kho nên không cần kiểm tra
+        return Optional.ofNullable(data.get("assetId"))
+                .map(id -> new AssetReference(UUID.fromString(id), true));
+    }
 }
 ```
 
@@ -79,11 +96,23 @@ public class LessonTypes {
     }
 
     public LessonContent create(String code, Map<String, String> data) {
+        return new LessonContent(code, type(code).validate(data == null ? Map.of() : data));
+    }
+
+    public Optional<AssetReference> assetOf(LessonContent content) {
+        return type(content.type()).asset(content.data());
+    }
+
+    public Optional<UUID> quizOf(LessonContent content) {
+        return type(content.type()).quiz(content.data());
+    }
+
+    private LessonType type(String code) {
         var type = byCode.get(code);
         if (type == null) {
             throw new DomainException("unknown_lesson_type", "Loại bài học không được hỗ trợ");
         }
-        return new LessonContent(code, type.validate(data == null ? Map.of() : data));
+        return type;
     }
 }
 ```
@@ -91,4 +120,6 @@ public class LessonTypes {
 ## Lợi ích
 Thêm loại bài là thêm một class và đăng ký trong `LessonTypes.standard()`; use case soạn bài không đổi.
 
-**Bằng chứng:** `CourseAuthoringTest`.
+`LessonAssets` không cần biết khóa `assetId` hay `quizId` nằm trong dữ liệu của loại nào.
+
+**Bằng chứng:** `CourseAuthoringTest`, `LessonReferencesTest`.

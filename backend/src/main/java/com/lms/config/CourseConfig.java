@@ -60,7 +60,7 @@ class CourseConfig {
                                             LessonTypes lessonTypes, OutlineChanges changes,
                                             MediaAssetQuery assets, QuizCatalog quizzes) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
-                new LessonAssets(courses, assets, quizzes));
+                new LessonAssets(courses, assets, quizzes, lessonTypes));
     }
 
     @Bean
