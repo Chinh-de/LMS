@@ -40,14 +40,14 @@ import org.springframework.context.annotation.Configuration;
 class IdentityConfig {
 
     @Bean
-    RefreshSession refreshSession(UserRepository users, TokenIssuer tokens) {
-        return new RefreshSessionUseCase(users, tokens);
+    RefreshSession refreshSession(UserRepository users, TokenIssuer tokens, Clock clock) {
+        return new RefreshSessionUseCase(users, tokens, clock);
     }
 
     @Bean
     Login loginUseCase(UserRepository users, PasswordHasher hasher, TokenIssuer tokens,
-                       LoginAttempts attempts) {
-        return new LoginUseCase(users, hasher, tokens, attempts);
+                       LoginAttempts attempts, Clock clock) {
+        return new LoginUseCase(users, hasher, tokens, attempts, clock);
     }
 
     @Bean

@@ -9,6 +9,8 @@ import com.lms.kernel.Permission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -75,8 +77,11 @@ class AuthController {
 
     /** Cần token còn hạn; web gọi định kỳ để phiên không hết giữa lúc làm bài. */
     @PostMapping("/refresh")
-    LoginResponse refresh() {
-        var token = refresh.execute(currentUser.require().id());
+    LoginResponse refresh(@AuthenticationPrincipal Jwt jwt) {
+        // Token cấp trước khi có claim này thì coi lúc cấp là lúc đăng nhập
+        var signedInAt = jwt.hasClaim("auth_time") ? Instant.ofEpochSecond(jwt.<Number>getClaim("auth_time").longValue())
+                : jwt.getIssuedAt();
+        var token = refresh.execute(currentUser.require().id(), signedInAt);
         return new LoginResponse(token.value(), token.expiresAt());
     }
 

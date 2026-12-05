@@ -8,5 +8,6 @@ public interface TokenIssuer {
 
     record IssuedToken(String value, Instant expiresAt) {}
 
-    IssuedToken issue(User user);
+    /** {@code signedInAt}: lúc đăng nhập bằng mật khẩu, giữ nguyên qua các lần gia hạn để giới hạn tuổi phiên. */
+    IssuedToken issue(User user, Instant signedInAt);
 }

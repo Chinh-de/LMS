@@ -1,5 +1,6 @@
 package com.lms.application.usecase.identity;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -8,5 +9,6 @@ import java.util.UUID;
  */
 public interface RefreshSession {
 
-    Login.Result execute(UUID userId);
+    /** {@code signedInAt}: lúc đăng nhập bằng mật khẩu, lấy từ token đang dùng. */
+    Login.Result execute(UUID userId, Instant signedInAt);
 }

@@ -30,7 +30,7 @@ class LoginUseCaseTest {
         }
     };
     private final TokenIssuer tokens =
-            user -> new TokenIssuer.IssuedToken("token-for-" + user.id(), Instant.EPOCH);
+            (user, signedInAt) -> new TokenIssuer.IssuedToken("token-for-" + user.id(), Instant.EPOCH);
     private final LoginAttempts attempts = new LoginAttempts() {
         public long register(String key) {
             return 1;
@@ -39,7 +39,7 @@ class LoginUseCaseTest {
         public void reset(String key) {
         }
     };
-    private final LoginUseCase login = new LoginUseCase(users, hasher, tokens, attempts);
+    private final LoginUseCase login = new LoginUseCase(users, hasher, tokens, attempts, java.time.Clock.systemUTC());
 
     private User existing() {
         var user = User.register(
