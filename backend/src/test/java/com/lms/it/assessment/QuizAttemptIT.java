@@ -198,6 +198,26 @@ class QuizAttemptIT {
     }
 
     @Test
+    void staffSeeEachStudentsResultIncludingExtraAttempts() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var results = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/results";
+        takeOnce(s, "sai");
+        api.put("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/extra-attempts",
+                s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+
+        api.get(results, api.newInstructor().token()).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("not_course_staff"));
+        api.get(results, s.teacher().token())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].email").value(s.student().email()))
+                .andExpect(jsonPath("$[0].attemptsUsed").value(1))
+                .andExpect(jsonPath("$[0].attemptsAllowed").value(2))
+                .andExpect(jsonPath("$[0].grade").value(0))
+                .andExpect(jsonPath("$[0].passed").value(false));
+    }
+
+    @Test
     void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
         var s = setup(1);
         var api = s.api();

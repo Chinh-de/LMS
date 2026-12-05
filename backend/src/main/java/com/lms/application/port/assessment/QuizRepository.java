@@ -3,6 +3,7 @@ package com.lms.application.port.assessment;
 import com.lms.domain.assessment.Quiz;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,4 +21,7 @@ public interface QuizRepository {
 
     /** Ghi đè số lượt cấp thêm của học viên. */
     void grantAttempts(UUID quizId, UUID studentId, int extra);
+
+    /** Lượt cấp thêm của mọi học viên cho một bài kiểm tra. */
+    Map<UUID, Integer> extraAttemptsOf(UUID quizId);
 }

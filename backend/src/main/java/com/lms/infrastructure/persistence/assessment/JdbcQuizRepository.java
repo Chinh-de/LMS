@@ -7,7 +7,10 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.sql.ResultSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -56,5 +59,15 @@ class JdbcQuizRepository implements QuizRepository {
                 insert into quiz_extra_attempts (quiz_id, student_id, extra) values (?, ?, ?)
                 on conflict (quiz_id, student_id) do update set extra = excluded.extra""",
                 quizId, studentId, extra);
+    }
+
+    @Override
+    public Map<UUID, Integer> extraAttemptsOf(UUID quizId) {
+        var result = new HashMap<UUID, Integer>();
+        jdbc.query("select student_id, extra from quiz_extra_attempts where quiz_id = ?",
+                (ResultSet row) -> {
+                    result.put(row.getObject("student_id", UUID.class), row.getInt("extra"));
+                }, quizId);
+        return result;
     }
 }

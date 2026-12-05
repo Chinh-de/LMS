@@ -6,6 +6,7 @@ import { Panel } from '@/shared/ui/layout'
 import { Empty, QueryView } from '@/shared/ui/states'
 import { GrantAttempts } from './GrantAttempts'
 import { QuizForm, type QuizDraft } from './QuizForm'
+import { QuizResults } from './QuizResults'
 
 type Quiz = QuizDraft & { id: string }
 
@@ -53,6 +54,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
                       <Button variant="outline" size="sm" onClick={() => { save.reset(); setEditing(quiz.id) }}>Sửa</Button>
                     </div>
                     <GrantAttempts courseId={courseId} quizId={quiz.id} />
+                    <QuizResults courseId={courseId} quizId={quiz.id} maxAttempts={quiz.maxAttempts} />
                   </>
                 )}
               </li>

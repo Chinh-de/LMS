@@ -36,4 +36,10 @@ public interface ManageQuizzes {
 
     /** Cấp thêm lượt cho một học viên của khóa, ghi đè lần cấp trước. */
     void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra);
+
+    /** Học viên đã làm bài ít nhất một lượt, với điểm theo cách tính của bài. */
+    record StudentResult(UUID studentId, String name, String email, int attemptsUsed, int attemptsAllowed,
+                         int grade, boolean passed) {}
+
+    List<StudentResult> results(UUID actorId, UUID courseId, UUID quizId);
 }

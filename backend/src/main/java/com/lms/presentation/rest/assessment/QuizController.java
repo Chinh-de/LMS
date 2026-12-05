@@ -35,6 +35,15 @@ class QuizController {
 
     record CreatedResponse(UUID id) {}
 
+    record StudentResultResponse(UUID studentId, String name, String email, int attemptsUsed,
+                                 int attemptsAllowed, int grade, boolean passed) {
+
+        static StudentResultResponse of(ManageQuizzes.StudentResult r) {
+            return new StudentResultResponse(r.studentId(), r.name(), r.email(), r.attemptsUsed(),
+                    r.attemptsAllowed(), r.grade(), r.passed());
+        }
+    }
+
     record SummaryResponse(String title, int durationMinutes, int questionCount, int passPercent,
                            int attemptsAllowed, int attemptsUsed, Integer grade, boolean passed,
                            boolean inProgress) {
@@ -182,6 +191,11 @@ class QuizController {
     void update(@PathVariable UUID courseId, @PathVariable UUID quizId,
                 @RequestBody QuizRequest request) {
         authoring.update(actor(), courseId, quizId, request.toDraft());
+    }
+
+    @GetMapping("/courses/{courseId}/quizzes/{quizId}/results")
+    List<StudentResultResponse> results(@PathVariable UUID courseId, @PathVariable UUID quizId) {
+        return authoring.results(actor(), courseId, quizId).stream().map(StudentResultResponse::of).toList();
     }
 
     @GetMapping("/courses/{courseId}/quizzes/{quizId}/summary")

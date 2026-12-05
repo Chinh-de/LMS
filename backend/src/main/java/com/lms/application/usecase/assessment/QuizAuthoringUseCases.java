@@ -1,8 +1,11 @@
 package com.lms.application.usecase.assessment;
 
 import com.lms.application.usecase.assessment.ManageQuestionBank.Difficulty;
+import com.lms.application.port.assessment.AttemptRepository;
 import com.lms.application.port.assessment.QuestionRepository;
 import com.lms.application.port.assessment.QuizRepository;
+import com.lms.application.api.identity.UserSummary;
+import com.lms.domain.assessment.Attempt;
 import com.lms.domain.assessment.Quiz;
 import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.api.course.CourseMembershipQuery;
@@ -14,9 +17,11 @@ import com.lms.kernel.DomainException;
 import com.lms.kernel.NotFoundException;
 
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class QuizAuthoringUseCases implements ManageQuizzes {
 
@@ -24,6 +29,7 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
 
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
+    private final AttemptRepository attempts;
     private final CourseStaff staff;
     private final UserDirectory users;
     private final CourseStudents students;
@@ -31,7 +37,7 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     private final EventPublisher publisher;
     private final Clock clock;
 
-    public QuizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
+    public QuizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions, AttemptRepository attempts,
                                  CourseMembershipQuery memberships, UserDirectory users,
                                  CourseStudents students, UnitOfWork unitOfWork,
                                  EventPublisher publisher, Clock clock) {
@@ -40,6 +46,7 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
         this.clock = clock;
         this.quizzes = quizzes;
         this.questions = questions;
+        this.attempts = attempts;
         this.staff = new CourseStaff(memberships);
         this.users = users;
         this.students = students;
@@ -79,6 +86,28 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
                 // Cùng một lỗi cho "không có tài khoản" và "không học khóa", để không dò được email
                 .orElseThrow(() -> new DomainException("not_a_student", "Người này không học khóa này"));
         quizzes.grantAttempts(quizId, student.id(), extra);
+    }
+
+    @Override
+    public List<StudentResult> results(UUID actorId, UUID courseId, UUID quizId) {
+        staff.requireStaff(actorId, courseId);
+        var quiz = quizzes.findById(quizId).filter(q -> q.courseId().equals(courseId))
+                .orElseThrow(() -> new NotFoundException("quiz_not_found", "Không tìm thấy bài kiểm tra"));
+        var scoresByStudent = attempts.findSubmittedInCourse(courseId).stream()
+                .filter(a -> a.quizId().equals(quizId))
+                .collect(Collectors.groupingBy(Attempt::studentId, Collectors.flatMapping(
+                        a -> a.scorePercent().stream(), Collectors.toList())));
+        var extra = quizzes.extraAttemptsOf(quizId);
+        return users.findByIds(scoresByStudent.keySet()).stream()
+                .sorted(Comparator.comparing(UserSummary::displayName))
+                .map(user -> {
+                    var scores = scoresByStudent.get(user.id());
+                    int grade = quiz.gradePolicy().gradeOf(scores);
+                    return new StudentResult(user.id(), user.displayName(), user.email(), scores.size(),
+                            quiz.maxAttempts() + extra.getOrDefault(user.id(), 0), grade,
+                            grade >= quiz.passPercent());
+                })
+                .toList();
     }
 
     private void requireQuizInCourse(UUID courseId, UUID quizId) {
