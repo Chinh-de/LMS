@@ -1,5 +1,6 @@
 package com.lms.infrastructure.persistence.assessment;
 
+import java.sql.ResultSet;
 import java.util.ArrayList;
 import com.lms.application.port.assessment.AssignmentRepository;
 import com.lms.application.port.assessment.GradingInboxReader;
@@ -19,7 +20,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -208,5 +211,15 @@ class JdbcAssignmentRepository implements AssignmentRepository, GradingInboxRead
                 select max((history::jsonb -> -1 ->> 'score')::int) from submissions
                 where assignment_id = ?""", Integer.class, assignmentId);
         return highest == null ? OptionalInt.empty() : OptionalInt.of(highest);
+    }
+
+    @Override
+    public Map<UUID, Instant> extensionsOf(UUID assignmentId) {
+        var result = new HashMap<UUID, Instant>();
+        jdbc.query("select student_id, due_at from extensions where assignment_id = ?",
+                (ResultSet row) -> {
+                    result.put(row.getObject("student_id", UUID.class), row.getTimestamp("due_at").toInstant());
+                }, assignmentId);
+        return result;
     }
 }

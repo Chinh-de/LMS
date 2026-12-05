@@ -68,6 +68,15 @@ class AssignmentController {
 
     record GradeRequest(@NotNull Integer score, String comment) {}
 
+    record StudentStatusResponse(UUID studentId, String name, String email, Instant dueAt, Instant submittedAt,
+                                 Integer score) {
+
+        static StudentStatusResponse of(ManageAssignments.StudentStatus s) {
+            return new StudentStatusResponse(s.studentId(), s.name(), s.email(), s.dueAt(), s.submittedAt(),
+                    s.score());
+        }
+    }
+
     record AssignmentResponse(UUID id, UUID courseId, String title, String instructions, int maxScore,
                               Instant dueAt) {
 
@@ -134,6 +143,11 @@ class AssignmentController {
     void submit(@PathVariable UUID assignmentId, @Valid @RequestBody SubmitRequest request) {
         var files = request.files().stream().map(f -> f == null ? null : f.toFile()).toList();
         assignments.submit(actor(), assignmentId, request.text(), files);
+    }
+
+    @GetMapping("/assignments/{assignmentId}/students")
+    List<StudentStatusResponse> students(@PathVariable UUID assignmentId) {
+        return assignments.students(actor(), assignmentId).stream().map(StudentStatusResponse::of).toList();
     }
 
     @GetMapping("/assignments/{assignmentId}/submissions")

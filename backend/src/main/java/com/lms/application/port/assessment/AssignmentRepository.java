@@ -7,6 +7,7 @@ import com.lms.kernel.PageResult;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -31,6 +32,9 @@ public interface AssignmentRepository {
     Optional<Instant> extensionFor(UUID assignmentId, UUID studentId);
 
     void extend(UUID assignmentId, UUID studentId, Instant dueAt);
+
+    /** Hạn riêng đã gia hạn của bài tập, theo học viên. */
+    Map<UUID, Instant> extensionsOf(UUID assignmentId);
 
     /** Khóa dòng đến hết transaction: nộp lại và chấm cùng lúc phải xếp hàng. */
     Optional<Submission> findSubmissionForUpdate(UUID submissionId);

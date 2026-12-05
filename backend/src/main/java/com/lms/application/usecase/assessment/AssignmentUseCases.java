@@ -22,7 +22,10 @@ import com.lms.kernel.PageResult;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -152,6 +155,29 @@ public class AssignmentUseCases implements ManageAssignments {
             staff.requireStaff(actorId, assignment(submission.assignmentId()).courseId());
             return describe(List.of(submission)).getFirst();
         });
+    }
+
+    @Override
+    public List<StudentStatus> students(UUID actorId, UUID assignmentId) {
+        var assignment = assignment(assignmentId);
+        staff.requireStaff(actorId, assignment.courseId());
+        var submissions = assignments.findSubmissionsInCourse(assignment.courseId()).stream()
+                .filter(s -> s.assignmentId().equals(assignmentId))
+                .collect(Collectors.toMap(Submission::studentId, Function.identity()));
+        var extensions = assignments.extensionsOf(assignmentId);
+        return users.findByIds(students.studentIds(assignment.courseId())).stream()
+                .sorted(Comparator.comparing(UserSummary::displayName))
+                .map(user -> {
+                    var submission = Optional.ofNullable(submissions.get(user.id()));
+                    // Gia hạn sớm hơn hạn chung thì không có tác dụng, giống lúc nộp bài
+                    var due = Optional.ofNullable(extensions.get(user.id()))
+                            .filter(extended -> extended.isAfter(assignment.dueAt()))
+                            .orElse(assignment.dueAt());
+                    return new StudentStatus(user.id(), user.displayName(), user.email(), due,
+                            submission.map(Submission::submittedAt).orElse(null),
+                            submission.flatMap(Submission::grade).map(entry -> entry.score()).orElse(null));
+                })
+                .toList();
     }
 
     @Override

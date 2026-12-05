@@ -8,6 +8,7 @@ import { Panel } from '@/shared/ui/layout'
 import { Markdown } from '@/shared/ui/markdown'
 import { Empty, QueryView } from '@/shared/ui/states'
 import { AssignmentForm, type AssignmentDraft } from './AssignmentForm'
+import { AssignmentStudents } from './AssignmentStudents'
 import { SubmissionList } from './SubmissionList'
 
 /** Giảng viên giao và sửa bài; giảng viên và trợ giảng chấm. */
@@ -64,7 +65,12 @@ export function GradingBoard({ courseId, canAssign }: { courseId: string; canAss
                   {assignment.instructions && <Markdown className="mt-2">{assignment.instructions}</Markdown>}
                 </>
               )}
-              {open === assignment.id && <SubmissionList assignment={assignment} canExtend={canAssign} />}
+              {open === assignment.id && (
+                <>
+                  <AssignmentStudents assignment={assignment} canExtend={canAssign} />
+                  <SubmissionList assignment={assignment} canExtend={canAssign} />
+                </>
+              )}
             </Panel>
           ))
         }
