@@ -6,11 +6,13 @@ import type { Page } from '@/shared/api/types'
 import { Button } from '@/shared/ui/button'
 import { Pager, Panel } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
-import { AiDrafts, type SourceLesson } from './AiDrafts'
+import { AiDrafts, type SourceDocument, type SourceLesson } from './AiDrafts'
 import { QuestionForm } from './QuestionForm'
 import { DIFFICULTY, QUESTION_TYPE, type BankQuestion, type QuestionDraft } from './types'
 
-export function QuestionBank({ courseId, lessons }: { courseId: string; lessons: SourceLesson[] }) {
+type Props = { courseId: string; lessons: SourceLesson[]; documents: SourceDocument[] }
+
+export function QuestionBank({ courseId, lessons, documents }: Props) {
   const ai = useAiAvailable()
   const client = useQueryClient()
   const [page, setPage] = useState(0)
@@ -23,6 +25,7 @@ export function QuestionBank({ courseId, lessons }: { courseId: string; lessons:
       api(request.id ? `${base}/${request.id}` : base, { method: request.method, body: request.body }),
     onSuccess: () => {
       setEditing(null)
+      void client.invalidateQueries({ queryKey: ['question-topics', courseId] })
       return client.invalidateQueries({ queryKey: key })
     },
   })
@@ -33,6 +36,7 @@ export function QuestionBank({ courseId, lessons }: { courseId: string; lessons:
       <AiDrafts
         courseId={courseId}
         lessons={lessons}
+        documents={documents}
         adding={change.isPending}
         onAdd={(body, onSaved) => change.mutate({ method: 'POST', body }, { onSuccess: onSaved })}
       />

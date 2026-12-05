@@ -1,6 +1,8 @@
 package com.lms.domain.course.content;
 
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 class VideoLessonType implements LessonType {
@@ -26,5 +28,12 @@ class VideoLessonType implements LessonType {
             case "UPLOAD" -> Map.of("source", source, "assetId", LessonData.uuid(data, "assetId"));
             default -> throw LessonData.invalid("Nguồn video không được hỗ trợ");
         };
+    }
+
+    @Override
+    public Optional<AssetReference> asset(Map<String, String> data) {
+        // Video YouTube không có file trong kho nên không cần kiểm tra
+        return Optional.ofNullable(data.get("assetId"))
+                .map(id -> new AssetReference(UUID.fromString(id), true));
     }
 }

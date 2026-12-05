@@ -5,9 +5,11 @@ import { api } from '@/shared/api/http'
 import type { Page } from '@/shared/api/types'
 import { formatDateTime } from '@/shared/lib/format'
 import { AiText } from '@/shared/ui/ai-text'
+import { Button } from '@/shared/ui/button'
 import { ColumnChart } from '@/shared/ui/charts'
 import { Pager, Panel } from '@/shared/ui/layout'
 import { Empty, QueryView } from '@/shared/ui/states'
+import { AttemptReview } from './AttemptReview'
 
 type Entry = {
   attemptId: string
@@ -22,6 +24,7 @@ type Entry = {
 
 export function QuizHistory() {
   const [page, setPage] = useState(0)
+  const [reviewing, setReviewing] = useState<string | null>(null)
   const history = useQuery({ queryKey: ['attempt-history', page], queryFn: () => api<Page<Entry>>(`/attempts/mine?page=${page}&size=15`) })
 
   return (
@@ -41,7 +44,14 @@ export function QuizHistory() {
                   <p><Link to={`/learn/${item.courseId}`} className="text-link underline">{item.courseTitle}</Link></p>
                   <p className="text-sm text-muted-foreground">Nộp {formatDateTime(item.submittedAt)}</p>
                 </div>
-                <div className="order-last w-full"><AiText path={`/attempts/${item.attemptId}/feedback`} label="Nhận xét bài làm bằng AI" /></div>
+                <div className="order-last w-full space-y-3">
+                  <Button variant="outline" size="sm" aria-expanded={reviewing === item.attemptId}
+                    onClick={() => setReviewing(reviewing === item.attemptId ? null : item.attemptId)}>
+                    {reviewing === item.attemptId ? 'Ẩn bài làm' : 'Xem lại bài làm'}
+                  </Button>
+                  {reviewing === item.attemptId && <AttemptReview attemptId={item.attemptId} />}
+                  <AiText path={`/attempts/${item.attemptId}/feedback`} label="Nhận xét bài làm bằng AI" />
+                </div>
                 <p className={`rounded-md border-2 border-border-strong px-3 py-1 font-bold ${item.passed ? 'bg-secondary' : 'bg-tint-peach'}`}>
                   {item.scorePercent}%, {item.passed ? 'đạt' : 'chưa đạt'}
                 </p>

@@ -12,6 +12,7 @@ import com.lms.application.query.learning.CertificateQuery;
 import com.lms.application.query.learning.DownloadCertificate;
 import com.lms.infrastructure.learning.PdfBoxCertificateRenderer;
 import com.lms.application.api.course.CourseSummaryQuery;
+import com.lms.application.api.assessment.QuizResults;
 import com.lms.application.api.course.LessonContentQuery;
 import com.lms.application.query.learning.LearningPageQuery;
 import com.lms.application.query.learning.ViewLearning;
@@ -98,11 +99,12 @@ class LearningConfig {
     @Bean
     RefreshCompletions refreshCompletions(EnrollmentRepository enrollments,
                                           CourseOutlineQuery outlines,
+                                          LessonContentQuery contents, QuizResults quizResults,
                                           IdempotentConsumer consumer,
                                           UnitOfWork unitOfWork,
                                           EventPublisher publisher, Clock clock) {
-        return new RefreshCompletionsUseCase(enrollments, outlines, consumer, unitOfWork,
-                publisher, clock);
+        return new RefreshCompletionsUseCase(enrollments, outlines, contents, quizResults, consumer,
+                unitOfWork, publisher, clock);
     }
 
     @Bean

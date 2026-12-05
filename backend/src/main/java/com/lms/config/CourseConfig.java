@@ -2,6 +2,10 @@ package com.lms.config;
 
 import com.lms.application.port.course.AssetUsage;
 import com.lms.application.api.course.QuizCatalog;
+import com.lms.application.api.course.QuizReadiness;
+import com.lms.application.api.course.QuizUsageQuery;
+import com.lms.application.usecase.course.publication.HasLessonsCheck;
+import com.lms.application.usecase.course.publication.QuizzesReadyCheck;
 import com.lms.application.port.course.CategoryStore;
 import com.lms.application.port.course.CourseRepository;
 import com.lms.application.query.course.CourseQueries;
@@ -60,7 +64,7 @@ class CourseConfig {
                                             LessonTypes lessonTypes, OutlineChanges changes,
                                             MediaAssetQuery assets, QuizCatalog quizzes) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
-                new LessonAssets(courses, assets, quizzes));
+                new LessonAssets(courses, assets, quizzes, lessonTypes));
     }
 
     @Bean
@@ -89,6 +93,12 @@ class CourseConfig {
     }
 
     @Bean
+    QuizUsageQuery quizUsageQuery(AssetUsage usage) {
+        // Mã bài kiểm tra nằm trong nội dung bài học, tra giống mã file
+        return usage::isInAnyLessonContent;
+    }
+
+    @Bean
     AssetAudienceQueries assetAudienceQueries(CourseRepository courses, AssetUsage usage) {
         return new AssetAudienceQueries(courses, usage);
     }
@@ -100,8 +110,11 @@ class CourseConfig {
 
     @Bean
     ChangeCourseVisibility courseVisibilityUseCases(CourseRepository courses, UnitOfWork unitOfWork,
-                                                    OutlineChanges changes) {
-        return new CourseVisibilityUseCases(courses, unitOfWork, changes);
+                                                    OutlineChanges changes, LessonTypes lessonTypes,
+                                                    QuizReadiness quizReadiness) {
+        // Điều kiện rẻ đứng trước; thêm điều kiện mới là nối thêm một mắt xích
+        var checks = new HasLessonsCheck().then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
+        return new CourseVisibilityUseCases(courses, unitOfWork, changes, checks);
     }
 
     @Bean

@@ -5,6 +5,7 @@ import com.lms.application.api.course.CourseOutlineQuery;
 import com.lms.application.port.learning.EnrollmentRepository;
 import com.lms.application.api.media.MediaContributorPolicy;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Trả lời "ai đang học khóa này" cho assessment (nộp bài) và media (tải file bài nộp). */
@@ -16,6 +17,11 @@ public class EnrolledStudents implements CourseStudents, MediaContributorPolicy 
     public EnrolledStudents(EnrollmentRepository enrollments, CourseOutlineQuery outlines) {
         this.enrollments = enrollments;
         this.outlines = outlines;
+    }
+
+    @Override
+    public List<UUID> studentIds(UUID courseId) {
+        return enrollments.studentIds(courseId);
     }
 
     @Override

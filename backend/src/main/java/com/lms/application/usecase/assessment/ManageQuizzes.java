@@ -33,4 +33,16 @@ public interface ManageQuizzes {
     void update(UUID actorId, UUID courseId, UUID quizId, Draft draft);
 
     List<Item> list(UUID actorId, UUID courseId);
+
+    /** Cấp thêm lượt cho một học viên của khóa, ghi đè lần cấp trước. */
+    void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra);
+
+    /** Học viên đã làm bài ít nhất một lượt, với điểm theo cách tính của bài. */
+    record StudentResult(UUID studentId, String name, String email, int attemptsUsed, int attemptsAllowed,
+                         int grade, boolean passed) {}
+
+    List<StudentResult> results(UUID actorId, UUID courseId, UUID quizId);
+
+    /** Chỉ xóa khi chưa bài học nào dùng và chưa ai làm, để không mất dữ liệu học viên. */
+    void delete(UUID actorId, UUID courseId, UUID quizId);
 }

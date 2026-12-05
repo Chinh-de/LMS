@@ -19,6 +19,7 @@ liệu (outbox, ADR-0006), giao ít nhất một lần, không bảo đảm th�
 | `LessonCompleted` | learning | `enrollmentId`, `studentId`, `courseId`, `lessonId`, `progressPercent` | engagement: thống kê |
 | `CourseCompleted` | learning | `enrollmentId`, `studentId`, `courseId` | engagement: thông báo |
 | `QuizGraded` | assessment | `studentId`, `courseId`, `quizId`, `scorePercent`, `gradePercent`, `passed` | learning: hoàn thành bài kiểm tra; engagement: thông báo |
+| `QuizRulesChanged` | assessment | `courseId`, `quizId` | learning: tính lại bài kiểm tra đã đạt |
 | `AssignmentPublished` | assessment | `courseId`, `assignmentId`, `title`, `dueAt` | engagement: thông báo |
 | `AssignmentGraded` | assessment | `studentId`, `courseId`, `assignmentId`, `title`, `score`, `maxScore` | engagement: thông báo |
 | `AssignmentDueSoon` | assessment (worker) | `courseId`, `assignmentId`, `title`, `dueAt`, `settledStudentIds` | engagement: nhắc học viên chưa nộp |

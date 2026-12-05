@@ -7,6 +7,7 @@ import com.lms.kernel.PageResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -67,6 +68,15 @@ class AssignmentController {
     }
 
     record GradeRequest(@NotNull Integer score, String comment) {}
+
+    record StudentStatusResponse(UUID studentId, String name, String email, Instant dueAt, Instant submittedAt,
+                                 Integer score) {
+
+        static StudentStatusResponse of(ManageAssignments.StudentStatus s) {
+            return new StudentStatusResponse(s.studentId(), s.name(), s.email(), s.dueAt(), s.submittedAt(),
+                    s.score());
+        }
+    }
 
     record AssignmentResponse(UUID id, UUID courseId, String title, String instructions, int maxScore,
                               Instant dueAt) {
@@ -134,6 +144,17 @@ class AssignmentController {
     void submit(@PathVariable UUID assignmentId, @Valid @RequestBody SubmitRequest request) {
         var files = request.files().stream().map(f -> f == null ? null : f.toFile()).toList();
         assignments.submit(actor(), assignmentId, request.text(), files);
+    }
+
+    @DeleteMapping("/assignments/{assignmentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID assignmentId) {
+        assignments.delete(actor(), assignmentId);
+    }
+
+    @GetMapping("/assignments/{assignmentId}/students")
+    List<StudentStatusResponse> students(@PathVariable UUID assignmentId) {
+        return assignments.students(actor(), assignmentId).stream().map(StudentStatusResponse::of).toList();
     }
 
     @GetMapping("/assignments/{assignmentId}/submissions")

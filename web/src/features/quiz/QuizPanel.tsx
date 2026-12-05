@@ -1,9 +1,9 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
-import { ErrorNote } from '@/shared/ui/states'
+import { ErrorNote, QueryView } from '@/shared/ui/states'
 import { QuestionInput } from './QuestionInput'
 import type { Attempt } from './types'
 import { useAttempt } from './useAttempt'
@@ -11,8 +11,23 @@ import { useAttempt } from './useAttempt'
 const SAVE_TEXT = { idle: '', saving: 'Đang lưu', saved: 'Đã lưu', error: 'Chưa lưu được, đang thử lại' }
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
+type Summary = {
+  title: string
+  durationMinutes: number
+  questionCount: number
+  passPercent: number
+  attemptsAllowed: number
+  attemptsUsed: number
+  grade: number | null
+  passed: boolean
+  inProgress: boolean
+}
+
 export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; quizId: string; onGraded: () => void }) {
+  const client = useQueryClient()
   const [attempt, setAttempt] = useState<Attempt | null>(null)
+  const summaryKey = ['quiz-summary', courseId, quizId]
+  const summary = useQuery({ queryKey: summaryKey, queryFn: () => api<Summary>(`/courses/${courseId}/quizzes/${quizId}/summary`) })
   // Server trả lại lượt đang dở nếu có, nên bấm lại sau khi rớt mạng không mất bài
   const start = useMutation({
     mutationFn: () => api<Attempt>(`/courses/${courseId}/quizzes/${quizId}/attempts`, { method: 'POST' }),
@@ -26,6 +41,7 @@ export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; qu
         attempt={attempt}
         onSubmitted={(result) => {
           setAttempt(result)
+          void client.invalidateQueries({ queryKey: summaryKey })
           onGraded()
         }}
       />
@@ -35,14 +51,29 @@ export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; qu
     <div className="space-y-4">
       {attempt && (
         <div role="status" className="rounded-xl border-[3px] border-border-strong bg-muted p-5 shadow-clay">
-          <p className="font-heading text-2xl font-bold">Bạn được {attempt.scorePercent}%</p>
-          <p className="text-muted-foreground">Lượt {attempt.number}. Nếu đạt, bài học sẽ được đánh dấu hoàn thành sau vài giây.</p>
+          <p className="font-heading text-2xl font-bold">Lượt {attempt.number}: {attempt.scorePercent}%</p>
+          <p className="text-muted-foreground">Nếu đạt, bài học sẽ được đánh dấu hoàn thành sau vài giây.</p>
         </div>
       )}
       {attempt && <AiText key={attempt.attemptId} path={`/attempts/${attempt.attemptId}/feedback`} label="Nhận xét bài làm bằng AI" />}
-      <Button onClick={() => start.mutate()} disabled={start.isPending}>
-        {attempt ? 'Làm lại' : 'Bắt đầu hoặc làm tiếp'}
-      </Button>
+      <QueryView query={summary}>
+        {(info) => {
+          const left = info.attemptsAllowed - info.attemptsUsed
+          return (
+            <div className="space-y-3">
+              <p>{info.questionCount} câu, {info.durationMinutes} phút, đạt từ {info.passPercent}%. Còn {Math.max(left, 0)}/{info.attemptsAllowed} lượt.</p>
+              {info.grade !== null && <p className="font-bold">Điểm của bạn: {info.grade}%, {info.passed ? 'đạt' : 'chưa đạt'}.</p>}
+              {info.inProgress || left > 0 ? (
+                <Button onClick={() => start.mutate()} disabled={start.isPending}>
+                  {info.inProgress ? 'Làm tiếp' : info.attemptsUsed > 0 ? 'Làm lại' : 'Bắt đầu làm bài'}
+                </Button>
+              ) : (
+                <p className="text-muted-foreground">Bạn đã dùng hết lượt. Liên hệ giảng viên nếu cần thêm lượt.</p>
+              )}
+            </div>
+          )
+        }}
+      </QueryView>
       <ErrorNote error={start.error} />
     </div>
   )

@@ -67,6 +67,7 @@ function Workspace({ course }: { course: CourseTree }) {
           lessons={course.sections.flatMap((section) => section.lessons)
             .filter((lesson) => lesson.type === 'ARTICLE')
             .map((lesson) => ({ id: lesson.id, title: lesson.title, markdown: lesson.data.markdown ?? '' }))}
+          documents={sourceDocuments(course)}
         />
       )}
       {tab === 'quizzes' && <QuizBuilder courseId={course.id} />}
@@ -82,4 +83,17 @@ function Workspace({ course }: { course: CourseTree }) {
       )}
     </>
   )
+}
+
+/** Tài liệu PDF của khóa: file của bài tài liệu và file đính kèm có đuôi .pdf. Server kiểm tra lại loại file. */
+function sourceDocuments(course: CourseTree) {
+  const lessons = course.sections.flatMap((section) => section.lessons)
+  const fromLessons = lessons
+    .filter((lesson) => lesson.type === 'DOCUMENT' && lesson.data.assetId)
+    .map((lesson) => ({ assetId: lesson.data.assetId, title: lesson.title }))
+  const attached = lessons.flatMap((lesson) => lesson.attachments)
+    .filter((file) => file.name.toLowerCase().endsWith('.pdf'))
+    .map((file) => ({ assetId: file.assetId, title: file.name }))
+  // Một file có thể vừa là bài tài liệu vừa được đính kèm nơi khác
+  return [...fromLessons, ...attached].filter((doc, index, all) => all.findIndex((d) => d.assetId === doc.assetId) === index)
 }

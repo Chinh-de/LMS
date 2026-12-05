@@ -15,6 +15,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -118,6 +119,101 @@ class AssignmentIT {
                 .andExpect(jsonPath("$.history").doesNotExist());
         api.get(graded, teacher.token()).andExpect(jsonPath("$.history.length()").value(3));
         api.put(assignment + "/submission", student.token(), submission(file)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void maxScoreCannotDropBelowAGradeAlreadyGiven() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        var student = api.newStudent();
+        api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        var due = Instant.now().plusSeconds(3600);
+        String assignmentId = ApiTestClient.read(api.post(base + "/assignments", teacher.token(),
+                draft(100, due)), "$.id");
+        var assignment = "/api/v1/assignments/" + assignmentId;
+        api.put(assignment + "/submission", student.token(), "{\"text\":\"Bài làm\",\"files\":[]}")
+                .andExpect(status().isNoContent());
+        String submissionId = ApiTestClient.read(api.get(assignment + "/submissions", teacher.token()),
+                "$.items[0].id");
+        var graded = "/api/v1/submissions/" + submissionId;
+        api.put(graded + "/grade", teacher.token(), "{\"score\":80,\"comment\":\"\"}")
+                .andExpect(status().isNoContent());
+
+        api.put(assignment, teacher.token(), draft(50, due))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("max_score_below_grade"));
+        api.put(assignment, teacher.token(), draft(80, due)).andExpect(status().isNoContent());
+
+        // Hoàn tác về chưa chấm thì không còn điểm nào chặn
+        api.post(graded + "/grade/undo", teacher.token(), null).andExpect(status().isNoContent());
+        api.put(assignment, teacher.token(), draft(50, due)).andExpect(status().isNoContent());
+    }
+
+    private static String draft(int maxScore, Instant dueAt) {
+        return "{\"title\":\"Tiểu luận\",\"instructions\":\"x\",\"maxScore\":" + maxScore
+                + ",\"dueAt\":\"" + dueAt + "\"}";
+    }
+
+    @Test
+    void staffSeeEveryStudentIncludingThoseWhoHaveNotSubmitted() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        var submitted = api.newStudent();
+        var late = api.newStudent();
+        var leaver = api.newStudent();
+        var assistant = api.newStudent();
+        for (var learner : new ApiTestClient.TestUser[]{submitted, late, leaver}) {
+            api.post(base + "/enrollments", learner.token(), null).andExpect(status().isCreated());
+        }
+        api.put(base + "/members", teacher.token(), "{\"email\":\"" + assistant.email() + "\",\"role\":\"ASSISTANT\"}")
+                .andExpect(status().isNoContent());
+        String leaverEnrollment = ApiTestClient.read(api.get("/api/v1/enrollments", leaver.token()), "$.items[0].enrollmentId");
+        api.delete("/api/v1/enrollments/" + leaverEnrollment, leaver.token()).andExpect(status().isNoContent());
+        var due = Instant.now().plusSeconds(3600);
+        String assignmentId = ApiTestClient.read(api.post(base + "/assignments", teacher.token(), draft(10, due)), "$.id");
+        var assignment = "/api/v1/assignments/" + assignmentId;
+        api.put(assignment + "/submission", submitted.token(), "{\"text\":\"Bài\",\"files\":[]}")
+                .andExpect(status().isNoContent());
+        // Cắt phần lẻ giây để so khớp chuỗi thời gian trả về
+        var extended = due.plusSeconds(86_400).truncatedTo(ChronoUnit.SECONDS);
+        api.put(assignment + "/extensions/" + late.id(), teacher.token(), "{\"dueAt\":\"" + extended + "\"}")
+                .andExpect(status().isNoContent());
+
+        api.get(assignment + "/students", submitted.token()).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("not_course_staff"));
+        api.get(assignment + "/students", assistant.token())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.studentId == '" + submitted.id() + "')].submittedAt").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.studentId == '" + late.id() + "')].submittedAt").value((Object) null))
+                .andExpect(jsonPath("$[?(@.studentId == '" + late.id() + "')].email").value(late.email()))
+                .andExpect(jsonPath("$[?(@.studentId == '" + late.id() + "')].dueAt").value(extended.toString()));
+    }
+
+    @Test
+    void anAssignmentCanBeDeletedOnlyBeforeAnySubmission() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        var student = api.newStudent();
+        api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        var due = Instant.now().plusSeconds(3600);
+        String used = ApiTestClient.read(api.post(base + "/assignments", teacher.token(), draft(10, due)), "$.id");
+        String unused = ApiTestClient.read(api.post(base + "/assignments", teacher.token(), draft(10, due)), "$.id");
+        api.put("/api/v1/assignments/" + used + "/submission", student.token(), "{\"text\":\"Bài\",\"files\":[]}")
+                .andExpect(status().isNoContent());
+
+        api.delete("/api/v1/assignments/" + used, teacher.token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("assignment_has_submissions"));
+        api.delete("/api/v1/assignments/" + unused, student.token()).andExpect(status().isForbidden());
+        api.delete("/api/v1/assignments/" + unused, teacher.token()).andExpect(status().isNoContent());
+
+        api.get(base + "/assignments", teacher.token()).andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

@@ -24,4 +24,9 @@ public interface QuestionRepository {
 
     /** {@code topic} và {@code difficulty} bằng null nghĩa là không lọc. */
     PageResult<Question> find(UUID courseId, String topic, Difficulty difficulty, PageQuery page);
+
+    record TopicCount(String topic, Difficulty difficulty, long available) {}
+
+    /** Số câu theo chủ đề và độ khó, sắp theo chủ đề. */
+    List<TopicCount> countByTopic(UUID courseId);
 }

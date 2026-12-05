@@ -42,10 +42,14 @@ class QuizAttemptIT {
     }
 
     private static String quizBody(int count, int maxAttempts) {
+        return quizBody(count, maxAttempts, 100);
+    }
+
+    private static String quizBody(int count, int maxAttempts, int passPercent) {
         return """
                 {"title":"Giữa kỳ","matrix":[{"topic":"MVC","difficulty":"EASY","count":%d}],
-                 "durationMinutes":10,"maxAttempts":%d,"passPercent":100,
-                 "scoringMode":"ALL_OR_NOTHING","gradePolicy":"HIGHEST"}""".formatted(count, maxAttempts);
+                 "durationMinutes":10,"maxAttempts":%d,"passPercent":%d,
+                 "scoringMode":"ALL_OR_NOTHING","gradePolicy":"HIGHEST"}""".formatted(count, maxAttempts, passPercent);
     }
 
     private Setup setup(int maxAttempts) throws Exception {
@@ -124,6 +128,158 @@ class QuizAttemptIT {
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
                 api.get("/api/v1/courses/" + s.courseId() + "/learning", token)
                         .andExpect(jsonPath("$.completed").value(true)));
+    }
+
+    @Test
+    void aQuizPassedEarlierCompletesALessonAddedLater() throws Exception {
+        var s = setup(2);
+        var api = s.api();
+        var base = "/api/v1/courses/" + s.courseId();
+        String sectionId = ApiTestClient.read(api.get(base, s.teacher().token()), "$.sections[0].id");
+        // Thêm một bài đọc để học viên chưa xong cả khóa sau khi đạt bài kiểm tra
+        api.post(base + "/sections/" + sectionId + "/lessons", s.teacher().token(),
+                "{\"title\":\"Đọc thêm\",\"type\":\"ARTICLE\",\"data\":{\"markdown\":\"x\"}}")
+                .andExpect(status().isCreated());
+        takeOnce(s, "dap-an-bi-mat");
+        awaitCompleted(s, s.quizLessonId());
+
+        String reused = ApiTestClient.read(api.post(base + "/sections/" + sectionId + "/lessons",
+                s.teacher().token(), "{\"title\":\"Ôn lại\",\"type\":\"QUIZ\",\"data\":{\"quizId\":\""
+                        + s.quizId() + "\"}}").andExpect(status().isCreated()), "$.id");
+
+        awaitCompleted(s, reused);
+    }
+
+    @Test
+    void loweringThePassMarkCompletesTheQuizLesson() throws Exception {
+        var s = setup(2);
+        takeOnce(s, "sai");
+
+        s.api().put("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId(), s.teacher().token(),
+                quizBody(1, 2, 0)).andExpect(status().isNoContent());
+
+        awaitCompleted(s, s.quizLessonId());
+    }
+
+    private static void awaitCompleted(Setup s, String lessonId) {
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
+                s.api().get("/api/v1/courses/" + s.courseId() + "/learning", s.student().token())
+                        .andExpect(jsonPath("$.lessons[?(@.lessonId == '" + lessonId + "')].completed")
+                                .value(true)));
+    }
+
+    @Test
+    void aStudentSeesTheQuizRulesAndTheirStandingBeforeStarting() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var summary = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary";
+        api.get(summary, api.newStudent().token()).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("quiz_not_available"));
+        api.get(summary, s.student().token())
+                .andExpect(jsonPath("$.title").value("Giữa kỳ"))
+                .andExpect(jsonPath("$.durationMinutes").value(10))
+                .andExpect(jsonPath("$.questionCount").value(1))
+                .andExpect(jsonPath("$.passPercent").value(100))
+                .andExpect(jsonPath("$.attemptsAllowed").value(1))
+                .andExpect(jsonPath("$.attemptsUsed").value(0))
+                .andExpect(jsonPath("$.grade").value((Object) null))
+                .andExpect(jsonPath("$.inProgress").value(false));
+
+        takeOnce(s, "sai");
+        api.put("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/extra-attempts",
+                s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+
+        var after = api.get(summary, s.student().token())
+                .andExpect(jsonPath("$.attemptsAllowed").value(2))
+                .andExpect(jsonPath("$.attemptsUsed").value(1))
+                .andExpect(jsonPath("$.grade").value(0))
+                .andExpect(jsonPath("$.passed").value(false));
+        assertThat(after.andReturn().getResponse().getContentAsString()).doesNotContain("dap-an-bi-mat");
+    }
+
+    @Test
+    void staffSeeEachStudentsResultIncludingExtraAttempts() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var results = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/results";
+        takeOnce(s, "sai");
+        api.put("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/extra-attempts",
+                s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+
+        api.get(results, api.newInstructor().token()).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("not_course_staff"));
+        api.get(results, s.teacher().token())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].email").value(s.student().email()))
+                .andExpect(jsonPath("$[0].attemptsUsed").value(1))
+                .andExpect(jsonPath("$[0].attemptsAllowed").value(2))
+                .andExpect(jsonPath("$[0].grade").value(0))
+                .andExpect(jsonPath("$[0].passed").value(false));
+    }
+
+    @Test
+    void aQuizCanBeDeletedOnlyWhenNoLessonOrAttemptUsesIt() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var base = "/api/v1/courses/" + s.courseId();
+        var quiz = base + "/quizzes/" + s.quizId();
+        String unused = ApiTestClient.read(api.post(base + "/quizzes", s.teacher().token(), quizBody(1, 1))
+                .andExpect(status().isCreated()), "$.id");
+
+        takeOnce(s);
+        api.delete(quiz, s.teacher().token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_in_use"));
+        api.delete(base + "/lessons/" + s.quizLessonId(), s.teacher().token()).andExpect(status().isNoContent());
+        api.delete(quiz, s.teacher().token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_has_attempts"));
+
+        api.delete(base + "/quizzes/" + unused, api.newInstructor().token()).andExpect(status().isForbidden());
+        api.delete(base + "/quizzes/" + unused, s.teacher().token()).andExpect(status().isNoContent());
+        api.get(base + "/quizzes", s.teacher().token()).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var grant = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/extra-attempts";
+        takeOnce(s);
+        api.post(s.startPath(), s.student().token(), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("no_attempts_left"));
+
+        var otherTeacher = api.newInstructor();
+        api.put(grant, otherTeacher.token(), extra(s.student().email(), 1)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("not_instructor"));
+        api.put(grant, s.teacher().token(), extra(api.newStudent().email(), 1))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("not_a_student"));
+        for (int invalid : new int[]{0, 21}) {
+            api.put(grant, s.teacher().token(), extra(s.student().email(), invalid))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("invalid_extra_attempts"));
+        }
+
+        api.put(grant, s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+        takeOnce(s);
+        api.post(s.startPath(), s.student().token(), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("no_attempts_left"));
+    }
+
+    private static String extra(String email, int extra) {
+        return "{\"email\":\"" + email + "\",\"extra\":" + extra + "}";
+    }
+
+    /** Làm một lượt và nộp với câu trả lời sai. */
+    private static void takeOnce(Setup s) throws Exception {
+        takeOnce(s, "sai");
+    }
+
+    private static void takeOnce(Setup s, String answer) throws Exception {
+        var started = s.api().post(s.startPath(), s.student().token(), null).andExpect(status().is2xxSuccessful());
+        String attemptId = ApiTestClient.read(started, "$.attemptId");
+        String questionId = ApiTestClient.read(started, "$.questions[0].questionId");
+        s.api().post("/api/v1/attempts/" + attemptId + "/submission", s.student().token(),
+                answers(1, questionId, answer)).andExpect(status().isOk());
     }
 
     @Test

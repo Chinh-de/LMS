@@ -10,9 +10,12 @@ import com.lms.kernel.PageResult;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.lms.application.api.identity.CurrentUserProvider;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,6 +35,27 @@ import java.util.UUID;
 class QuizController {
 
     record CreatedResponse(UUID id) {}
+
+    record StudentResultResponse(UUID studentId, String name, String email, int attemptsUsed,
+                                 int attemptsAllowed, int grade, boolean passed) {
+
+        static StudentResultResponse of(ManageQuizzes.StudentResult r) {
+            return new StudentResultResponse(r.studentId(), r.name(), r.email(), r.attemptsUsed(),
+                    r.attemptsAllowed(), r.grade(), r.passed());
+        }
+    }
+
+    record SummaryResponse(String title, int durationMinutes, int questionCount, int passPercent,
+                           int attemptsAllowed, int attemptsUsed, Integer grade, boolean passed,
+                           boolean inProgress) {
+
+        static SummaryResponse of(TakeQuiz.Summary s) {
+            return new SummaryResponse(s.title(), s.durationMinutes(), s.questionCount(), s.passPercent(),
+                    s.attemptsAllowed(), s.attemptsUsed(), s.grade(), s.passed(), s.inProgress());
+        }
+    }
+
+    record ExtraAttemptsRequest(@NotBlank @Email String email, int extra) {}
 
     record AnswerRequest(List<Integer> selected, String text) {
 
@@ -156,11 +180,34 @@ class QuizController {
         return new CreatedResponse(authoring.create(actor(), courseId, request.toDraft()));
     }
 
+    @PutMapping("/courses/{courseId}/quizzes/{quizId}/extra-attempts")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void grantAttempts(@PathVariable UUID courseId, @PathVariable UUID quizId,
+                       @Valid @RequestBody ExtraAttemptsRequest request) {
+        authoring.grantAttempts(actor(), courseId, quizId, request.email().strip(), request.extra());
+    }
+
     @PutMapping("/courses/{courseId}/quizzes/{quizId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@PathVariable UUID courseId, @PathVariable UUID quizId,
                 @RequestBody QuizRequest request) {
         authoring.update(actor(), courseId, quizId, request.toDraft());
+    }
+
+    @DeleteMapping("/courses/{courseId}/quizzes/{quizId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID courseId, @PathVariable UUID quizId) {
+        authoring.delete(actor(), courseId, quizId);
+    }
+
+    @GetMapping("/courses/{courseId}/quizzes/{quizId}/results")
+    List<StudentResultResponse> results(@PathVariable UUID courseId, @PathVariable UUID quizId) {
+        return authoring.results(actor(), courseId, quizId).stream().map(StudentResultResponse::of).toList();
+    }
+
+    @GetMapping("/courses/{courseId}/quizzes/{quizId}/summary")
+    SummaryResponse summary(@PathVariable UUID courseId, @PathVariable UUID quizId) {
+        return SummaryResponse.of(attempts.summary(actor(), courseId, quizId));
     }
 
     @PostMapping("/courses/{courseId}/quizzes/{quizId}/attempts")

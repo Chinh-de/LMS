@@ -4,6 +4,8 @@ import com.lms.kernel.DomainException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -22,10 +24,22 @@ public class LessonTypes {
     }
 
     public LessonContent create(String code, Map<String, String> data) {
+        return new LessonContent(code, type(code).validate(data == null ? Map.of() : data));
+    }
+
+    public Optional<AssetReference> assetOf(LessonContent content) {
+        return type(content.type()).asset(content.data());
+    }
+
+    public Optional<UUID> quizOf(LessonContent content) {
+        return type(content.type()).quiz(content.data());
+    }
+
+    private LessonType type(String code) {
         var type = byCode.get(code);
         if (type == null) {
             throw new DomainException("unknown_lesson_type", "Loại bài học không được hỗ trợ");
         }
-        return new LessonContent(code, type.validate(data == null ? Map.of() : data));
+        return type;
     }
 }

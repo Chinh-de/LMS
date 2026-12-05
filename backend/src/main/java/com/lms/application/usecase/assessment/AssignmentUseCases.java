@@ -22,7 +22,10 @@ import com.lms.kernel.PageResult;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -68,7 +71,34 @@ public class AssignmentUseCases implements ManageAssignments {
     public void update(UUID actorId, UUID assignmentId, Draft draft) {
         var current = assignment(assignmentId);
         staff.requireInstructor(actorId, current.courseId());
-        assignments.save(build(assignmentId, current.courseId(), draft));
+        var updated = build(assignmentId, current.courseId(), draft);
+        unitOfWork.execute(() -> {
+            requireRoomForGrades(updated);
+            assignments.save(updated);
+            return null;
+        });
+    }
+
+    /** Hạ thang điểm dưới điểm đã chấm sẽ làm phần trăm của học viên vượt 100%. */
+    private void requireRoomForGrades(Assignment updated) {
+        var highest = assignments.highestScore(updated.id());
+        if (highest.isPresent() && highest.getAsInt() > updated.maxScore()) {
+            throw new DomainException("max_score_below_grade", "Đã có bài được chấm " + highest.getAsInt()
+                    + " điểm, thang điểm không được thấp hơn");
+        }
+    }
+
+    @Override
+    public void delete(UUID actorId, UUID assignmentId) {
+        var assignment = assignment(assignmentId);
+        staff.requireInstructor(actorId, assignment.courseId());
+        unitOfWork.execute(() -> {
+            if (assignments.hasSubmissions(assignmentId)) {
+                throw new DomainException("assignment_has_submissions", "Đã có bài nộp nên không xóa được bài tập");
+            }
+            assignments.delete(assignmentId);
+            return null;
+        });
     }
 
     @Override
@@ -138,6 +168,29 @@ public class AssignmentUseCases implements ManageAssignments {
             staff.requireStaff(actorId, assignment(submission.assignmentId()).courseId());
             return describe(List.of(submission)).getFirst();
         });
+    }
+
+    @Override
+    public List<StudentStatus> students(UUID actorId, UUID assignmentId) {
+        var assignment = assignment(assignmentId);
+        staff.requireStaff(actorId, assignment.courseId());
+        var submissions = assignments.findSubmissionsInCourse(assignment.courseId()).stream()
+                .filter(s -> s.assignmentId().equals(assignmentId))
+                .collect(Collectors.toMap(Submission::studentId, Function.identity()));
+        var extensions = assignments.extensionsOf(assignmentId);
+        return users.findByIds(students.studentIds(assignment.courseId())).stream()
+                .sorted(Comparator.comparing(UserSummary::displayName))
+                .map(user -> {
+                    var submission = Optional.ofNullable(submissions.get(user.id()));
+                    // Gia hạn sớm hơn hạn chung thì không có tác dụng, giống lúc nộp bài
+                    var due = Optional.ofNullable(extensions.get(user.id()))
+                            .filter(extended -> extended.isAfter(assignment.dueAt()))
+                            .orElse(assignment.dueAt());
+                    return new StudentStatus(user.id(), user.displayName(), user.email(), due,
+                            submission.map(Submission::submittedAt).orElse(null),
+                            submission.flatMap(Submission::grade).map(entry -> entry.score()).orElse(null));
+                })
+                .toList();
     }
 
     @Override

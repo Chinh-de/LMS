@@ -7,7 +7,9 @@ import com.lms.kernel.PageResult;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,6 +33,14 @@ public interface AssignmentRepository {
 
     void extend(UUID assignmentId, UUID studentId, Instant dueAt);
 
+    /** Hạn riêng đã gia hạn của bài tập, theo học viên. */
+    Map<UUID, Instant> extensionsOf(UUID assignmentId);
+
+    boolean hasSubmissions(UUID assignmentId);
+
+    /** Xóa bài tập cùng các lần gia hạn của nó. */
+    void delete(UUID assignmentId);
+
     /** Khóa dòng đến hết transaction: nộp lại và chấm cùng lúc phải xếp hàng. */
     Optional<Submission> findSubmissionForUpdate(UUID submissionId);
 
@@ -47,4 +57,7 @@ public interface AssignmentRepository {
 
     /** File có nằm trong một bài nộp của học viên này không. */
     boolean isInOwnSubmission(UUID studentId, UUID assetId);
+
+    /** Điểm hiện tại cao nhất trong các bài nộp; rỗng nếu chưa bài nào có điểm. */
+    OptionalInt highestScore(UUID assignmentId);
 }

@@ -3,6 +3,7 @@ package com.lms.presentation.rest.course;
 import com.lms.application.usecase.course.ConfigureCourse;
 import com.lms.application.api.identity.CurrentUserProvider;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,8 @@ class CourseSettingsController {
 
     record CodeResponse(String code) {}
 
+    record TitleRequest(@NotBlank @Size(max = 200) String title) {}
+
     record IntroRequest(@NotNull @Size(max = 300) String summary, @NotNull @Size(max = 5000) String description) {}
 
     /** {@code assetId} bằng null để bỏ ảnh bìa. */
@@ -39,6 +42,12 @@ class CourseSettingsController {
     CourseSettingsController(ConfigureCourse settings, CurrentUserProvider currentUser) {
         this.settings = settings;
         this.currentUser = currentUser;
+    }
+
+    @PutMapping("/title")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void rename(@PathVariable UUID courseId, @Valid @RequestBody TitleRequest request) {
+        settings.rename(actor(), courseId, request.title());
     }
 
     @PutMapping("/category")

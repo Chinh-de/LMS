@@ -28,4 +28,9 @@ public interface ManageQuestionBank {
     void delete(UUID actorId, UUID courseId, UUID questionId);
 
     PageResult<Item> list(UUID actorId, UUID courseId, String topic, Difficulty difficulty, PageQuery page);
+
+    /** Số câu hiện có theo chủ đề và độ khó, để soạn ma trận đề không gõ sai chủ đề. */
+    record TopicCount(String topic, Difficulty difficulty, long available) {}
+
+    List<TopicCount> topics(UUID actorId, UUID courseId);
 }

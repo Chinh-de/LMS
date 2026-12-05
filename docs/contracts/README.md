@@ -25,14 +25,18 @@ Event: xem `events.md`.
 | `CourseAssetUsageQuery` | query | course | course | learning |
 | `CourseStatistics` | query | course | course | engagement |
 | `QuizCatalog` | SPI | course | assessment | course |
+| `QuizReadiness` | SPI | course | assessment | course |
+| `QuizUsageQuery` | SPI | course | assessment | course |
 | `MediaAssetQuery` | query | media | media | course, assessment |
 | `PublicImageLinks` | query | media | media | course |
 | `MediaUploadPolicy` | query | media | media | course |
+| `DocumentTextQuery` | query | media | media | assessment |
 | `MediaAudience` | SPI | media | course, learning, assessment | media |
 | `MediaContributorPolicy` | SPI | media | learning | media |
 | `CourseParticipants` | query | learning | learning | engagement |
 | `EnrollmentStatistics` | query | learning | learning | engagement |
 | `CourseScores` | query | assessment | assessment | engagement |
+| `QuizResults` | query | assessment | assessment | learning |
 | `CourseStudents` | SPI | assessment | learning | assessment |
 | `QuizAccessPolicy` | SPI | assessment | learning | assessment |
 | `CoursePurchases` | query | payment | payment (đang stub) | learning |

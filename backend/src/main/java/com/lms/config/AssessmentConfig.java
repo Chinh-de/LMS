@@ -14,6 +14,8 @@ import com.lms.application.port.assessment.GradingInboxReader;
 import com.lms.application.api.course.TaughtCourses;
 import com.lms.application.api.identity.UserDirectory;
 import com.lms.application.query.assessment.CourseScoresQuery;
+import com.lms.application.query.assessment.QuizResultsQuery;
+import com.lms.application.api.media.DocumentTextQuery;
 import com.lms.application.api.media.MediaAssetQuery;
 import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.usecase.assessment.AssignmentUseCases;
@@ -31,6 +33,7 @@ import com.lms.application.usecase.assessment.QuestionBankUseCases;
 import com.lms.application.usecase.assessment.QuizAuthoringUseCases;
 import com.lms.application.api.assessment.QuizAccessPolicy;
 import com.lms.application.api.course.CourseMembershipQuery;
+import com.lms.application.api.course.QuizUsageQuery;
 import com.lms.application.shared.EventPublisher;
 import com.lms.application.shared.UnitOfWork;
 import com.lms.application.shared.TextGenerator;
@@ -52,8 +55,12 @@ class AssessmentConfig {
 
     @Bean
     ManageQuizzes quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
-                                        CourseMembershipQuery memberships) {
-        return new QuizAuthoringUseCases(quizzes, questions, memberships);
+                                        AttemptRepository attempts,
+                                        CourseMembershipQuery memberships, UserDirectory users,
+                                        CourseStudents students, UnitOfWork unitOfWork,
+                                        EventPublisher publisher, Clock clock, QuizUsageQuery usage) {
+        return new QuizAuthoringUseCases(quizzes, questions, attempts, memberships, users, students, unitOfWork,
+                publisher, clock, usage);
     }
 
     @Bean
@@ -82,8 +89,9 @@ class AssessmentConfig {
     }
 
     @Bean
-    DraftQuestions draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai) {
-        return new DraftQuestionsUseCase(memberships, ai);
+    DraftQuestions draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai,
+                                         MediaAssetQuery assets, DocumentTextQuery documents) {
+        return new DraftQuestionsUseCase(memberships, ai, assets, documents);
     }
 
     @Bean
@@ -93,8 +101,8 @@ class AssessmentConfig {
     }
 
     @Bean
-    QuizCatalogQuery quizCatalogQuery(QuizRepository quizzes) {
-        return new QuizCatalogQuery(quizzes);
+    QuizCatalogQuery quizCatalogQuery(QuizRepository quizzes, QuestionRepository questions) {
+        return new QuizCatalogQuery(quizzes, questions);
     }
 
     @Bean
@@ -109,6 +117,11 @@ class AssessmentConfig {
     @Bean
     SubmissionFileAudience submissionFileAudience(AssignmentRepository assignments) {
         return new SubmissionFileAudience(assignments);
+    }
+
+    @Bean
+    QuizResultsQuery quizResultsQuery(QuizRepository quizzes, AttemptRepository attempts) {
+        return new QuizResultsQuery(quizzes, attempts);
     }
 
     @Bean

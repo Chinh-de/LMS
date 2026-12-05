@@ -64,6 +64,14 @@ class QuestionController {
         this.currentUser = currentUser;
     }
 
+    record TopicCountResponse(String topic, ManageQuestionBank.Difficulty difficulty, long available) {}
+
+    @GetMapping("/topics")
+    List<TopicCountResponse> topics(@PathVariable UUID courseId) {
+        return bank.topics(actor(), courseId).stream()
+                .map(c -> new TopicCountResponse(c.topic(), c.difficulty(), c.available())).toList();
+    }
+
     @GetMapping
     PageResult<QuestionResponse> list(@PathVariable UUID courseId,
                               @RequestParam(required = false) String topic,

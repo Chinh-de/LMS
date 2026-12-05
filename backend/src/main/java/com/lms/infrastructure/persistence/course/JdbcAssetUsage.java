@@ -41,4 +41,10 @@ class JdbcAssetUsage implements AssetUsage {
                 join lessons l on l.course_id = m.course_id
                 where m.user_id = ? and\s""" + USES_ASSET + ")", Boolean.class, userId, pattern, pattern);
     }
+
+    @Override
+    public boolean isInAnyLessonContent(UUID id) {
+        return jdbc.queryForObject("select exists (select 1 from lessons l where not l.deleted and l.content like ?)",
+                Boolean.class, "%" + id + "%");
+    }
 }

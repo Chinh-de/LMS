@@ -7,7 +7,10 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.sql.ResultSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,5 +45,35 @@ class JdbcQuizRepository implements QuizRepository {
                 insert into quizzes (id, course_id, definition) values (?, ?, ?)
                 on conflict (id) do update set definition = excluded.definition""",
                 quiz.id(), quiz.courseId(), JSON.writeValueAsString(quiz));
+    }
+
+    @Override
+    public int extraAttempts(UUID quizId, UUID studentId) {
+        return jdbc.query("select extra from quiz_extra_attempts where quiz_id = ? and student_id = ?",
+                (row, index) -> row.getInt("extra"), quizId, studentId).stream().findFirst().orElse(0);
+    }
+
+    @Override
+    public void grantAttempts(UUID quizId, UUID studentId, int extra) {
+        jdbc.update("""
+                insert into quiz_extra_attempts (quiz_id, student_id, extra) values (?, ?, ?)
+                on conflict (quiz_id, student_id) do update set extra = excluded.extra""",
+                quizId, studentId, extra);
+    }
+
+    @Override
+    public Map<UUID, Integer> extraAttemptsOf(UUID quizId) {
+        var result = new HashMap<UUID, Integer>();
+        jdbc.query("select student_id, extra from quiz_extra_attempts where quiz_id = ?",
+                (ResultSet row) -> {
+                    result.put(row.getObject("student_id", UUID.class), row.getInt("extra"));
+                }, quizId);
+        return result;
+    }
+
+    @Override
+    public void delete(UUID quizId) {
+        jdbc.update("delete from quiz_extra_attempts where quiz_id = ?", quizId);
+        jdbc.update("delete from quizzes where id = ?", quizId);
     }
 }

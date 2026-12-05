@@ -12,8 +12,9 @@ import java.util.UUID;
  */
 public interface DraftQuestions {
 
+    /** Nguồn là đoạn văn bản tự nhập cộng chữ trong các tài liệu PDF {@code assetIds} của khóa. */
     record Command(UUID actorId, UUID courseId, String topic, Difficulty difficulty, int count,
-                   String sourceText) {}
+                   String sourceText, List<UUID> assetIds) {}
 
     record Draft(String topic, Difficulty difficulty, QuestionType type, String text,
                  List<Option> options, List<String> acceptedAnswers) {}

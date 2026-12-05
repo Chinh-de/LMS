@@ -23,6 +23,10 @@ public interface ManageAssignments {
     }
 
     /** {@code score} null nghĩa là sau thay đổi này bài chưa có điểm. */
+    /** {@code submittedAt} và {@code score} null khi chưa nộp hoặc chưa chấm. */
+    record StudentStatus(UUID studentId, String name, String email, Instant dueAt, Instant submittedAt,
+                         Integer score) {}
+
     record GradeEntry(Integer score, String comment, UUID graderId, Instant at, boolean undo) {}
 
     /** Những gì học viên thấy về bài của mình: không có lịch sử chấm. */
@@ -49,7 +53,13 @@ public interface ManageAssignments {
 
     SubmissionDetail submission(UUID actorId, UUID submissionId);
 
+    /** Mọi học viên của khóa với tình trạng nộp bài này, kể cả người chưa nộp. */
+    List<StudentStatus> students(UUID actorId, UUID assignmentId);
+
     void grade(UUID actorId, UUID submissionId, int score, String comment);
 
     void undoGrade(UUID actorId, UUID submissionId);
+
+    /** Chỉ xóa khi chưa có bài nộp. */
+    void delete(UUID actorId, UUID assignmentId);
 }
