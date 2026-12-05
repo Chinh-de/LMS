@@ -5,6 +5,7 @@ import com.lms.application.port.learning.EnrollmentRepository;
 import com.lms.domain.learning.enrollment.WatchedSegments;
 import com.lms.application.shared.EventPublisher;
 import com.lms.application.shared.UnitOfWork;
+import com.lms.domain.learning.completion.LessonCompletionRules;
 import com.lms.kernel.DomainException;
 
 import java.time.Clock;
@@ -35,7 +36,7 @@ public class RecordWatchUseCase implements RecordWatch {
         return unitOfWork.execute(() -> {
             var open = OpenLesson.load(enrollments, outlines, command.studentId(),
                     command.enrollmentId(), command.lessonId(), clock.instant());
-            if (!"VIDEO".equals(open.lesson().type())) {
+            if (!LessonCompletionRules.of(open.lesson().type()).tracksWatching()) {
                 throw new DomainException("not_a_video", "Bài học này không phải video");
             }
             var enrollment = open.enrollment();

@@ -4,7 +4,7 @@ import com.lms.application.api.course.CourseOutlineQuery;
 import com.lms.application.port.learning.EnrollmentRepository;
 import com.lms.application.shared.EventPublisher;
 import com.lms.application.shared.UnitOfWork;
-import com.lms.kernel.DomainException;
+import com.lms.domain.learning.completion.LessonCompletionRules;
 
 import java.time.Clock;
 
@@ -35,16 +35,12 @@ public class CompleteLessonUseCase implements CompleteLesson {
             var open = OpenLesson.load(enrollments, outlines, command.studentId(),
                     command.enrollmentId(), command.lessonId(), clock.instant());
             var enrollment = open.enrollment();
-            // Bài video chỉ hoàn thành qua việc xem đủ (RecordWatch)
-            if ("VIDEO".equals(open.lesson().type()) && !enrollment.hasCompleted(command.lessonId())) {
-                throw new DomainException("video_not_watched", "Hãy xem đủ video để hoàn thành bài này");
-            }
-            // Bài kiểm tra chỉ hoàn thành khi được chấm đạt (CompleteQuizLessons)
-            if ("QUIZ".equals(open.lesson().type()) && !enrollment.hasCompleted(command.lessonId())) {
-                throw new DomainException("quiz_not_passed", "Hãy làm bài kiểm tra đạt để hoàn thành bài này");
+            boolean wasCompleted = enrollment.hasCompleted(command.lessonId());
+            // Bài đã xong thì bấm lại vẫn trả kết quả, không hỏi lại luật của loại bài
+            if (!wasCompleted) {
+                LessonCompletionRules.of(open.lesson().type()).requireSelfCompletable();
             }
             var lessonIds = CoursePath.lessonIds(open.outline());
-            boolean wasCompleted = enrollment.hasCompleted(command.lessonId());
             enrollment.completeLesson(command.lessonId(), lessonIds, clock);
             if (!wasCompleted) {
                 enrollments.save(enrollment);
