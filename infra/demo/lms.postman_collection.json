@@ -438,6 +438,19 @@
             ],
             "url": "{{api}}/enrollments/{{enrollment}}/certificate"
           }
+        },
+        {
+          "name": "Thông tin bài kiểm tra trước khi làm",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/quizzes/{{quiz}}/summary"
+          }
         }
       ]
     },
@@ -574,6 +587,134 @@
             "body": {
               "mode": "raw",
               "raw": "{\"subject\": \"Toán\"}"
+            }
+          }
+        },
+        {
+          "name": "Đổi tên khóa",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/title",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Kiến trúc phần mềm\"}"
+            }
+          }
+        },
+        {
+          "name": "Cấp thêm lượt làm bài",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/quizzes/{{quiz}}/extra-attempts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"hocvien@lms.test\", \"extra\": 1}"
+            }
+          }
+        },
+        {
+          "name": "Kết quả bài kiểm tra theo học viên",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/quizzes/{{quiz}}/results"
+          }
+        },
+        {
+          "name": "Chủ đề và số câu trong ngân hàng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/questions/topics"
+          }
+        },
+        {
+          "name": "Học viên của bài tập",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/assignments/:assignmentId/students"
+          }
+        },
+        {
+          "name": "Xóa bài kiểm tra chưa dùng",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/quizzes/:quizId"
+          }
+        },
+        {
+          "name": "Xóa bài tập chưa có bài nộp",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/assignments/:assignmentId"
+          }
+        },
+        {
+          "name": "Soạn câu hỏi nháp từ tài liệu PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/question-drafts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"topic\": \"MVC\", \"difficulty\": \"EASY\", \"count\": 3, \"sourceText\": \"\", \"assetIds\": [\"<mã file PDF>\"]}"
             }
           }
         }
