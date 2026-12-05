@@ -136,4 +136,26 @@ class LearningPathIT {
                 .andExpect(content().contentType("application/pdf"));
         api.get(certificate, api.newStudent().token()).andExpect(status().isForbidden());
     }
+
+    @Test
+    void anyoneCanVerifyACertificateCodeButOnlyForAFinishedCourse() throws Exception {
+        var api = new ApiTestClient(context);
+        var course = CourseFixture.published(api, api.newInstructor(), 1);
+        var student = api.newStudent();
+        var enrollmentId = enroll(api, student, course);
+        var verify = "/api/v1/certificates/" + enrollmentId;
+
+        // Chưa học xong thì mã không phải chứng chỉ; cùng một lỗi như mã không tồn tại
+        api.get(verify, null).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("certificate_not_found"));
+        api.post(completion(enrollmentId, course.lessonIds().getFirst()), student.token(), null)
+                .andExpect(status().isOk());
+
+        api.get(verify, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.studentName").isNotEmpty())
+                .andExpect(jsonPath("$.courseTitle").isNotEmpty())
+                .andExpect(jsonPath("$.completedAt").isNotEmpty())
+                .andExpect(jsonPath("$.email").doesNotExist());
+        api.get("/api/v1/certificates/" + java.util.UUID.randomUUID(), null).andExpect(status().isNotFound());
+    }
 }

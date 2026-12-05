@@ -256,6 +256,14 @@
             "header": [],
             "url": "{{api}}/courses?subject=Toán"
           }
+        },
+        {
+          "name": "Kiểm tra mã chứng chỉ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/certificates/{{enrollment}}"
+          }
         }
       ]
     },
@@ -315,6 +323,19 @@
               }
             ],
             "url": "{{api}}/notifications"
+          }
+        },
+        {
+          "name": "Gia hạn phiên đăng nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/auth/refresh"
           }
         }
       ]

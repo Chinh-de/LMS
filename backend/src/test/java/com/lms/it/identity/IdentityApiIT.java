@@ -25,6 +25,29 @@ class IdentityApiIT {
     }
 
     @Test
+    void aValidSessionCanBeExtendedButNotAfterThePasswordChanges() throws Exception {
+        var user = api.newStudent();
+        api.post("/api/v1/auth/refresh", null, null).andExpect(status().isUnauthorized());
+
+        String fresh = ApiTestClient.read(api.post("/api/v1/auth/refresh", user.token(), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiresAt").isNotEmpty()), "$.accessToken");
+        api.get("/api/v1/auth/me", fresh).andExpect(status().isOk());
+
+        // Đổi mật khẩu làm token cũ hết hiệu lực, nên cũng không gia hạn được
+        api.put("/api/v1/auth/me/password", fresh, passwordChange(CURRENT, "mat-khau-thu-nghiem"))
+                .andExpect(status().isNoContent());
+        api.post("/api/v1/auth/refresh", fresh, null).andExpect(status().isUnauthorized());
+    }
+
+    /** Mật khẩu của tài khoản thử do ApiTestClient tạo. */
+    private static final String CURRENT = "test-password";
+
+    private static String passwordChange(String current, String next) {
+        return "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + next + "\"}";
+    }
+
+    @Test
     void meRequiresAValidToken() throws Exception {
         api.get("/api/v1/auth/me", null).andExpect(status().isUnauthorized());
         api.get("/api/v1/auth/me", "garbage").andExpect(status().isUnauthorized());

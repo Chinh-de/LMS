@@ -54,11 +54,13 @@ class JdbcQuizRepository implements QuizRepository {
     }
 
     @Override
-    public void grantAttempts(UUID quizId, UUID studentId, int extra) {
-        jdbc.update("""
+    public boolean addExtraAttempts(UUID quizId, UUID studentId, int extra, int max) {
+        // Dòng đang có bị khóa trong lúc cộng, nên hai lần cấp cùng lúc chạy lần lượt
+        return jdbc.update("""
                 insert into quiz_extra_attempts (quiz_id, student_id, extra) values (?, ?, ?)
-                on conflict (quiz_id, student_id) do update set extra = excluded.extra""",
-                quizId, studentId, extra);
+                on conflict (quiz_id, student_id) do update set extra = quiz_extra_attempts.extra + excluded.extra
+                where quiz_extra_attempts.extra + excluded.extra <= ?""",
+                quizId, studentId, extra, max) == 1;
     }
 
     @Override

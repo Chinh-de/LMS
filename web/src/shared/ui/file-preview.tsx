@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type Props = {
   /** File vừa chọn trên máy, xem được ngay trước khi tải lên xong. */
@@ -7,16 +7,26 @@ type Props = {
   url?: string
   contentType?: string
   alt: string
+  /** Ảnh đã lưu không tải được, thường vì link hết hạn. */
+  onBroken?: () => void
 }
 
 /** Xem trước ảnh, video; loại khác hiện tên và dung lượng. */
-export function FilePreview({ file, url, contentType, alt }: Props) {
+export function FilePreview({ file, url, contentType, alt, onBroken }: Props) {
   const localUrl = useObjectUrl(file)
+  // Chỉ xin link mới một lần: file hỏng hẳn thì link mới (địa chỉ khác) cũng lỗi, không được lặp mãi.
+  // Bên gọi đổi key khi đổi file để đặt lại.
+  const reported = useRef(false)
+  const broken = () => {
+    if (reported.current) return
+    reported.current = true
+    onBroken?.()
+  }
   const source = localUrl ?? url
   const type = file?.type ?? contentType ?? ''
 
   if (source && type.startsWith('image/')) {
-    return <img src={source} alt={alt} className="aspect-video w-full max-w-md rounded-md border border-border object-cover" />
+    return <img src={source} alt={alt} onError={broken} className="aspect-video w-full max-w-md rounded-md border border-border object-cover" />
   }
   if (localUrl && type.startsWith('video/')) {
     // Chỉ xem trước file trên máy; video đã lưu cần chuyển mã nên phát ở trang học

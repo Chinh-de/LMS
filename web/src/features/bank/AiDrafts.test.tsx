@@ -15,7 +15,16 @@ const lessons = [
   { id: 'l1', title: 'Bài 1', markdown: 'Nội dung một' },
   { id: 'l2', title: 'Bài 2', markdown: 'Nội dung hai' },
 ]
-const documents = [{ assetId: 'pdf-1', title: 'Đề cương.pdf' }]
+const documents = [{ assetId: 'pdf-1', title: 'Đề cương.pdf' }, { assetId: 'png-1', title: 'Sơ đồ' }]
+
+/** Trả loại file theo mã, để danh sách chỉ giữ PDF. */
+function mockApi() {
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/media/pdf-1') return { contentType: 'application/pdf' }
+    if (path === '/media/png-1') return { contentType: 'image/png' }
+    return []
+  })
+}
 
 function renderDrafts(override?: { markdown: string }) {
   const sources = override ? [{ ...lessons[0], markdown: override.markdown }, lessons[1]] : lessons
@@ -28,12 +37,12 @@ function renderDrafts(override?: { markdown: string }) {
 }
 
 test('ghép nhiều bài đọc và tài liệu PDF đã chọn thành nguồn', async () => {
-  vi.mocked(api).mockResolvedValue([])
+  mockApi()
   renderDrafts()
 
   fireEvent.click(screen.getByLabelText('Bài 1'))
   fireEvent.click(screen.getByLabelText('Bài 2'))
-  fireEvent.click(screen.getByLabelText('Đề cương.pdf'))
+  fireEvent.click(await screen.findByLabelText('Đề cương.pdf'))
   fireEvent.click(screen.getByRole('button', { name: 'Soạn câu nháp' }))
 
   await waitFor(() => expect(api).toHaveBeenCalledWith('/courses/c1/question-drafts', expect.objectContaining({
@@ -44,7 +53,16 @@ test('ghép nhiều bài đọc và tài liệu PDF đã chọn thành nguồn',
   })))
 })
 
+test('bài tài liệu là ảnh không có trong danh sách PDF', async () => {
+  mockApi()
+  renderDrafts()
+
+  await screen.findByLabelText('Đề cương.pdf')
+  expect(screen.queryByLabelText('Sơ đồ')).toBeNull()
+})
+
 test('báo số ký tự và khóa nút khi vượt giới hạn, không tự cắt', () => {
+  mockApi()
   renderDrafts({ markdown: 'a'.repeat(20_001) })
 
   fireEvent.click(screen.getByLabelText('Bài 1'))

@@ -60,9 +60,12 @@ class CourseAuthoringTest {
     private final OutlineChanges changes = new OutlineChanges(published::addAll, Clock.systemUTC());
     private final Map<UUID, MediaAssetQuery.AssetInfo> assets = new HashMap<>();
     private final Map<UUID, UUID> quizOwners = new HashMap<>();
+    /** Video còn đang chuyển mã. */
+    private final java.util.Set<UUID> processing = new java.util.HashSet<>();
     private final CourseContentUseCases content = new CourseContentUseCases(courses, unitOfWork,
             LessonTypes.standard(), changes, new LessonAssets(courses, id -> Optional.ofNullable(assets.get(id)),
-                    id -> Optional.ofNullable(quizOwners.get(id)), LessonTypes.standard()));
+                    id -> Optional.ofNullable(quizOwners.get(id)), LessonTypes.standard(),
+                    id -> !processing.contains(id)));
     private final CourseVisibilityUseCases visibility =
             new CourseVisibilityUseCases(courses, unitOfWork, changes, new HasLessonsCheck());
     private final CourseQueries queries = new CourseQueries(courses);
@@ -331,6 +334,23 @@ class CourseAuthoringTest {
         var video = asset(first, true);
 
         videoLesson(second, section(second, "Chương 1"), video);
+    }
+
+    @Test
+    void aPublishedCourseOnlyAcceptsVideosThatFinishedProcessing() {
+        var courseId = newCourse();
+        var sectionId = section(courseId, "Chương 1");
+        var pending = asset(courseId, true);
+        processing.add(pending);
+        // Khóa nháp chưa ai học, nên vẫn gắn được video đang chuyển mã để soạn tiếp
+        videoLesson(courseId, sectionId, pending);
+        visibility.unpublish(teacher, courseId);
+        processing.clear();
+        visibility.publish(teacher, courseId);
+        var another = asset(courseId, true);
+        processing.add(another);
+
+        assertCode(() -> videoLesson(courseId, sectionId, another), "video_not_ready");
     }
 
     @Test

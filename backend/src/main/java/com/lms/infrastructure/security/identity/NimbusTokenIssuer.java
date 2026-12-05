@@ -18,6 +18,8 @@ import java.time.temporal.ChronoUnit;
 class NimbusTokenIssuer implements TokenIssuer {
 
     private static final Duration LIFETIME = Duration.ofMinutes(30);
+    /** Tên claim chứa lúc đăng nhập bằng mật khẩu (giây kể từ epoch), theo chuẩn OpenID Connect. */
+    static final String SIGNED_IN_AT = "auth_time";
 
     private final JwtEncoder encoder;
 
@@ -26,12 +28,13 @@ class NimbusTokenIssuer implements TokenIssuer {
     }
 
     @Override
-    public IssuedToken issue(User user) {
+    public IssuedToken issue(User user, Instant signedInAt) {
         var now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         var expiresAt = now.plus(LIFETIME);
         var claims = JwtClaimsSet.builder()
                 .subject(user.id().toString())
                 .claim("cs", user.credentialsStamp())
+                .claim(SIGNED_IN_AT, signedInAt.getEpochSecond())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .build();

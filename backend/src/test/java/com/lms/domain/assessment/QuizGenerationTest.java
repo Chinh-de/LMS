@@ -33,7 +33,7 @@ class QuizGenerationTest {
 
     private Quiz quiz(MatrixRow... rows) {
         return new Quiz(UUID.randomUUID(), courseId, "Giữa kỳ", List.of(rows), 30, 2, 50,
-                ScoringMode.ALL_OR_NOTHING, GradePolicy.HIGHEST);
+                ScoringMode.ALL_OR_NOTHING, GradePolicy.HIGHEST, null, null);
     }
 
     @Test
@@ -77,7 +77,7 @@ class QuizGenerationTest {
         assertThatThrownBy(() -> new MatrixRow("Pattern", Difficulty.EASY, 0))
                 .isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> new Quiz(UUID.randomUUID(), courseId, "x", List.of(row), 0, 1, 50,
-                ScoringMode.PARTIAL, GradePolicy.LATEST)).isInstanceOf(DomainException.class);
+                ScoringMode.PARTIAL, GradePolicy.LATEST, null, null)).isInstanceOf(DomainException.class);
     }
 
     @Test

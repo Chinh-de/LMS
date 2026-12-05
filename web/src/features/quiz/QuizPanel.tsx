@@ -1,12 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '@/shared/api/http'
 import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
+import { formatDateTime } from '@/shared/lib/format'
 import { ErrorNote, QueryView } from '@/shared/ui/states'
 import { QuestionInput } from './QuestionInput'
 import type { Attempt } from './types'
 import { useAttempt } from './useAttempt'
+
+/** Đủ thưa để không vẽ lại liên tục, đủ dày để giờ mở hiện nút gần đúng giờ. */
+const CLOCK_TICK_MS = 15_000
 
 const SAVE_TEXT = { idle: '', saving: 'Đang lưu', saved: 'Đã lưu', error: 'Chưa lưu được, đang thử lại' }
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -21,11 +25,20 @@ type Summary = {
   grade: number | null
   passed: boolean
   inProgress: boolean
+  opensAt: string | null
+  closesAt: string | null
 }
 
 export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; quizId: string; onGraded: () => void }) {
   const client = useQueryClient()
   const [attempt, setAttempt] = useState<Attempt | null>(null)
+  // Cập nhật định kỳ để tới giờ mở hay đóng thì nút đổi theo mà không cần tải lại trang;
+  // server vẫn kiểm tra lại khi bắt đầu
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), CLOCK_TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [])
   const summaryKey = ['quiz-summary', courseId, quizId]
   const summary = useQuery({ queryKey: summaryKey, queryFn: () => api<Summary>(`/courses/${courseId}/quizzes/${quizId}/summary`) })
   // Server trả lại lượt đang dở nếu có, nên bấm lại sau khi rớt mạng không mất bài
@@ -59,11 +72,31 @@ export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; qu
       <QueryView query={summary}>
         {(info) => {
           const left = info.attemptsAllowed - info.attemptsUsed
+          const notOpen = info.opensAt !== null && new Date(info.opensAt).getTime() > now
+          // Đúng giờ đóng cũng là đã đóng, giống Quiz.requireOpen ở server
+          const closed = info.closesAt !== null && new Date(info.closesAt).getTime() <= now
+          const minutesLeft = info.closesAt === null ? null : Math.ceil((new Date(info.closesAt).getTime() - now) / 60_000)
+          const short = !closed && !info.inProgress && minutesLeft !== null && minutesLeft < info.durationMinutes
           return (
             <div className="space-y-3">
               <p>{info.questionCount} câu, {info.durationMinutes} phút, đạt từ {info.passPercent}%. Còn {Math.max(left, 0)}/{info.attemptsAllowed} lượt.</p>
+              {(info.opensAt || info.closesAt) && (
+                <p className="text-sm text-muted-foreground">
+                  {info.opensAt && `Mở lúc ${formatDateTime(info.opensAt)}. `}
+                  {info.closesAt && `Đóng lúc ${formatDateTime(info.closesAt)}; lượt bắt đầu sát giờ đóng chỉ được làm đến giờ đóng.`}
+                </p>
+              )}
               {info.grade !== null && <p className="font-bold">Điểm của bạn: {info.grade}%, {info.passed ? 'đạt' : 'chưa đạt'}.</p>}
-              {info.inProgress || left > 0 ? (
+              {short && (
+                <p role="alert" className="font-bold">
+                  Chỉ còn {minutesLeft} phút trước giờ đóng, ít hơn thời gian làm bài {info.durationMinutes} phút. Bắt đầu bây giờ vẫn tính một lượt.
+                </p>
+              )}
+              {!info.inProgress && notOpen ? (
+                <p className="font-bold">Bài kiểm tra chưa mở.</p>
+              ) : !info.inProgress && closed ? (
+                <p className="font-bold">Bài kiểm tra đã đóng.</p>
+              ) : info.inProgress || left > 0 ? (
                 <Button onClick={() => start.mutate()} disabled={start.isPending}>
                   {info.inProgress ? 'Làm tiếp' : info.attemptsUsed > 0 ? 'Làm lại' : 'Bắt đầu làm bài'}
                 </Button>

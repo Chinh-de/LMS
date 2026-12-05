@@ -36,7 +36,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
   return (
     <div className="space-y-4">
       <Panel title="Tạo bài kiểm tra">
-        <QuizForm key={createKey} topics={topics.data ?? []} submitLabel="Tạo bài kiểm tra" pending={save.isPending} error={creating ? save.error : null}
+        <QuizForm key={createKey} topics={topics.data} submitLabel="Tạo bài kiểm tra" pending={save.isPending} error={creating ? save.error : null}
           onSave={(draft) => save.mutate({ draft })} />
       </Panel>
       <QueryView query={list} isEmpty={(d) => d.length === 0} empty={<Empty title="Chưa có bài kiểm tra">Thêm câu hỏi vào ngân hàng, tạo bài kiểm tra, rồi gắn vào một bài học.</Empty>}>
@@ -47,7 +47,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
             {items.map((quiz) => (
               <li key={quiz.id} className="px-4 py-3">
                 {editing === quiz.id ? (
-                  <QuizForm initial={quiz} topics={topics.data ?? []} submitLabel="Lưu thay đổi" pending={save.isPending} error={save.error}
+                  <QuizForm initial={quiz} topics={topics.data} submitLabel="Lưu thay đổi" pending={save.isPending} error={save.error}
                     onSave={(draft) => save.mutate({ id: quiz.id, draft })} onCancel={() => setEditing(null)} />
                 ) : (
                   <>
@@ -63,7 +63,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
                         onClick={() => window.confirm(`Xóa bài kiểm tra "${quiz.title}"?`) && remove.mutate(quiz.id)}>Xóa</Button>
                     </div>
                     <GrantAttempts courseId={courseId} quizId={quiz.id} />
-                    <QuizResults courseId={courseId} quizId={quiz.id} maxAttempts={quiz.maxAttempts} />
+                    <QuizResults courseId={courseId} quizId={quiz.id} />
                   </>
                 )}
               </li>

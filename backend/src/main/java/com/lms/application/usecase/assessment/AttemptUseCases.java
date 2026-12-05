@@ -50,6 +50,8 @@ public class AttemptUseCases implements TakeQuiz {
     public Summary summary(UUID studentId, UUID courseId, UUID quizId) {
         requireAccess(studentId, courseId, quizId);
         var quiz = quiz(quizId);
+        // Lượt đã hết giờ được nộp trước, để không mời "làm tiếp" một lượt không còn làm được
+        submitOverdue(attempts.findByStudent(studentId, quizId, courseId));
         var taken = attempts.findByStudent(studentId, quizId, courseId);
         var scores = taken.stream().flatMap(a -> a.scorePercent().stream()).toList();
         Integer grade = scores.isEmpty() ? null : quiz.gradePolicy().gradeOf(scores);
@@ -57,7 +59,7 @@ public class AttemptUseCases implements TakeQuiz {
         return new Summary(quiz.title(), quiz.durationMinutes(), questionCount, quiz.passPercent(),
                 allowedAttempts(quiz, studentId), taken.size(), grade,
                 grade != null && grade >= quiz.passPercent(),
-                taken.stream().anyMatch(a -> a.submittedAt().isEmpty()));
+                taken.stream().anyMatch(a -> a.submittedAt().isEmpty()), quiz.opensAt(), quiz.closesAt());
     }
 
     /** Đang có lượt dở thì trả lại lượt đó (tải lại trang, rớt mạng); nếu không thì sinh đề mới. */
@@ -75,9 +77,12 @@ public class AttemptUseCases implements TakeQuiz {
             if (previous.size() >= allowedAttempts(quiz, studentId)) {
                 throw new ConflictException("no_attempts_left", "Bạn đã dùng hết số lượt làm bài");
             }
+            var now = clock.instant();
+            // Lượt đang dở ở trên vẫn làm tiếp được; chỉ lượt mới phải nằm trong giờ mở
+            quiz.requireOpen(now);
             var attempt = Attempt.start(UUID.randomUUID(), quizId, courseId, studentId, previous.size() + 1,
-                    quiz.generate(questions.findAll(quiz.courseId()), new Random()), clock.instant(),
-                    Duration.ofMinutes(quiz.durationMinutes()));
+                    quiz.generate(questions.findAll(quiz.courseId()), new Random()), now,
+                    Duration.between(now, quiz.deadlineFor(now)));
             attempts.add(attempt);
             return describe(attempt, quiz.title());
         });

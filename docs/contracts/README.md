@@ -31,6 +31,7 @@ Event: xem `events.md`.
 | `PublicImageLinks` | query | media | media | course |
 | `MediaUploadPolicy` | query | media | media | course |
 | `DocumentTextQuery` | query | media | media | assessment |
+| `MediaReadiness` | query | media | media | course |
 | `MediaAudience` | SPI | media | course, learning, assessment | media |
 | `MediaContributorPolicy` | SPI | media | learning | media |
 | `CourseParticipants` | query | learning | learning | engagement |

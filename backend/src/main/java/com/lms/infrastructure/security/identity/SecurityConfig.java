@@ -32,6 +32,8 @@ class SecurityConfig {
                                 "/api/v1/courses/*/preview", "/api/v1/courses/subjects").permitAll()
                         // Token đã ký trong đường dẫn thay cho header đăng nhập
                         .requestMatchers(HttpMethod.GET, "/api/v1/playback/*/*.m3u8").permitAll()
+                        // Kiểm tra mã chứng chỉ: người ngoài như nhà tuyển dụng cũng dùng được
+                        .requestMatchers(HttpMethod.GET, "/api/v1/certificates/*").permitAll()
                         // Cổng thanh toán gọi vào không có token; payment kiểm chữ ký trong nội dung gọi
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhooks/*").permitAll()
                         // Khách xem giá và đánh giá ở trang giới thiệu khóa
