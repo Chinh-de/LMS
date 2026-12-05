@@ -15,14 +15,21 @@ import java.util.UUID;
 /** Fake trong bộ nhớ cho unit test của promotion: mã và lượt dùng. */
 public final class InMemoryPromotionStore implements CouponRepository, RedemptionRepository {
 
-    private record Use(UUID couponId, UUID userId) {}
+    private record Use(UUID orderId, UUID couponId, UUID userId) {}
 
     private final Map<UUID, Coupon> coupons = new LinkedHashMap<>();
     private final List<Use> uses = new ArrayList<>();
 
     /** Ghi sẵn một lượt dùng để dựng tình huống. */
     public void redeem(UUID couponId, UUID userId) {
-        uses.add(new Use(couponId, userId));
+        uses.add(new Use(UUID.randomUUID(), couponId, userId));
+    }
+
+    @Override
+    public void add(Redemption redemption) {
+        if (uses.stream().noneMatch(u -> u.orderId().equals(redemption.orderId()))) {
+            uses.add(new Use(redemption.orderId(), redemption.couponId(), redemption.userId()));
+        }
     }
 
     @Override
