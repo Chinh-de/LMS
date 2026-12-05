@@ -33,4 +33,7 @@ public interface ManageQuizzes {
     void update(UUID actorId, UUID courseId, UUID quizId, Draft draft);
 
     List<Item> list(UUID actorId, UUID courseId);
+
+    /** Cấp thêm lượt cho một học viên của khóa, ghi đè lần cấp trước. */
+    void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra);
 }

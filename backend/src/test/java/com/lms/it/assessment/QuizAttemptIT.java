@@ -127,6 +127,45 @@ class QuizAttemptIT {
     }
 
     @Test
+    void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var grant = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/extra-attempts";
+        takeOnce(s);
+        api.post(s.startPath(), s.student().token(), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("no_attempts_left"));
+
+        var otherTeacher = api.newInstructor();
+        api.put(grant, otherTeacher.token(), extra(s.student().email(), 1)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("not_instructor"));
+        api.put(grant, s.teacher().token(), extra(api.newStudent().email(), 1))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("not_a_student"));
+        for (int invalid : new int[]{0, 21}) {
+            api.put(grant, s.teacher().token(), extra(s.student().email(), invalid))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("invalid_extra_attempts"));
+        }
+
+        api.put(grant, s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+        takeOnce(s);
+        api.post(s.startPath(), s.student().token(), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("no_attempts_left"));
+    }
+
+    private static String extra(String email, int extra) {
+        return "{\"email\":\"" + email + "\",\"extra\":" + extra + "}";
+    }
+
+    /** Làm một lượt và nộp với câu trả lời sai. */
+    private static void takeOnce(Setup s) throws Exception {
+        String attemptId = ApiTestClient.read(s.api().post(s.startPath(), s.student().token(), null)
+                .andExpect(status().is2xxSuccessful()), "$.attemptId");
+        s.api().post("/api/v1/attempts/" + attemptId + "/submission", s.student().token(), null)
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void anExpiredAttemptIsSubmittedByTheJobAndCountsTowardsTheLimit() throws Exception {
         var s = setup(1);
         var started = s.api().post(s.startPath(), s.student().token(), null);

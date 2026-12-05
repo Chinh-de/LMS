@@ -8,6 +8,7 @@ import { Field, onSubmit, Select, TextField } from '@/shared/ui/form'
 import { Input } from '@/shared/ui/input'
 import { Panel } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
+import { GrantAttempts } from './GrantAttempts'
 import { DIFFICULTY } from './types'
 
 type Row = { topic: string; difficulty: Difficulty; count: number }
@@ -92,6 +93,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
                 <p className="text-sm text-muted-foreground">
                   {quiz.matrix.reduce((sum, r) => sum + r.count, 0)} câu, {quiz.durationMinutes} phút, {quiz.maxAttempts} lượt, đạt từ {quiz.passPercent}%
                 </p>
+                <GrantAttempts courseId={courseId} quizId={quiz.id} />
               </li>
             ))}
           </ul>

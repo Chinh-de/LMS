@@ -43,4 +43,18 @@ class JdbcQuizRepository implements QuizRepository {
                 on conflict (id) do update set definition = excluded.definition""",
                 quiz.id(), quiz.courseId(), JSON.writeValueAsString(quiz));
     }
+
+    @Override
+    public int extraAttempts(UUID quizId, UUID studentId) {
+        return jdbc.query("select extra from quiz_extra_attempts where quiz_id = ? and student_id = ?",
+                (row, index) -> row.getInt("extra"), quizId, studentId).stream().findFirst().orElse(0);
+    }
+
+    @Override
+    public void grantAttempts(UUID quizId, UUID studentId, int extra) {
+        jdbc.update("""
+                insert into quiz_extra_attempts (quiz_id, student_id, extra) values (?, ?, ?)
+                on conflict (quiz_id, student_id) do update set extra = excluded.extra""",
+                quizId, studentId, extra);
+    }
 }

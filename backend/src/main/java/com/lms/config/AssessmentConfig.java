@@ -52,8 +52,9 @@ class AssessmentConfig {
 
     @Bean
     ManageQuizzes quizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
-                                        CourseMembershipQuery memberships) {
-        return new QuizAuthoringUseCases(quizzes, questions, memberships);
+                                        CourseMembershipQuery memberships, UserDirectory users,
+                                        CourseStudents students) {
+        return new QuizAuthoringUseCases(quizzes, questions, memberships, users, students);
     }
 
     @Bean

@@ -10,6 +10,8 @@ import com.lms.kernel.PageResult;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.lms.application.api.identity.CurrentUserProvider;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -32,6 +34,8 @@ import java.util.UUID;
 class QuizController {
 
     record CreatedResponse(UUID id) {}
+
+    record ExtraAttemptsRequest(@NotBlank @Email String email, int extra) {}
 
     record AnswerRequest(List<Integer> selected, String text) {
 
@@ -154,6 +158,13 @@ class QuizController {
     @ResponseStatus(HttpStatus.CREATED)
     CreatedResponse create(@PathVariable UUID courseId, @RequestBody QuizRequest request) {
         return new CreatedResponse(authoring.create(actor(), courseId, request.toDraft()));
+    }
+
+    @PutMapping("/courses/{courseId}/quizzes/{quizId}/extra-attempts")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void grantAttempts(@PathVariable UUID courseId, @PathVariable UUID quizId,
+                       @Valid @RequestBody ExtraAttemptsRequest request) {
+        authoring.grantAttempts(actor(), courseId, quizId, request.email().strip(), request.extra());
     }
 
     @PutMapping("/courses/{courseId}/quizzes/{quizId}")

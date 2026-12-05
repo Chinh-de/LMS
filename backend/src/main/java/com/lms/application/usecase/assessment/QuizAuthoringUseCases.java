@@ -4,7 +4,10 @@ import com.lms.application.usecase.assessment.ManageQuestionBank.Difficulty;
 import com.lms.application.port.assessment.QuestionRepository;
 import com.lms.application.port.assessment.QuizRepository;
 import com.lms.domain.assessment.Quiz;
+import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.api.course.CourseMembershipQuery;
+import com.lms.application.api.identity.UserDirectory;
+import com.lms.kernel.DomainException;
 import com.lms.kernel.NotFoundException;
 
 import java.util.List;
@@ -13,15 +16,22 @@ import java.util.UUID;
 
 public class QuizAuthoringUseCases implements ManageQuizzes {
 
+    private static final int MAX_EXTRA_ATTEMPTS = 20;
+
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
     private final CourseStaff staff;
+    private final UserDirectory users;
+    private final CourseStudents students;
 
     public QuizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions,
-                                 CourseMembershipQuery memberships) {
+                                 CourseMembershipQuery memberships, UserDirectory users,
+                                 CourseStudents students) {
         this.quizzes = quizzes;
         this.questions = questions;
         this.staff = new CourseStaff(memberships);
+        this.users = users;
+        this.students = students;
     }
 
     @Override
@@ -35,10 +45,29 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     @Override
     public void update(UUID actorId, UUID courseId, UUID quizId, Draft draft) {
         staff.requireInstructor(actorId, courseId);
+        requireQuizInCourse(courseId, quizId);
+        save(build(quizId, courseId, draft));
+    }
+
+    @Override
+    public void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra) {
+        staff.requireInstructor(actorId, courseId);
+        requireQuizInCourse(courseId, quizId);
+        if (extra < 1 || extra > MAX_EXTRA_ATTEMPTS) {
+            throw new DomainException("invalid_extra_attempts",
+                    "Số lượt cấp thêm từ 1 đến " + MAX_EXTRA_ATTEMPTS);
+        }
+        var student = users.findActiveByEmail(studentEmail)
+                .filter(user -> students.isStudent(user.id(), courseId))
+                // Cùng một lỗi cho "không có tài khoản" và "không học khóa", để không dò được email
+                .orElseThrow(() -> new DomainException("not_a_student", "Người này không học khóa này"));
+        quizzes.grantAttempts(quizId, student.id(), extra);
+    }
+
+    private void requireQuizInCourse(UUID courseId, UUID quizId) {
         if (quizzes.findById(quizId).filter(q -> q.courseId().equals(courseId)).isEmpty()) {
             throw new NotFoundException("quiz_not_found", "Không tìm thấy bài kiểm tra");
         }
-        save(build(quizId, courseId, draft));
     }
 
     @Override

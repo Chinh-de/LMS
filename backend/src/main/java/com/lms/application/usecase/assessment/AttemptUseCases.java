@@ -57,7 +57,8 @@ public class AttemptUseCases implements TakeQuiz {
             if (open.isPresent()) {
                 return describe(open.get(), quiz.title());
             }
-            if (previous.size() >= quiz.maxAttempts()) {
+            int allowed = quiz.maxAttempts() + quizzes.extraAttempts(quizId, studentId);
+            if (previous.size() >= allowed) {
                 throw new ConflictException("no_attempts_left", "Bạn đã dùng hết số lượt làm bài");
             }
             var attempt = Attempt.start(UUID.randomUUID(), quizId, courseId, studentId, previous.size() + 1,
