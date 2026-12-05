@@ -97,8 +97,8 @@ class AssessmentConfig {
     }
 
     @Bean
-    QuizCatalogQuery quizCatalogQuery(QuizRepository quizzes) {
-        return new QuizCatalogQuery(quizzes);
+    QuizCatalogQuery quizCatalogQuery(QuizRepository quizzes, QuestionRepository questions) {
+        return new QuizCatalogQuery(quizzes, questions);
     }
 
     @Bean

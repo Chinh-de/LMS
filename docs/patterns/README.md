@@ -12,4 +12,5 @@ Chỉ ghi các pattern GoF có trong mã. Mỗi file nêu vấn đề, vai trò 
 | [Strategy](report-renderer.md) | Behavioral | engagement | Định dạng báo cáo |
 | [Adapter](media-storage-adapter.md) | Structural | media | Object storage |
 | [Adapter](ai-provider-adapter.md) | Structural | shared | Nhà cung cấp AI |
+| [Chain of Responsibility](publication-chain.md) | Behavioral | course | Điều kiện trước khi công khai khóa |
 | [Prototype, dạng đơn giản](prototype-course-copy.md) | Creational | course | Nhân bản khóa |

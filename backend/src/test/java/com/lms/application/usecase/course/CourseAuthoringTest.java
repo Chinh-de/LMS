@@ -1,5 +1,6 @@
 package com.lms.application.usecase.course;
 
+import com.lms.application.usecase.course.publication.HasLessonsCheck;
 import com.lms.application.port.course.CourseRepository;
 import com.lms.application.query.course.CourseQueries;
 import com.lms.application.event.course.CourseOutlineChanged;
@@ -63,7 +64,7 @@ class CourseAuthoringTest {
             LessonTypes.standard(), changes, new LessonAssets(courses, id -> Optional.ofNullable(assets.get(id)),
                     id -> Optional.ofNullable(quizOwners.get(id)), LessonTypes.standard()));
     private final CourseVisibilityUseCases visibility =
-            new CourseVisibilityUseCases(courses, unitOfWork, changes);
+            new CourseVisibilityUseCases(courses, unitOfWork, changes, new HasLessonsCheck());
     private final CourseQueries queries = new CourseQueries(courses);
 
     private final UUID teacher = UUID.randomUUID();
