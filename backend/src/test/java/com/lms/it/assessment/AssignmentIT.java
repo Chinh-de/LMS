@@ -121,6 +121,41 @@ class AssignmentIT {
     }
 
     @Test
+    void maxScoreCannotDropBelowAGradeAlreadyGiven() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        var student = api.newStudent();
+        api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        var due = Instant.now().plusSeconds(3600);
+        String assignmentId = ApiTestClient.read(api.post(base + "/assignments", teacher.token(),
+                draft(100, due)), "$.id");
+        var assignment = "/api/v1/assignments/" + assignmentId;
+        api.put(assignment + "/submission", student.token(), "{\"text\":\"Bài làm\",\"files\":[]}")
+                .andExpect(status().isNoContent());
+        String submissionId = ApiTestClient.read(api.get(assignment + "/submissions", teacher.token()),
+                "$.items[0].id");
+        var graded = "/api/v1/submissions/" + submissionId;
+        api.put(graded + "/grade", teacher.token(), "{\"score\":80,\"comment\":\"\"}")
+                .andExpect(status().isNoContent());
+
+        api.put(assignment, teacher.token(), draft(50, due))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("max_score_below_grade"));
+        api.put(assignment, teacher.token(), draft(80, due)).andExpect(status().isNoContent());
+
+        // Hoàn tác về chưa chấm thì không còn điểm nào chặn
+        api.post(graded + "/grade/undo", teacher.token(), null).andExpect(status().isNoContent());
+        api.put(assignment, teacher.token(), draft(50, due)).andExpect(status().isNoContent());
+    }
+
+    private static String draft(int maxScore, Instant dueAt) {
+        return "{\"title\":\"Tiểu luận\",\"instructions\":\"x\",\"maxScore\":" + maxScore
+                + ",\"dueAt\":\"" + dueAt + "\"}";
+    }
+
+    @Test
     void anExtensionLetsOneStudentSubmitAfterTheDeadline() throws Exception {
         var api = new ApiTestClient(context);
         var teacher = api.newInstructor();

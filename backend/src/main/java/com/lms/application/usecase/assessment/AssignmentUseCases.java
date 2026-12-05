@@ -68,7 +68,21 @@ public class AssignmentUseCases implements ManageAssignments {
     public void update(UUID actorId, UUID assignmentId, Draft draft) {
         var current = assignment(assignmentId);
         staff.requireInstructor(actorId, current.courseId());
-        assignments.save(build(assignmentId, current.courseId(), draft));
+        var updated = build(assignmentId, current.courseId(), draft);
+        unitOfWork.execute(() -> {
+            requireRoomForGrades(updated);
+            assignments.save(updated);
+            return null;
+        });
+    }
+
+    /** Hạ thang điểm dưới điểm đã chấm sẽ làm phần trăm của học viên vượt 100%. */
+    private void requireRoomForGrades(Assignment updated) {
+        var highest = assignments.highestScore(updated.id());
+        if (highest.isPresent() && highest.getAsInt() > updated.maxScore()) {
+            throw new DomainException("max_score_below_grade", "Đã có bài được chấm " + highest.getAsInt()
+                    + " điểm, thang điểm không được thấp hơn");
+        }
     }
 
     @Override

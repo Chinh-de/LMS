@@ -8,6 +8,7 @@ import com.lms.kernel.PageResult;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,4 +48,7 @@ public interface AssignmentRepository {
 
     /** File có nằm trong một bài nộp của học viên này không. */
     boolean isInOwnSubmission(UUID studentId, UUID assetId);
+
+    /** Điểm hiện tại cao nhất trong các bài nộp; rỗng nếu chưa bài nào có điểm. */
+    OptionalInt highestScore(UUID assignmentId);
 }

@@ -21,6 +21,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 
@@ -198,5 +199,14 @@ class JdbcAssignmentRepository implements AssignmentRepository, GradingInboxRead
         return jdbc.queryForObject("""
                 select exists (select 1 from submissions where student_id = ? and files like ?)""",
                 Boolean.class, studentId, "%" + assetId + "%");
+    }
+
+    @Override
+    public OptionalInt highestScore(UUID assignmentId) {
+        // Điểm hiện tại là dòng cuối của lịch sử; dòng hoàn tác về "chưa chấm" có score null
+        Integer highest = jdbc.queryForObject("""
+                select max((history::jsonb -> -1 ->> 'score')::int) from submissions
+                where assignment_id = ?""", Integer.class, assignmentId);
+        return highest == null ? OptionalInt.empty() : OptionalInt.of(highest);
     }
 }
