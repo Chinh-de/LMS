@@ -34,7 +34,8 @@ public record Quiz(UUID id, UUID courseId, String title, List<MatrixRow> matrix,
         if (opensAt != null && now.isBefore(opensAt)) {
             throw new DomainException("quiz_not_open", "Bài kiểm tra chưa đến giờ mở");
         }
-        if (closesAt != null && now.isAfter(closesAt)) {
+        // Đúng giờ đóng cũng coi là đã đóng: lượt mới sẽ không còn giây nào để làm
+        if (closesAt != null && !now.isBefore(closesAt)) {
             throw new DomainException("quiz_closed", "Bài kiểm tra đã đóng");
         }
     }

@@ -19,8 +19,11 @@ public interface QuizRepository {
     /** Số lượt cấp thêm cho một học viên, 0 nếu chưa cấp. */
     int extraAttempts(UUID quizId, UUID studentId);
 
-    /** Đặt tổng số lượt cấp thêm của học viên. */
-    void grantAttempts(UUID quizId, UUID studentId, int extra);
+    /**
+     * Cộng {@code extra} vào số lượt cấp thêm, trong một câu lệnh để các lần cấp đồng thời không mất nhau.
+     * Trả về false và không đổi gì nếu tổng vượt {@code max}.
+     */
+    boolean addExtraAttempts(UUID quizId, UUID studentId, int extra, int max);
 
     /** Lượt cấp thêm của mọi học viên cho một bài kiểm tra. */
     Map<UUID, Integer> extraAttemptsOf(UUID quizId);

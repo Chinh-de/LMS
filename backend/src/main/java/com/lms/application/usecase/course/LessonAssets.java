@@ -5,6 +5,8 @@ import com.lms.application.api.course.QuizCatalog;
 import com.lms.domain.course.Attachment;
 import com.lms.domain.course.Course;
 import com.lms.domain.course.MemberRole;
+import com.lms.application.api.media.MediaReadiness;
+import com.lms.domain.course.content.AssetReference;
 import com.lms.domain.course.content.LessonContent;
 import com.lms.domain.course.content.LessonTypes;
 import com.lms.application.api.media.MediaAssetQuery;
@@ -24,9 +26,11 @@ public class LessonAssets {
 
     private final QuizCatalog quizzes;
     private final LessonTypes lessonTypes;
+    private final MediaReadiness readiness;
 
     public LessonAssets(CourseRepository courses, MediaAssetQuery assets, QuizCatalog quizzes,
-                        LessonTypes lessonTypes) {
+                        LessonTypes lessonTypes, MediaReadiness readiness) {
+        this.readiness = readiness;
         this.quizzes = quizzes;
         this.lessonTypes = lessonTypes;
         this.courses = courses;
@@ -34,9 +38,21 @@ public class LessonAssets {
     }
 
     void requireUsable(UUID actorId, Course course, LessonContent content) {
-        lessonTypes.assetOf(content)
-                .ifPresent(asset -> require(actorId, course, asset.assetId(), asset.video()));
+        lessonTypes.assetOf(content).ifPresent(asset -> {
+            require(actorId, course, asset.assetId(), asset.video());
+            requireReadyIfPublished(course, asset);
+        });
         lessonTypes.quizOf(content).ifPresent(quizId -> requireUsableQuiz(actorId, course, quizId));
+    }
+
+    /**
+     * Khóa đã công khai thì học viên thấy bài ngay, nên video phải chuyển mã xong. Khóa nháp vẫn nhận video
+     * đang chuyển mã; chuỗi điều kiện lúc công khai sẽ kiểm tra lại.
+     */
+    private void requireReadyIfPublished(Course course, AssetReference asset) {
+        if (course.isPublished() && asset.video() && !readiness.isReady(asset.assetId())) {
+            throw new DomainException("video_not_ready", "Video đang chuyển mã hoặc chuyển mã lỗi, hãy đợi rồi lưu lại");
+        }
     }
 
     private void requireUsableQuiz(UUID actorId, Course course, UUID quizId) {

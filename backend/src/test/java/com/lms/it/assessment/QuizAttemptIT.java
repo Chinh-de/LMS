@@ -1,6 +1,7 @@
 package com.lms.it.assessment;
 
 import com.lms.TestcontainersConfiguration;
+import com.lms.application.usecase.assessment.ManageQuizzes;
 import com.lms.application.usecase.assessment.TakeQuiz;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
@@ -31,6 +32,7 @@ class QuizAttemptIT {
     @Autowired WebApplicationContext context;
     @Autowired TakeQuiz attemptUseCases;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ManageQuizzes quizzes;
 
     /** Khóa có hai bài: bài kiểm tra (một câu điền "MVC") rồi một bài đọc. */
     private record Setup(ApiTestClient api, ApiTestClient.TestUser teacher, ApiTestClient.TestUser student,
@@ -302,6 +304,32 @@ class QuizAttemptIT {
     }
 
     @Test
+    void grantsSentAtTheSameTimeAreAllCounted() throws Exception {
+        var s = setup(1);
+        var together = new CyclicBarrier(4);
+        var pool = Executors.newFixedThreadPool(4);
+        try {
+            var grants = IntStream.range(0, 4)
+                    .mapToObj(i -> CompletableFuture.runAsync(() -> {
+                        try {
+                            together.await(10, TimeUnit.SECONDS);
+                        } catch (Exception e) {
+                            throw new IllegalStateException(e);
+                        }
+                        quizzes.grantAttempts(s.teacher().id(), UUID.fromString(s.courseId()),
+                                UUID.fromString(s.quizId()), s.student().email(), 1);
+                    }, pool))
+                    .toArray(CompletableFuture[]::new);
+            CompletableFuture.allOf(grants).get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        s.api().get("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary", s.student().token())
+                .andExpect(jsonPath("$.attemptsAllowed").value(5));
+    }
+
+    @Test
     void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
         var s = setup(1);
         var api = s.api();
@@ -328,6 +356,10 @@ class QuizAttemptIT {
         api.get("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary", s.student().token())
                 .andExpect(jsonPath("$.attemptsAllowed").value(3));
         api.put(grant, s.teacher().token(), extra(s.student().email(), 19))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("invalid_extra_attempts"));
+        // Số rất lớn không được làm tràn số rồi thành tổng âm
+        api.put(grant, s.teacher().token(), extra(s.student().email(), Integer.MAX_VALUE))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("invalid_extra_attempts"));
         takeOnce(s);

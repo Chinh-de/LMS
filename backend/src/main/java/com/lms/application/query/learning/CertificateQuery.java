@@ -36,9 +36,12 @@ public class CertificateQuery implements DownloadCertificate, VerifyCertificate 
         if (!enrollment.belongsTo(studentId)) {
             throw new ForbiddenException("not_your_enrollment", "Đây không phải lượt học của bạn");
         }
+        if (enrollment.completedAt().isEmpty()) {
+            throw new DomainException("course_not_completed", "Chứng chỉ chỉ cấp khi đã hoàn thành khóa học");
+        }
         var certificate = certificateOf(enrollment)
-                .orElseThrow(() -> new DomainException("course_not_completed",
-                        "Chứng chỉ chỉ cấp khi đã hoàn thành khóa học"));
+                .orElseThrow(() -> new NotFoundException("certificate_unavailable",
+                        "Không lập được chứng chỉ: không tìm thấy người học hoặc khóa học"));
         return renderer.render(certificate);
     }
 
@@ -48,15 +51,18 @@ public class CertificateQuery implements DownloadCertificate, VerifyCertificate 
                 .map(c -> new Result(c.studentName(), c.courseTitle(), c.completedAt()));
     }
 
-    /** Rỗng khi lượt học chưa hoàn thành. */
+    /**
+     * Rỗng khi lượt học chưa hoàn thành, hoặc không còn tìm thấy người học hay khóa học. Trang kiểm tra công khai
+     * trả cùng một lỗi cho mọi trường hợp này, để người ngoài không đoán được mã nào từng là chứng chỉ.
+     */
     private Optional<CertificateRenderer.Certificate> certificateOf(Enrollment enrollment) {
-        return enrollment.completedAt().map(completedAt -> {
-            var student = users.findByIds(List.of(enrollment.studentId())).stream().findFirst()
-                    .orElseThrow(() -> new NotFoundException("user_not_found", "Không tìm thấy người dùng"));
-            var course = courses.summaries(List.of(enrollment.courseId())).stream().findFirst()
-                    .orElseThrow(() -> new NotFoundException("course_not_found", "Không tìm thấy khóa học"));
-            return new CertificateRenderer.Certificate(enrollment.id(), student.displayName(), course.title(),
-                    completedAt);
-        });
+        var completedAt = enrollment.completedAt();
+        var student = users.findByIds(List.of(enrollment.studentId())).stream().findFirst();
+        var course = courses.summaries(List.of(enrollment.courseId())).stream().findFirst();
+        if (completedAt.isEmpty() || student.isEmpty() || course.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new CertificateRenderer.Certificate(enrollment.id(), student.get().displayName(),
+                course.get().title(), completedAt.get()));
     }
 }

@@ -64,9 +64,10 @@ class CourseConfig {
     @Bean
     EditCourseContent courseContentUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                             LessonTypes lessonTypes, OutlineChanges changes,
-                                            MediaAssetQuery assets, QuizCatalog quizzes) {
+                                            MediaAssetQuery assets, QuizCatalog quizzes,
+                                            MediaReadiness readiness) {
         return new CourseContentUseCases(courses, unitOfWork, lessonTypes, changes,
-                new LessonAssets(courses, assets, quizzes, lessonTypes));
+                new LessonAssets(courses, assets, quizzes, lessonTypes, readiness));
     }
 
     @Bean

@@ -84,12 +84,12 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
                 .filter(user -> students.isStudent(user.id(), courseId))
                 // Cùng một lỗi cho "không có tài khoản" và "không học khóa", để không dò được email
                 .orElseThrow(() -> new DomainException("not_a_student", "Người này không học khóa này"));
-        int total = quizzes.extraAttempts(quizId, student.id()) + extra;
-        if (extra < 1 || total > MAX_EXTRA_ATTEMPTS) {
+        // Kiểm tra từng lần cấp trước, để số rất lớn không làm tràn số khi cộng trong CSDL
+        if (extra < 1 || extra > MAX_EXTRA_ATTEMPTS
+                || !quizzes.addExtraAttempts(quizId, student.id(), extra, MAX_EXTRA_ATTEMPTS)) {
             throw new DomainException("invalid_extra_attempts",
                     "Mỗi lần cấp ít nhất 1 lượt, tổng lượt cấp thêm tối đa " + MAX_EXTRA_ATTEMPTS);
         }
-        quizzes.grantAttempts(quizId, student.id(), total);
     }
 
     @Override

@@ -29,6 +29,8 @@ class QuizWindowTest {
 
         assertCode(() -> quiz.requireOpen(OPENS.minusSeconds(1)), "quiz_not_open");
         assertCode(() -> quiz.requireOpen(CLOSES.plusSeconds(1)), "quiz_closed");
+        // Đúng giờ đóng thì lượt mới không còn chút thời gian nào
+        assertCode(() -> quiz.requireOpen(CLOSES), "quiz_closed");
         assertThatCode(() -> quiz.requireOpen(OPENS)).doesNotThrowAnyException();
     }
 
