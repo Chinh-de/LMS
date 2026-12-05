@@ -2,6 +2,8 @@ package com.lms.domain.assessment;
 
 import com.lms.kernel.DomainException;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -10,7 +12,8 @@ import java.util.UUID;
 
 /** Định nghĩa một bài kiểm tra. Đề cụ thể được sinh riêng cho từng lượt làm. */
 public record Quiz(UUID id, UUID courseId, String title, List<MatrixRow> matrix, int durationMinutes,
-                   int maxAttempts, int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy) {
+                   int maxAttempts, int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy,
+                   Instant opensAt, Instant closesAt) {
 
     public Quiz {
         title = title == null ? "" : title.strip();
@@ -22,7 +25,24 @@ public record Quiz(UUID id, UUID courseId, String title, List<MatrixRow> matrix,
         require(maxAttempts >= 1 && maxAttempts <= 20, "Số lượt làm từ 1 đến 20");
         require(passPercent >= 0 && passPercent <= 100, "Điểm đạt từ 0 đến 100");
         require(scoringMode != null && gradePolicy != null, "Thiếu cách chấm hoặc cách tính điểm");
+        require(opensAt == null || closesAt == null || closesAt.isAfter(opensAt), "Giờ đóng phải sau giờ mở");
         matrix = List.copyOf(matrix);
+    }
+
+    /** Chỉ được bắt đầu lượt mới trong khoảng giờ mở; {@code null} là không giới hạn phía đó. */
+    public void requireOpen(Instant now) {
+        if (opensAt != null && now.isBefore(opensAt)) {
+            throw new DomainException("quiz_not_open", "Bài kiểm tra chưa đến giờ mở");
+        }
+        if (closesAt != null && now.isAfter(closesAt)) {
+            throw new DomainException("quiz_closed", "Bài kiểm tra đã đóng");
+        }
+    }
+
+    /** Hạn nộp của lượt bắt đầu lúc {@code now}: đủ thời gian làm bài nhưng không quá giờ đóng. */
+    public Instant deadlineFor(Instant now) {
+        var deadline = now.plus(Duration.ofMinutes(durationMinutes));
+        return closesAt != null && closesAt.isBefore(deadline) ? closesAt : deadline;
     }
 
     /** Chọn câu theo ma trận, đảo thứ tự câu và thứ tự lựa chọn. */

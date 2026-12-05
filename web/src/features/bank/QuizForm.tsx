@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { Difficulty } from '@/shared/api/types'
-import { field } from '@/shared/lib/format'
+import { field, fromLocalInput, toLocalInput } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Field, onSubmit, Select, TextField } from '@/shared/ui/form'
 import { Input } from '@/shared/ui/input'
@@ -16,6 +16,9 @@ export type QuizDraft = {
   passPercent: number
   scoringMode: 'ALL_OR_NOTHING' | 'PARTIAL'
   gradePolicy: 'HIGHEST' | 'LATEST' | 'AVERAGE'
+  /** Để trống là không giới hạn. */
+  opensAt: string | null
+  closesAt: string | null
 }
 
 /** Số câu hiện có trong ngân hàng theo chủ đề và độ khó. */
@@ -56,6 +59,8 @@ export function QuizForm({ initial, topics, submitLabel, pending, error, onSave,
           passPercent: Number(field(data, 'pass')),
           scoringMode: field(data, 'scoring') as QuizDraft['scoringMode'],
           gradePolicy: field(data, 'policy') as QuizDraft['gradePolicy'],
+          opensAt: fromLocalInput(field(data, 'opensAt')),
+          closesAt: fromLocalInput(field(data, 'closesAt')),
         })
       })}
     >
@@ -64,6 +69,10 @@ export function QuizForm({ initial, topics, submitLabel, pending, error, onSave,
         <TextField label="Thời gian (phút)" name="duration" type="number" min={1} max={600} defaultValue={initial?.durationMinutes ?? 15} required />
         <TextField label="Số lượt làm" name="attempts" type="number" min={1} max={20} defaultValue={initial?.maxAttempts ?? 2} required />
         <TextField label="Điểm đạt (%)" name="pass" type="number" min={0} max={100} defaultValue={initial?.passPercent ?? 50} required />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label="Mở từ (để trống là mở ngay)" name="opensAt" type="datetime-local" defaultValue={toLocalInput(initial?.opensAt ?? null)} />
+        <TextField label="Đóng lúc (để trống là không đóng)" name="closesAt" type="datetime-local" defaultValue={toLocalInput(initial?.closesAt ?? null)} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Cách chấm">{(id) => (

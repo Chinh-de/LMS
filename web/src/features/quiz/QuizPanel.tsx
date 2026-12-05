@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
+import { formatDateTime } from '@/shared/lib/format'
 import { ErrorNote, QueryView } from '@/shared/ui/states'
 import { QuestionInput } from './QuestionInput'
 import type { Attempt } from './types'
@@ -21,11 +22,15 @@ type Summary = {
   grade: number | null
   passed: boolean
   inProgress: boolean
+  opensAt: string | null
+  closesAt: string | null
 }
 
 export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; quizId: string; onGraded: () => void }) {
   const client = useQueryClient()
   const [attempt, setAttempt] = useState<Attempt | null>(null)
+  // Giờ lúc mở trang; server vẫn kiểm tra lại khi bắt đầu
+  const [now] = useState(() => Date.now())
   const summaryKey = ['quiz-summary', courseId, quizId]
   const summary = useQuery({ queryKey: summaryKey, queryFn: () => api<Summary>(`/courses/${courseId}/quizzes/${quizId}/summary`) })
   // Server trả lại lượt đang dở nếu có, nên bấm lại sau khi rớt mạng không mất bài
@@ -59,11 +64,23 @@ export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; qu
       <QueryView query={summary}>
         {(info) => {
           const left = info.attemptsAllowed - info.attemptsUsed
+          const notOpen = info.opensAt !== null && new Date(info.opensAt).getTime() > now
+          const closed = info.closesAt !== null && new Date(info.closesAt).getTime() < now
           return (
             <div className="space-y-3">
               <p>{info.questionCount} câu, {info.durationMinutes} phút, đạt từ {info.passPercent}%. Còn {Math.max(left, 0)}/{info.attemptsAllowed} lượt.</p>
+              {(info.opensAt || info.closesAt) && (
+                <p className="text-sm text-muted-foreground">
+                  {info.opensAt && `Mở lúc ${formatDateTime(info.opensAt)}. `}
+                  {info.closesAt && `Đóng lúc ${formatDateTime(info.closesAt)}, lượt đang làm cũng phải nộp trước giờ này.`}
+                </p>
+              )}
               {info.grade !== null && <p className="font-bold">Điểm của bạn: {info.grade}%, {info.passed ? 'đạt' : 'chưa đạt'}.</p>}
-              {info.inProgress || left > 0 ? (
+              {!info.inProgress && notOpen ? (
+                <p className="font-bold">Bài kiểm tra chưa mở.</p>
+              ) : !info.inProgress && closed ? (
+                <p className="font-bold">Bài kiểm tra đã đóng.</p>
+              ) : info.inProgress || left > 0 ? (
                 <Button onClick={() => start.mutate()} disabled={start.isPending}>
                   {info.inProgress ? 'Làm tiếp' : info.attemptsUsed > 0 ? 'Làm lại' : 'Bắt đầu làm bài'}
                 </Button>

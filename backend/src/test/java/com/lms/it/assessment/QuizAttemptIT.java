@@ -278,6 +278,30 @@ class QuizAttemptIT {
     }
 
     @Test
+    void aQuizCanOnlyBeStartedWhileItIsOpen() throws Exception {
+        var s = setup(2);
+        var api = s.api();
+        var quiz = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId();
+        var window = """
+                {"title":"Giữa kỳ","matrix":[{"topic":"MVC","difficulty":"EASY","count":1}],
+                 "durationMinutes":10,"maxAttempts":2,"passPercent":100,
+                 "scoringMode":"ALL_OR_NOTHING","gradePolicy":"HIGHEST","opensAt":"%s","closesAt":"%s"}""";
+        var now = java.time.Instant.now();
+        api.put(quiz, s.teacher().token(), window.formatted(now.plusSeconds(3600), now.plusSeconds(7200)))
+                .andExpect(status().isNoContent());
+        api.post(s.startPath(), s.student().token(), null).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_not_open"));
+        api.get(quiz + "/summary", s.student().token()).andExpect(jsonPath("$.opensAt").isNotEmpty());
+
+        // Còn 2 phút là đóng: lượt mới chỉ được làm đến giờ đóng dù bài cho 10 phút
+        var closes = now.plusSeconds(120);
+        api.put(quiz, s.teacher().token(), window.formatted(now.minusSeconds(60), closes)).andExpect(status().isNoContent());
+        String deadline = ApiTestClient.read(api.post(s.startPath(), s.student().token(), null)
+                .andExpect(status().isOk()), "$.deadline");
+        assertThat(java.time.Instant.parse(deadline)).isBeforeOrEqualTo(closes);
+    }
+
+    @Test
     void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
         var s = setup(1);
         var api = s.api();

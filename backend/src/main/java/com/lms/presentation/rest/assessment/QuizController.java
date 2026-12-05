@@ -47,11 +47,12 @@ class QuizController {
 
     record SummaryResponse(String title, int durationMinutes, int questionCount, int passPercent,
                            int attemptsAllowed, int attemptsUsed, Integer grade, boolean passed,
-                           boolean inProgress) {
+                           boolean inProgress, Instant opensAt, Instant closesAt) {
 
         static SummaryResponse of(TakeQuiz.Summary s) {
             return new SummaryResponse(s.title(), s.durationMinutes(), s.questionCount(), s.passPercent(),
-                    s.attemptsAllowed(), s.attemptsUsed(), s.grade(), s.passed(), s.inProgress());
+                    s.attemptsAllowed(), s.attemptsUsed(), s.grade(), s.passed(), s.inProgress(), s.opensAt(),
+                    s.closesAt());
         }
     }
 
@@ -89,13 +90,13 @@ class QuizController {
 
     record QuizRequest(String title, List<MatrixRowRequest> matrix, int durationMinutes, int maxAttempts,
                        int passPercent, ManageQuizzes.ScoringMode scoringMode,
-                       ManageQuizzes.GradePolicy gradePolicy) {
+                       ManageQuizzes.GradePolicy gradePolicy, Instant opensAt, Instant closesAt) {
 
         ManageQuizzes.Draft toDraft() {
             var rows = matrix == null ? null
                     : matrix.stream().map(r -> r == null ? null : r.toRow()).toList();
             return new ManageQuizzes.Draft(title, rows, durationMinutes, maxAttempts, passPercent,
-                    scoringMode, gradePolicy);
+                    scoringMode, gradePolicy, opensAt, closesAt);
         }
     }
 
@@ -122,14 +123,15 @@ class QuizController {
 
     record QuizResponse(UUID id, UUID courseId, String title, List<MatrixRowResponse> matrix,
                         int durationMinutes, int maxAttempts, int passPercent,
-                        ManageQuizzes.ScoringMode scoringMode, ManageQuizzes.GradePolicy gradePolicy) {
+                        ManageQuizzes.ScoringMode scoringMode, ManageQuizzes.GradePolicy gradePolicy,
+                        Instant opensAt, Instant closesAt) {
 
         static QuizResponse of(ManageQuizzes.Item q) {
             var rows = q.matrix().stream()
                     .map(r -> new MatrixRowResponse(r.topic(), r.difficulty(), r.count()))
                     .toList();
             return new QuizResponse(q.id(), q.courseId(), q.title(), rows, q.durationMinutes(),
-                    q.maxAttempts(), q.passPercent(), q.scoringMode(), q.gradePolicy());
+                    q.maxAttempts(), q.passPercent(), q.scoringMode(), q.gradePolicy(), q.opensAt(), q.closesAt());
         }
     }
 

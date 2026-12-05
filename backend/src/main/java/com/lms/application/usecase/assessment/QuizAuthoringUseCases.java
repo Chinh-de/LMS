@@ -159,7 +159,7 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
         var policy = draft.gradePolicy() == null ? null
                 : com.lms.domain.assessment.GradePolicy.valueOf(draft.gradePolicy().name());
         return new Quiz(id, courseId, draft.title(), matrix, draft.durationMinutes(),
-                draft.maxAttempts(), draft.passPercent(), scoring, policy);
+                draft.maxAttempts(), draft.passPercent(), scoring, policy, draft.opensAt(), draft.closesAt());
     }
 
     private static Item item(Quiz q) {
@@ -168,6 +168,6 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
                 .toList();
         return new Item(q.id(), q.courseId(), q.title(), matrix, q.durationMinutes(), q.maxAttempts(),
                 q.passPercent(), ScoringMode.valueOf(q.scoringMode().name()),
-                GradePolicy.valueOf(q.gradePolicy().name()));
+                GradePolicy.valueOf(q.gradePolicy().name()), q.opensAt(), q.closesAt());
     }
 }

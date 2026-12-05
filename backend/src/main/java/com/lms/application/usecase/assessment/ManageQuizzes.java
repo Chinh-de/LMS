@@ -2,6 +2,7 @@ package com.lms.application.usecase.assessment;
 
 import com.lms.application.usecase.assessment.ManageQuestionBank.Difficulty;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,11 +23,14 @@ public interface ManageQuizzes {
         }
     }
 
+    /** {@code opensAt}, {@code closesAt} null nghĩa là không giới hạn phía đó. */
     record Draft(String title, List<MatrixRow> matrix, int durationMinutes, int maxAttempts,
-                 int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy) {}
+                 int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy, Instant opensAt,
+                 Instant closesAt) {}
 
     record Item(UUID id, UUID courseId, String title, List<MatrixRow> matrix, int durationMinutes,
-                int maxAttempts, int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy) {}
+                int maxAttempts, int passPercent, ScoringMode scoringMode, GradePolicy gradePolicy,
+                Instant opensAt, Instant closesAt) {}
 
     UUID create(UUID actorId, UUID courseId, Draft draft);
 
