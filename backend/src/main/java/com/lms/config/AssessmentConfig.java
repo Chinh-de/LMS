@@ -33,6 +33,7 @@ import com.lms.application.usecase.assessment.QuestionBankUseCases;
 import com.lms.application.usecase.assessment.QuizAuthoringUseCases;
 import com.lms.application.api.assessment.QuizAccessPolicy;
 import com.lms.application.api.course.CourseMembershipQuery;
+import com.lms.application.api.course.QuizUsageQuery;
 import com.lms.application.shared.EventPublisher;
 import com.lms.application.shared.UnitOfWork;
 import com.lms.application.shared.TextGenerator;
@@ -57,9 +58,9 @@ class AssessmentConfig {
                                         AttemptRepository attempts,
                                         CourseMembershipQuery memberships, UserDirectory users,
                                         CourseStudents students, UnitOfWork unitOfWork,
-                                        EventPublisher publisher, Clock clock) {
+                                        EventPublisher publisher, Clock clock, QuizUsageQuery usage) {
         return new QuizAuthoringUseCases(quizzes, questions, attempts, memberships, users, students, unitOfWork,
-                publisher, clock);
+                publisher, clock, usage);
     }
 
     @Bean

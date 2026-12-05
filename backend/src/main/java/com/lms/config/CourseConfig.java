@@ -3,6 +3,7 @@ package com.lms.config;
 import com.lms.application.port.course.AssetUsage;
 import com.lms.application.api.course.QuizCatalog;
 import com.lms.application.api.course.QuizReadiness;
+import com.lms.application.api.course.QuizUsageQuery;
 import com.lms.application.usecase.course.publication.HasLessonsCheck;
 import com.lms.application.usecase.course.publication.QuizzesReadyCheck;
 import com.lms.application.port.course.CategoryStore;
@@ -89,6 +90,12 @@ class CourseConfig {
     ConfigureCourse courseSettingsUseCases(CourseRepository courses, CategoryStore categories,
                                            UnitOfWork unitOfWork, MediaAssetQuery assets) {
         return new CourseSettingsUseCases(courses, categories, unitOfWork, assets);
+    }
+
+    @Bean
+    QuizUsageQuery quizUsageQuery(AssetUsage usage) {
+        // Mã bài kiểm tra nằm trong nội dung bài học, tra giống mã file
+        return usage::isInAnyLessonContent;
     }
 
     @Bean

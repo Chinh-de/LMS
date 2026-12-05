@@ -42,4 +42,7 @@ public interface ManageQuizzes {
                          int grade, boolean passed) {}
 
     List<StudentResult> results(UUID actorId, UUID courseId, UUID quizId);
+
+    /** Chỉ xóa khi chưa bài học nào dùng và chưa ai làm, để không mất dữ liệu học viên. */
+    void delete(UUID actorId, UUID courseId, UUID quizId);
 }

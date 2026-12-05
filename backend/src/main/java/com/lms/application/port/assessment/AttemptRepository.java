@@ -28,6 +28,8 @@ public interface AttemptRepository {
     /** Lượt đã nộp của mọi học viên trong khóa, theo thứ tự lượt. */
     List<Attempt> findSubmittedInCourse(UUID courseId);
 
+    boolean existsForQuiz(UUID quizId);
+
     /** Lượt chưa nộp có deadline trước {@code cutoff}. */
     List<UUID> findOpenWithDeadlineBefore(Instant cutoff, int limit);
 }

@@ -218,6 +218,27 @@ class QuizAttemptIT {
     }
 
     @Test
+    void aQuizCanBeDeletedOnlyWhenNoLessonOrAttemptUsesIt() throws Exception {
+        var s = setup(1);
+        var api = s.api();
+        var base = "/api/v1/courses/" + s.courseId();
+        var quiz = base + "/quizzes/" + s.quizId();
+        String unused = ApiTestClient.read(api.post(base + "/quizzes", s.teacher().token(), quizBody(1, 1))
+                .andExpect(status().isCreated()), "$.id");
+
+        takeOnce(s);
+        api.delete(quiz, s.teacher().token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_in_use"));
+        api.delete(base + "/lessons/" + s.quizLessonId(), s.teacher().token()).andExpect(status().isNoContent());
+        api.delete(quiz, s.teacher().token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_has_attempts"));
+
+        api.delete(base + "/quizzes/" + unused, api.newInstructor().token()).andExpect(status().isForbidden());
+        api.delete(base + "/quizzes/" + unused, s.teacher().token()).andExpect(status().isNoContent());
+        api.get(base + "/quizzes", s.teacher().token()).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
     void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
         var s = setup(1);
         var api = s.api();

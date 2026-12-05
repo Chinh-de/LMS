@@ -7,6 +7,7 @@ import com.lms.kernel.PageResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -143,6 +144,12 @@ class AssignmentController {
     void submit(@PathVariable UUID assignmentId, @Valid @RequestBody SubmitRequest request) {
         var files = request.files().stream().map(f -> f == null ? null : f.toFile()).toList();
         assignments.submit(actor(), assignmentId, request.text(), files);
+    }
+
+    @DeleteMapping("/assignments/{assignmentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID assignmentId) {
+        assignments.delete(actor(), assignmentId);
     }
 
     @GetMapping("/assignments/{assignmentId}/students")

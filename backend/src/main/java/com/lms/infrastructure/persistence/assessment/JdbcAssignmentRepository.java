@@ -222,4 +222,16 @@ class JdbcAssignmentRepository implements AssignmentRepository, GradingInboxRead
                 }, assignmentId);
         return result;
     }
+
+    @Override
+    public boolean hasSubmissions(UUID assignmentId) {
+        return jdbc.queryForObject("select exists (select 1 from submissions where assignment_id = ?)",
+                Boolean.class, assignmentId);
+    }
+
+    @Override
+    public void delete(UUID assignmentId) {
+        jdbc.update("delete from extensions where assignment_id = ?", assignmentId);
+        jdbc.update("delete from assignments where id = ?", assignmentId);
+    }
 }

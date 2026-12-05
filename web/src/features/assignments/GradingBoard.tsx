@@ -6,7 +6,7 @@ import { formatDateTime } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Panel } from '@/shared/ui/layout'
 import { Markdown } from '@/shared/ui/markdown'
-import { Empty, QueryView } from '@/shared/ui/states'
+import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 import { AssignmentForm, type AssignmentDraft } from './AssignmentForm'
 import { AssignmentStudents } from './AssignmentStudents'
 import { SubmissionList } from './SubmissionList'
@@ -30,6 +30,10 @@ export function GradingBoard({ courseId, canAssign }: { courseId: string; canAss
     },
   })
   const creating = save.variables && !save.variables.id
+  const remove = useMutation({
+    mutationFn: (id: string) => api(`/assignments/${id}`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  })
 
   return (
     <div className="space-y-4">
@@ -39,6 +43,7 @@ export function GradingBoard({ courseId, canAssign }: { courseId: string; canAss
             onSave={(draft) => save.mutate({ draft })} />
         </Panel>
       )}
+      <ErrorNote error={remove.error} />
       <QueryView query={list} isEmpty={(d) => d.length === 0} empty={<Empty title="Chưa giao bài tập nào" />}>
         {(items) =>
           items.map((assignment) => (
@@ -48,7 +53,11 @@ export function GradingBoard({ courseId, canAssign }: { courseId: string; canAss
               actions={
                 <div className="flex flex-wrap gap-2">
                   {canAssign && editing !== assignment.id && (
-                    <Button variant="ghost" size="sm" onClick={() => { save.reset(); setEditing(assignment.id) }}>Sửa</Button>
+                    <>
+                      <Button variant="ghost" size="sm" onClick={() => { save.reset(); setEditing(assignment.id) }}>Sửa</Button>
+                      <Button variant="ghost" size="sm" disabled={remove.isPending}
+                        onClick={() => window.confirm(`Xóa bài tập "${assignment.title}"?`) && remove.mutate(assignment.id)}>Xóa</Button>
+                    </>
                   )}
                   <Button variant="outline" size="sm" aria-expanded={open === assignment.id} onClick={() => setOpen(open === assignment.id ? null : assignment.id)}>
                     {open === assignment.id ? 'Thu gọn' : 'Xem bài nộp'}

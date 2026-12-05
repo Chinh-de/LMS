@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -191,6 +192,12 @@ class QuizController {
     void update(@PathVariable UUID courseId, @PathVariable UUID quizId,
                 @RequestBody QuizRequest request) {
         authoring.update(actor(), courseId, quizId, request.toDraft());
+    }
+
+    @DeleteMapping("/courses/{courseId}/quizzes/{quizId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID courseId, @PathVariable UUID quizId) {
+        authoring.delete(actor(), courseId, quizId);
     }
 
     @GetMapping("/courses/{courseId}/quizzes/{quizId}/results")

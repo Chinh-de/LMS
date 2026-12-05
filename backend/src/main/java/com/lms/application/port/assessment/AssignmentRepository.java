@@ -36,6 +36,11 @@ public interface AssignmentRepository {
     /** Hạn riêng đã gia hạn của bài tập, theo học viên. */
     Map<UUID, Instant> extensionsOf(UUID assignmentId);
 
+    boolean hasSubmissions(UUID assignmentId);
+
+    /** Xóa bài tập cùng các lần gia hạn của nó. */
+    void delete(UUID assignmentId);
+
     /** Khóa dòng đến hết transaction: nộp lại và chấm cùng lúc phải xếp hàng. */
     Optional<Submission> findSubmissionForUpdate(UUID submissionId);
 

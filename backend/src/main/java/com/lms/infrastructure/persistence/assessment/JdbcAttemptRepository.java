@@ -116,4 +116,9 @@ class JdbcAttemptRepository implements AttemptRepository {
         var value = row.getTimestamp(column);
         return value == null ? null : value.toInstant();
     }
+
+    @Override
+    public boolean existsForQuiz(UUID quizId) {
+        return jdbc.queryForObject("select exists (select 1 from attempts where quiz_id = ?)", Boolean.class, quizId);
+    }
 }

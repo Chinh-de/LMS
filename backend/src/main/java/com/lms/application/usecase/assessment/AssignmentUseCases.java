@@ -89,6 +89,19 @@ public class AssignmentUseCases implements ManageAssignments {
     }
 
     @Override
+    public void delete(UUID actorId, UUID assignmentId) {
+        var assignment = assignment(assignmentId);
+        staff.requireInstructor(actorId, assignment.courseId());
+        unitOfWork.execute(() -> {
+            if (assignments.hasSubmissions(assignmentId)) {
+                throw new DomainException("assignment_has_submissions", "Đã có bài nộp nên không xóa được bài tập");
+            }
+            assignments.delete(assignmentId);
+            return null;
+        });
+    }
+
+    @Override
     public List<Item> list(UUID actorId, UUID courseId) {
         if (memberships.roleOf(actorId, courseId).isEmpty() && !students.isStudent(actorId, courseId)) {
             throw new ForbiddenException("not_in_course", "Bạn không thuộc khóa này");

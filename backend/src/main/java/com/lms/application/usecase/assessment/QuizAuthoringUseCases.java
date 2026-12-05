@@ -9,6 +9,7 @@ import com.lms.domain.assessment.Attempt;
 import com.lms.domain.assessment.Quiz;
 import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.api.course.CourseMembershipQuery;
+import com.lms.application.api.course.QuizUsageQuery;
 import com.lms.application.api.identity.UserDirectory;
 import com.lms.application.event.assessment.QuizRulesChanged;
 import com.lms.application.shared.EventPublisher;
@@ -36,11 +37,13 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     private final UnitOfWork unitOfWork;
     private final EventPublisher publisher;
     private final Clock clock;
+    private final QuizUsageQuery usage;
 
     public QuizAuthoringUseCases(QuizRepository quizzes, QuestionRepository questions, AttemptRepository attempts,
                                  CourseMembershipQuery memberships, UserDirectory users,
                                  CourseStudents students, UnitOfWork unitOfWork,
-                                 EventPublisher publisher, Clock clock) {
+                                 EventPublisher publisher, Clock clock, QuizUsageQuery usage) {
+        this.usage = usage;
         this.unitOfWork = unitOfWork;
         this.publisher = publisher;
         this.clock = clock;
@@ -108,6 +111,22 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
                             grade >= quiz.passPercent());
                 })
                 .toList();
+    }
+
+    @Override
+    public void delete(UUID actorId, UUID courseId, UUID quizId) {
+        staff.requireInstructor(actorId, courseId);
+        requireQuizInCourse(courseId, quizId);
+        unitOfWork.execute(() -> {
+            if (usage.isUsedByAnyLesson(quizId)) {
+                throw new DomainException("quiz_in_use", "Bài kiểm tra đang được bài học dùng, hãy gỡ khỏi bài học trước");
+            }
+            if (attempts.existsForQuiz(quizId)) {
+                throw new DomainException("quiz_has_attempts", "Đã có học viên làm bài kiểm tra này nên không xóa được");
+            }
+            quizzes.delete(quizId);
+            return null;
+        });
     }
 
     private void requireQuizInCourse(UUID courseId, UUID quizId) {

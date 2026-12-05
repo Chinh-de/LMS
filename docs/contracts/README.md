@@ -26,6 +26,7 @@ Event: xem `events.md`.
 | `CourseStatistics` | query | course | course | engagement |
 | `QuizCatalog` | SPI | course | assessment | course |
 | `QuizReadiness` | SPI | course | assessment | course |
+| `QuizUsageQuery` | SPI | course | assessment | course |
 | `MediaAssetQuery` | query | media | media | course, assessment |
 | `PublicImageLinks` | query | media | media | course |
 | `MediaUploadPolicy` | query | media | media | course |

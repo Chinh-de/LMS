@@ -59,4 +59,7 @@ public interface ManageAssignments {
     void grade(UUID actorId, UUID submissionId, int score, String comment);
 
     void undoGrade(UUID actorId, UUID submissionId);
+
+    /** Chỉ xóa khi chưa có bài nộp. */
+    void delete(UUID actorId, UUID assignmentId);
 }

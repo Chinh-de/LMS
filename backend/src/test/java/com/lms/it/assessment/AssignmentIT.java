@@ -195,6 +195,28 @@ class AssignmentIT {
     }
 
     @Test
+    void anAssignmentCanBeDeletedOnlyBeforeAnySubmission() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+        var student = api.newStudent();
+        api.post(base + "/enrollments", student.token(), null).andExpect(status().isCreated());
+        var due = Instant.now().plusSeconds(3600);
+        String used = ApiTestClient.read(api.post(base + "/assignments", teacher.token(), draft(10, due)), "$.id");
+        String unused = ApiTestClient.read(api.post(base + "/assignments", teacher.token(), draft(10, due)), "$.id");
+        api.put("/api/v1/assignments/" + used + "/submission", student.token(), "{\"text\":\"Bài\",\"files\":[]}")
+                .andExpect(status().isNoContent());
+
+        api.delete("/api/v1/assignments/" + used, teacher.token()).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("assignment_has_submissions"));
+        api.delete("/api/v1/assignments/" + unused, student.token()).andExpect(status().isForbidden());
+        api.delete("/api/v1/assignments/" + unused, teacher.token()).andExpect(status().isNoContent());
+
+        api.get(base + "/assignments", teacher.token()).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
     void anExtensionLetsOneStudentSubmitAfterTheDeadline() throws Exception {
         var api = new ApiTestClient(context);
         var teacher = api.newInstructor();

@@ -70,4 +70,10 @@ class JdbcQuizRepository implements QuizRepository {
                 }, quizId);
         return result;
     }
+
+    @Override
+    public void delete(UUID quizId) {
+        jdbc.update("delete from quiz_extra_attempts where quiz_id = ?", quizId);
+        jdbc.update("delete from quizzes where id = ?", quizId);
+    }
 }

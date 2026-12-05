@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import { Button } from '@/shared/ui/button'
 import { Panel } from '@/shared/ui/layout'
-import { Empty, QueryView } from '@/shared/ui/states'
+import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 import { GrantAttempts } from './GrantAttempts'
 import { QuizForm, type QuizDraft } from './QuizForm'
 import { QuizResults } from './QuizResults'
@@ -27,6 +27,10 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
     },
   })
   const creating = save.variables && !save.variables.id
+  const remove = useMutation({
+    mutationFn: (id: string) => api(`/courses/${courseId}/quizzes/${id}`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  })
 
   return (
     <div className="space-y-4">
@@ -36,6 +40,8 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
       </Panel>
       <QueryView query={list} isEmpty={(d) => d.length === 0} empty={<Empty title="Chưa có bài kiểm tra">Thêm câu hỏi vào ngân hàng, tạo bài kiểm tra, rồi gắn vào một bài học.</Empty>}>
         {(items) => (
+          <>
+          <ErrorNote error={remove.error} />
           <ul className="surface divide-y divide-border">
             {items.map((quiz) => (
               <li key={quiz.id} className="px-4 py-3">
@@ -52,6 +58,8 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
                         </p>
                       </div>
                       <Button variant="outline" size="sm" onClick={() => { save.reset(); setEditing(quiz.id) }}>Sửa</Button>
+                      <Button variant="ghost" size="sm" disabled={remove.isPending}
+                        onClick={() => window.confirm(`Xóa bài kiểm tra "${quiz.title}"?`) && remove.mutate(quiz.id)}>Xóa</Button>
                     </div>
                     <GrantAttempts courseId={courseId} quizId={quiz.id} />
                     <QuizResults courseId={courseId} quizId={quiz.id} maxAttempts={quiz.maxAttempts} />
@@ -60,6 +68,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
               </li>
             ))}
           </ul>
+          </>
         )}
       </QueryView>
     </div>

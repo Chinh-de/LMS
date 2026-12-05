@@ -24,4 +24,7 @@ public interface QuizRepository {
 
     /** Lượt cấp thêm của mọi học viên cho một bài kiểm tra. */
     Map<UUID, Integer> extraAttemptsOf(UUID quizId);
+
+    /** Xóa bài kiểm tra cùng các lượt cấp thêm của nó. */
+    void delete(UUID quizId);
 }
