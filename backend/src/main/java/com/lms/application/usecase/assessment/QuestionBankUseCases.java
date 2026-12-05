@@ -51,6 +51,14 @@ public class QuestionBankUseCases implements ManageQuestionBank {
                 found.page(), found.size(), found.total());
     }
 
+    @Override
+    public List<TopicCount> topics(UUID actorId, UUID courseId) {
+        staff.requireInstructor(actorId, courseId);
+        return questions.countByTopic(courseId).stream()
+                .map(c -> new TopicCount(c.topic(), Difficulty.valueOf(c.difficulty().name()), c.available()))
+                .toList();
+    }
+
     private void requireInCourse(UUID courseId, UUID questionId) {
         if (questions.findById(questionId).filter(q -> q.courseId().equals(courseId)).isEmpty()) {
             throw new NotFoundException("question_not_found", "Không tìm thấy câu hỏi");

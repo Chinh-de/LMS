@@ -93,4 +93,13 @@ class JdbcQuestionRepository implements QuestionRepository {
                 ROW, arguments.toArray());
         return new PageResult<>(items, page.page(), page.size(), total);
     }
+
+    @Override
+    public List<TopicCount> countByTopic(UUID courseId) {
+        return jdbc.query("""
+                select topic, difficulty, count(*) as available from questions where course_id = ?
+                group by topic, difficulty order by topic, difficulty""",
+                (row, index) -> new TopicCount(row.getString("topic"), Difficulty.valueOf(row.getString("difficulty")),
+                        row.getLong("available")), courseId);
+    }
 }

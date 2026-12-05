@@ -25,6 +25,7 @@ export function QuestionBank({ courseId, lessons, documents }: Props) {
       api(request.id ? `${base}/${request.id}` : base, { method: request.method, body: request.body }),
     onSuccess: () => {
       setEditing(null)
+      void client.invalidateQueries({ queryKey: ['question-topics', courseId] })
       return client.invalidateQueries({ queryKey: key })
     },
   })

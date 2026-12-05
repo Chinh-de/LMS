@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Panel } from '@/shared/ui/layout'
 import { Empty, ErrorNote, QueryView } from '@/shared/ui/states'
 import { GrantAttempts } from './GrantAttempts'
-import { QuizForm, type QuizDraft } from './QuizForm'
+import { QuizForm, type QuizDraft, type TopicCount } from './QuizForm'
 import { QuizResults } from './QuizResults'
 
 type Quiz = QuizDraft & { id: string }
@@ -17,6 +17,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
   const [createKey, setCreateKey] = useState(0)
   const key = ['quizzes', courseId]
   const list = useQuery({ queryKey: key, queryFn: () => api<Quiz[]>(`/courses/${courseId}/quizzes`) })
+  const topics = useQuery({ queryKey: ['question-topics', courseId], queryFn: () => api<TopicCount[]>(`/courses/${courseId}/questions/topics`) })
   const save = useMutation({
     mutationFn: ({ id, draft }: { id?: string; draft: QuizDraft }) =>
       api(id ? `/courses/${courseId}/quizzes/${id}` : `/courses/${courseId}/quizzes`, { method: id ? 'PUT' : 'POST', body: draft }),
@@ -35,7 +36,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
   return (
     <div className="space-y-4">
       <Panel title="Tạo bài kiểm tra">
-        <QuizForm key={createKey} submitLabel="Tạo bài kiểm tra" pending={save.isPending} error={creating ? save.error : null}
+        <QuizForm key={createKey} topics={topics.data ?? []} submitLabel="Tạo bài kiểm tra" pending={save.isPending} error={creating ? save.error : null}
           onSave={(draft) => save.mutate({ draft })} />
       </Panel>
       <QueryView query={list} isEmpty={(d) => d.length === 0} empty={<Empty title="Chưa có bài kiểm tra">Thêm câu hỏi vào ngân hàng, tạo bài kiểm tra, rồi gắn vào một bài học.</Empty>}>
@@ -46,7 +47,7 @@ export function QuizBuilder({ courseId }: { courseId: string }) {
             {items.map((quiz) => (
               <li key={quiz.id} className="px-4 py-3">
                 {editing === quiz.id ? (
-                  <QuizForm initial={quiz} submitLabel="Lưu thay đổi" pending={save.isPending} error={save.error}
+                  <QuizForm initial={quiz} topics={topics.data ?? []} submitLabel="Lưu thay đổi" pending={save.isPending} error={save.error}
                     onSave={(draft) => save.mutate({ id: quiz.id, draft })} onCancel={() => setEditing(null)} />
                 ) : (
                   <>

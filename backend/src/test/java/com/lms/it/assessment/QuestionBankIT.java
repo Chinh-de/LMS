@@ -26,6 +26,26 @@ class QuestionBankIT {
     }
 
     @Test
+    void topicsAreCountedByDifficultyForTheQuizMatrix() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var questions = "/api/v1/courses/" + course.courseId() + "/questions";
+        for (var level : new String[]{"EASY", "EASY", "HARD"}) {
+            api.post(questions, teacher.token(), """
+                    {"topic":"MVC","difficulty":"%s","type":"SHORT_ANSWER","text":"Viết tắt?",
+                     "acceptedAnswers":["x"]}""".formatted(level)).andExpect(status().isCreated());
+        }
+
+        api.get(questions + "/topics", api.newInstructor().token()).andExpect(status().isForbidden());
+        api.get(questions + "/topics", teacher.token())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.difficulty == 'EASY')].available").value(2))
+                .andExpect(jsonPath("$[?(@.difficulty == 'HARD')].available").value(1))
+                .andExpect(jsonPath("$[0].topic").value("MVC"));
+    }
+
+    @Test
     void instructorsManageTheBankAndStudentsNeverSeeIt() throws Exception {
         var api = new ApiTestClient(context);
         var teacher = api.newInstructor();
