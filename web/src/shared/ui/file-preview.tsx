@@ -14,11 +14,12 @@ type Props = {
 /** Xem trước ảnh, video; loại khác hiện tên và dung lượng. */
 export function FilePreview({ file, url, contentType, alt, onBroken }: Props) {
   const localUrl = useObjectUrl(file)
-  // Mỗi link chỉ xin lại một lần: file hỏng hẳn thì link mới cũng lỗi, không được lặp mãi
-  const reported = useRef<string | undefined>(undefined)
+  // Chỉ xin link mới một lần: file hỏng hẳn thì link mới (địa chỉ khác) cũng lỗi, không được lặp mãi.
+  // Bên gọi đổi key khi đổi file để đặt lại.
+  const reported = useRef(false)
   const broken = () => {
-    if (reported.current === url) return
-    reported.current = url
+    if (reported.current) return
+    reported.current = true
     onBroken?.()
   }
   const source = localUrl ?? url

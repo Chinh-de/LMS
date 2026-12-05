@@ -20,9 +20,10 @@ export function App() {
       }),
   )
   const [router] = useState(() => createBrowserRouter(routes))
+  // Gia hạn token trước khi hết hạn, để không bị đăng xuất giữa lúc làm bài
+  useEffect(() => keepSessionAlive(), [])
   // Đăng xuất hoặc hết phiên: xóa dữ liệu đã tải của người trước. Chỉ chạy lúc phiên vừa kết thúc,
   // nên không xóa mất dữ liệu khách đang tải
-  useEffect(() => keepSessionAlive(), [])
   useEffect(() => session.subscribe(() => {
     if (!session.token()) client.clear()
   }), [client])

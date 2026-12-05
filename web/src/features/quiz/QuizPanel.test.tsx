@@ -64,6 +64,12 @@ test('mở trang trước giờ mở thì tới giờ tự hiện nút làm bài
   vi.useRealTimers()
 })
 
+test('sắp đóng mà không đủ thời gian làm bài thì cảnh báo', async () => {
+  renderPanel({ closesAt: new Date(Date.now() + 5 * 60_000).toISOString() })
+
+  expect(await screen.findByText(/Chỉ còn 5 phút trước giờ đóng/)).toBeTruthy()
+})
+
 test('đã đóng thì không làm được nữa', async () => {
   renderPanel({ closesAt: new Date(Date.now() - 60_000).toISOString(), attemptsUsed: 1, grade: 50 })
 

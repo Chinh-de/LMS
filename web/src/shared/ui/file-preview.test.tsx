@@ -23,10 +23,11 @@ test('ảnh đã lưu hiện theo đường dẫn từ kho', () => {
 
 test('ảnh đã lưu lỗi tải thì xin link mới', () => {
   const onBroken = vi.fn()
-  render(<FilePreview url="https://kho/het-han.png" contentType="image/png" alt="Ảnh bìa" onBroken={onBroken} />)
+  const { rerender } = render(<FilePreview url="https://kho/het-han.png" contentType="image/png" alt="Ảnh bìa" onBroken={onBroken} />)
 
   fireEvent.error(screen.getByRole('img', { name: 'Ảnh bìa' }))
-  // File hỏng hẳn thì link mới cũng lỗi: không xin lại lần nữa cho cùng một link
+  // File hỏng hẳn thì link mới (địa chỉ khác) cũng lỗi: không xin lại lần nữa
+  rerender(<FilePreview url="https://kho/link-moi.png" contentType="image/png" alt="Ảnh bìa" onBroken={onBroken} />)
   fireEvent.error(screen.getByRole('img', { name: 'Ảnh bìa' }))
 
   expect(onBroken).toHaveBeenCalledTimes(1)

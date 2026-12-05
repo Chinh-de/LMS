@@ -73,17 +73,25 @@ export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; qu
         {(info) => {
           const left = info.attemptsAllowed - info.attemptsUsed
           const notOpen = info.opensAt !== null && new Date(info.opensAt).getTime() > now
-          const closed = info.closesAt !== null && new Date(info.closesAt).getTime() < now
+          // Đúng giờ đóng cũng là đã đóng, giống Quiz.requireOpen ở server
+          const closed = info.closesAt !== null && new Date(info.closesAt).getTime() <= now
+          const minutesLeft = info.closesAt === null ? null : Math.ceil((new Date(info.closesAt).getTime() - now) / 60_000)
+          const short = !closed && !info.inProgress && minutesLeft !== null && minutesLeft < info.durationMinutes
           return (
             <div className="space-y-3">
               <p>{info.questionCount} câu, {info.durationMinutes} phút, đạt từ {info.passPercent}%. Còn {Math.max(left, 0)}/{info.attemptsAllowed} lượt.</p>
               {(info.opensAt || info.closesAt) && (
                 <p className="text-sm text-muted-foreground">
                   {info.opensAt && `Mở lúc ${formatDateTime(info.opensAt)}. `}
-                  {info.closesAt && `Đóng lúc ${formatDateTime(info.closesAt)}, lượt đang làm cũng phải nộp trước giờ này.`}
+                  {info.closesAt && `Đóng lúc ${formatDateTime(info.closesAt)}; lượt bắt đầu sát giờ đóng chỉ được làm đến giờ đóng.`}
                 </p>
               )}
               {info.grade !== null && <p className="font-bold">Điểm của bạn: {info.grade}%, {info.passed ? 'đạt' : 'chưa đạt'}.</p>}
+              {short && (
+                <p role="alert" className="font-bold">
+                  Chỉ còn {minutesLeft} phút trước giờ đóng, ít hơn thời gian làm bài {info.durationMinutes} phút. Bắt đầu bây giờ vẫn tính một lượt.
+                </p>
+              )}
               {!info.inProgress && notOpen ? (
                 <p className="font-bold">Bài kiểm tra chưa mở.</p>
               ) : !info.inProgress && closed ? (

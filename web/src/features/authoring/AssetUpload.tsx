@@ -87,7 +87,7 @@ export function AssetUpload({ courseId, label, accept, assetId, onUploaded, onUp
             onChange={(e) => e.target.files?.[0] && choose(e.target.files[0])} />
         )}
       </Field>
-      <FilePreview file={picked} url={link.data} contentType={asset.data?.contentType} alt={label} onBroken={() => void link.refetch()} />
+      <FilePreview key={assetId} file={picked} url={link.data} contentType={asset.data?.contentType} alt={label} onBroken={() => void link.refetch()} />
       {upload.isPending ? (
         <ProgressBar percent={percent} label="Đang tải lên" />
       ) : (
