@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/shared/api/http'
-import { uploadFile } from '@/shared/api/media'
+import { openAsset, uploadFile } from '@/shared/api/media'
 import type { Attachment } from '@/shared/api/types'
 import { field } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { FilePreview } from '@/shared/ui/file-preview'
 import { Field, onSubmit, Textarea } from '@/shared/ui/form'
+import { Markdown } from '@/shared/ui/markdown'
 import { ErrorNote } from '@/shared/ui/states'
 
 /** Giới hạn của bài nộp, phải khớp với Submission ở backend. */
@@ -46,7 +47,18 @@ export function SubmissionForm({ courseId, assignmentId, work, onSubmitted }: Pr
   })
 
   if (overdue) {
-    return <p className="text-sm text-muted-foreground">Đã quá hạn nộp. Liên hệ giảng viên nếu bạn cần gia hạn.</p>
+    // Không nộp được nữa nhưng vẫn xem lại được bài đã nộp trong lúc chờ chấm
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">Đã quá hạn nộp. Liên hệ giảng viên nếu bạn cần gia hạn.</p>
+        {work.text && <Markdown>{work.text}</Markdown>}
+        <div className="flex flex-wrap gap-2">
+          {work.files.map((file) => (
+            <Button key={file.assetId} variant="outline" size="sm" onClick={() => void openAsset(file.assetId)}>{file.name}</Button>
+          ))}
+        </div>
+      </div>
+    )
   }
 
   function pick(picked: File[]) {

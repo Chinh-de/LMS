@@ -12,7 +12,7 @@ export function GrantAttempts({ courseId, quizId }: { courseId: string; quizId: 
   const grant = useMutation({
     mutationFn: (body: { email: string; extra: number }) =>
       api(`/courses/${courseId}/quizzes/${quizId}/extra-attempts`, { method: 'PUT', body }),
-    onSuccess: (_result, body) => setGranted(`Đã cấp ${body.extra} lượt cho ${body.email}.`),
+    onSuccess: (_result, body) => setGranted(`Đã cấp thêm ${body.extra} lượt cho ${body.email}, cộng với các lần cấp trước.`),
   })
 
   return (

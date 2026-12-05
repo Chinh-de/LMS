@@ -57,7 +57,11 @@ export function AssetUpload({ courseId, label, accept, assetId, onUploaded, onUp
     onSuccess: () => client.invalidateQueries({ queryKey: ['asset', assetId] }),
   })
 
-  useEffect(() => onUploadingChange?.(upload.isPending), [upload.isPending, onUploadingChange])
+  useEffect(() => {
+    onUploadingChange?.(upload.isPending)
+    // Ô tải bị gỡ giữa chừng (đổi sang YouTube) thì form cha không còn chờ nữa
+    return () => onUploadingChange?.(false)
+  }, [upload.isPending, onUploadingChange])
 
   function choose(file: File) {
     setPicked(file)

@@ -25,7 +25,8 @@ const NEW_ROW: MatrixRow = { topic: '', difficulty: 'EASY', count: 1 }
 
 type Props = {
   initial?: QuizDraft
-  topics: TopicCount[]
+  /** Chưa tải xong thì bỏ trống, form không chặn số câu. */
+  topics?: TopicCount[]
   submitLabel: string
   pending: boolean
   error: unknown
@@ -36,7 +37,9 @@ type Props = {
 /** Form tạo và sửa bài kiểm tra: thông số chung và ma trận đề. */
 export function QuizForm({ initial, topics, submitLabel, pending, error, onSave, onCancel }: Props) {
   const available = (row: MatrixRow) =>
-    topics.find((t) => t.topic === row.topic.trim() && t.difficulty === row.difficulty)?.available ?? 0
+    topics?.find((t) => t.topic === row.topic.trim() && t.difficulty === row.difficulty)?.available ?? 0
+  // Số câu trong ngân hàng chỉ để nhắc; server vẫn kiểm tra khi lưu
+  const maxCount = (row: MatrixRow) => (available(row) > 0 ? available(row) : 100)
   const listId = useId()
   const [rows, setRows] = useState<MatrixRow[]>(initial?.matrix ?? [NEW_ROW])
   const setRow = (index: number, values: Partial<MatrixRow>) => setRows(rows.map((r, i) => (i === index ? { ...r, ...values } : r)))
@@ -80,7 +83,7 @@ export function QuizForm({ initial, topics, submitLabel, pending, error, onSave,
       <fieldset className="space-y-2">
         <legend className="mb-1 font-bold">Ma trận đề: chủ đề, độ khó, số câu</legend>
         <datalist id={listId}>
-          {[...new Set(topics.map((t) => t.topic))].map((topic) => <option key={topic} value={topic} />)}
+          {[...new Set((topics ?? []).map((t) => t.topic))].map((topic) => <option key={topic} value={topic} />)}
         </datalist>
         {rows.map((row, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2">
@@ -88,8 +91,8 @@ export function QuizForm({ initial, topics, submitLabel, pending, error, onSave,
             <Select aria-label="Độ khó" className="w-auto" value={row.difficulty} onChange={(e) => setRow(i, { difficulty: e.target.value as Difficulty })}>
               {Object.entries(DIFFICULTY).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
-            <Input aria-label="Số câu" type="number" min={1} max={Math.max(available(row), 1)} className="w-20" value={row.count} onChange={(e) => setRow(i, { count: Number(e.target.value) })} required />
-            <span className={`text-sm ${row.count > available(row) ? 'text-destructive' : 'text-muted-foreground'}`}>có {available(row)} câu</span>
+            <Input aria-label="Số câu" type="number" min={1} max={maxCount(row)} className="w-20" value={row.count} onChange={(e) => setRow(i, { count: Number(e.target.value) })} required />
+            {topics && <span className={`text-sm ${row.count > available(row) ? 'text-destructive' : 'text-muted-foreground'}`}>có {available(row)} câu</span>}
             {rows.length > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Bỏ</Button>}
           </div>
         ))}

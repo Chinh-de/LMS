@@ -62,9 +62,11 @@ test('quá 5 file thì báo lỗi và không tải lên', () => {
   expect(uploadFile).not.toHaveBeenCalled()
 })
 
-test('quá hạn thì không nộp được và nói rõ lý do', () => {
-  renderForm([], new Date(Date.now() - 60_000).toISOString())
+test('quá hạn thì không nộp được nhưng vẫn xem được bài đã nộp', () => {
+  renderForm([{ assetId: 'old-1', name: 'a.pdf' }], new Date(Date.now() - 60_000).toISOString())
 
   expect(screen.getByText(/Đã quá hạn nộp/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Nộp/ })).toBeNull()
+  expect(screen.getByText('Bài cũ')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'a.pdf' })).toBeTruthy()
 })
