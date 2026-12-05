@@ -9,7 +9,10 @@ import com.lms.application.port.media.ProcessingQueue;
 import com.lms.application.port.media.VideoTranscoder;
 import com.lms.application.query.media.GetAsset;
 import com.lms.application.query.media.GetAssetQuery;
+import com.lms.application.api.media.DocumentTextQuery;
+import com.lms.application.query.media.DocumentTextReader;
 import com.lms.application.query.media.MediaAssetQueries;
+import com.lms.infrastructure.document.media.PdfBoxTextExtractor;
 import com.lms.application.usecase.media.CompleteUpload;
 import com.lms.application.usecase.media.CompleteUploadUseCase;
 import com.lms.application.usecase.media.IssuePlayback;
@@ -64,6 +67,11 @@ class MediaConfig {
                                            ProcessingQueue queue, MediaUploadPolicy policy,
                                            UnitOfWork unitOfWork) {
         return new RetryProcessingUseCase(assets, storage, queue, policy, unitOfWork);
+    }
+
+    @Bean
+    DocumentTextQuery documentTextQuery(MediaAssetRepository assets, MediaStorage storage) {
+        return new DocumentTextReader(assets, storage, new PdfBoxTextExtractor());
     }
 
     @Bean

@@ -15,6 +15,7 @@ import com.lms.application.api.course.TaughtCourses;
 import com.lms.application.api.identity.UserDirectory;
 import com.lms.application.query.assessment.CourseScoresQuery;
 import com.lms.application.query.assessment.QuizResultsQuery;
+import com.lms.application.api.media.DocumentTextQuery;
 import com.lms.application.api.media.MediaAssetQuery;
 import com.lms.application.api.assessment.CourseStudents;
 import com.lms.application.usecase.assessment.AssignmentUseCases;
@@ -87,8 +88,9 @@ class AssessmentConfig {
     }
 
     @Bean
-    DraftQuestions draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai) {
-        return new DraftQuestionsUseCase(memberships, ai);
+    DraftQuestions draftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai,
+                                         MediaAssetQuery assets, DocumentTextQuery documents) {
+        return new DraftQuestionsUseCase(memberships, ai, assets, documents);
     }
 
     @Bean

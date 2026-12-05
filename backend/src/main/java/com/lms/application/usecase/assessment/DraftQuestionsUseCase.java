@@ -4,6 +4,9 @@ import com.lms.application.usecase.assessment.ManageQuestionBank.Difficulty;
 import com.lms.application.usecase.assessment.ManageQuestionBank.QuestionType;
 import com.lms.domain.assessment.Question;
 import com.lms.application.api.course.CourseMembershipQuery;
+import com.lms.application.api.course.CourseRole;
+import com.lms.application.api.media.DocumentTextQuery;
+import com.lms.application.api.media.MediaAssetQuery;
 import com.lms.application.shared.TextGenerator;
 import com.lms.kernel.DomainException;
 
@@ -18,13 +21,22 @@ import java.util.UUID;
 public class DraftQuestionsUseCase implements DraftQuestions {
 
     private static final int MAX_COUNT = 10;
+    /** Giới hạn tài liệu gửi cho AI, giống ô tự nhập trên web. */
+    private static final int MAX_SOURCE = 20_000;
 
+    private final CourseMembershipQuery memberships;
     private final CourseStaff staff;
     private final TextGenerator ai;
+    private final MediaAssetQuery assets;
+    private final DocumentTextQuery documents;
 
-    public DraftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai) {
+    public DraftQuestionsUseCase(CourseMembershipQuery memberships, TextGenerator ai, MediaAssetQuery assets,
+                                 DocumentTextQuery documents) {
+        this.memberships = memberships;
         this.staff = new CourseStaff(memberships);
         this.ai = ai;
+        this.assets = assets;
+        this.documents = documents;
     }
 
     @Override
@@ -33,6 +45,7 @@ public class DraftQuestionsUseCase implements DraftQuestions {
         if (command.count() < 1 || command.count() > MAX_COUNT) {
             throw new DomainException("invalid_count", "Mỗi lần soạn từ 1 đến " + MAX_COUNT + " câu");
         }
+        var source = source(command);
         var instructions = "Bạn soạn câu hỏi kiểm tra bằng tiếng Việt cho giảng viên đại học. Soạn "
                 + command.count() + " câu mức " + command.difficulty() + " về chủ đề \"" + command.topic()
                 + "\", chỉ dựa trên tài liệu được đưa. Câu chọn một có đúng một đáp án đúng. Câu chọn "
@@ -40,7 +53,7 @@ public class DraftQuestionsUseCase implements DraftQuestions {
                 + "ngắn để options rỗng và liệt kê các đáp án chấp nhận. Các loại còn lại để "
                 + "acceptedAnswers rỗng.";
         var result = ai.generateObject(
-                new TextGenerator.Request(command.actorId(), instructions, command.sourceText()), schema());
+                new TextGenerator.Request(command.actorId(), instructions, source), schema());
         var drafts = new ArrayList<Draft>();
         for (var item : list(result.get("questions"))) {
             toDraft(command, item).ifPresent(drafts::add);
@@ -49,6 +62,40 @@ public class DraftQuestionsUseCase implements DraftQuestions {
             throw new DomainException("ai_no_usable_question", "AI không soạn được câu nào hợp lệ, hãy thử lại");
         }
         return drafts.stream().limit(command.count()).toList();
+    }
+
+    /** Ghép văn bản tự nhập với chữ trong tài liệu, sau khi kiểm tra quyền dùng từng tài liệu. */
+    private String source(Command command) {
+        command.assetIds().forEach(id -> requireUsableDocument(command.actorId(), command.courseId(), id));
+        var parts = new ArrayList<String>();
+        if (command.sourceText() != null && !command.sourceText().isBlank()) {
+            parts.add(command.sourceText().strip());
+        }
+        command.assetIds().forEach(id -> parts.add(documents.textOf(id)));
+        var source = String.join("\n\n", parts);
+        if (source.isEmpty()) {
+            throw new DomainException("source_required", "Hãy nhập tài liệu hoặc chọn file làm nguồn");
+        }
+        if (source.length() > MAX_SOURCE) {
+            throw new DomainException("source_too_long", "Tài liệu nguồn có " + source.length()
+                    + " ký tự, tối đa " + MAX_SOURCE + ". Hãy bớt file hoặc rút gọn đoạn văn");
+        }
+        return source;
+    }
+
+    /**
+     * Chỉ dùng tài liệu PDF của khóa này, hoặc của khóa mà người soạn là giảng viên (khóa nhân bản dùng lại
+     * file khóa gốc). Cùng một lỗi cho "không có" và "không có quyền", để không dò được mã file.
+     */
+    private void requireUsableDocument(UUID actorId, UUID courseId, UUID assetId) {
+        boolean usable = assets.find(assetId)
+                .filter(a -> a.usable() && !a.video() && !a.image())
+                .filter(a -> a.courseId().equals(courseId) || memberships.roleOf(actorId, a.courseId())
+                        .filter(role -> role == CourseRole.INSTRUCTOR).isPresent())
+                .isPresent();
+        if (!usable) {
+            throw new DomainException("asset_not_usable", "Không dùng được file này làm nguồn");
+        }
     }
 
     private static java.util.Optional<Draft> toDraft(Command command, Object raw) {

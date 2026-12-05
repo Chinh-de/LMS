@@ -23,7 +23,7 @@ class AssessmentAiController {
 
     record DraftRequest(@NotBlank @Size(max = 100) String topic,
                         @NotNull ManageQuestionBank.Difficulty difficulty, int count,
-                        @NotBlank @Size(max = 20_000) String sourceText) {}
+                        @Size(max = 20_000) String sourceText, @Size(max = 5) List<UUID> assetIds) {}
 
     record FeedbackResponse(String text) {}
 
@@ -51,7 +51,8 @@ class AssessmentAiController {
     @PostMapping("/courses/{courseId}/question-drafts")
     List<DraftResponse> draft(@PathVariable UUID courseId, @Valid @RequestBody DraftRequest request) {
         return drafts.execute(new DraftQuestions.Command(currentUser.require().id(), courseId,
-                request.topic().strip(), request.difficulty(), request.count(), request.sourceText()))
+                request.topic().strip(), request.difficulty(), request.count(), request.sourceText(),
+                request.assetIds() == null ? List.of() : request.assetIds()))
                 .stream().map(DraftResponse::of).toList();
     }
 
