@@ -22,9 +22,10 @@ import java.util.UUID;
 public class Course {
 
     private static final int MAX_ATTACHMENTS = 10;
+    private static final int MAX_TITLE = 200;
 
     private final UUID id;
-    private final String title;
+    private String title;
     private final List<Section> sections;
     private final List<Lesson> lessons;
     private final Map<UUID, MemberRole> members;
@@ -87,6 +88,14 @@ public class Course {
                     l.position(), l.content(), l.availableFrom(), l.attachments(), false));
         }
         return result;
+    }
+
+    public void rename(String newTitle) {
+        var name = newTitle.strip();
+        if (name.isEmpty() || name.length() > MAX_TITLE) {
+            throw new DomainException("invalid_title", "Tên khóa dài từ 1 đến " + MAX_TITLE + " ký tự");
+        }
+        title = name;
     }
 
     /** Phần giới thiệu khách xem được trước khi đăng ký. */

@@ -50,6 +50,20 @@ class CourseSettingsApiIT {
     }
 
     @Test
+    void onlyTheInstructorRenamesTheCourse() throws Exception {
+        var api = new ApiTestClient(context);
+        var teacher = api.newInstructor();
+        var course = CourseFixture.published(api, teacher, 1);
+        var base = "/api/v1/courses/" + course.courseId();
+
+        api.put(base + "/title", api.newInstructor().token(), "{\"title\":\"Khác\"}").andExpect(status().isForbidden());
+        api.put(base + "/title", teacher.token(), "{\"title\":\" \"}").andExpect(status().isBadRequest());
+        api.put(base + "/title", teacher.token(), "{\"title\":\"  Kiến trúc phần mềm \"}").andExpect(status().isNoContent());
+
+        api.get(base, teacher.token()).andExpect(jsonPath("$.title").value("Kiến trúc phần mềm"));
+    }
+
+    @Test
     void enrollmentCodeIsRequiredOnceEnabled() throws Exception {
         var api = new ApiTestClient(context);
         var teacher = api.newInstructor();

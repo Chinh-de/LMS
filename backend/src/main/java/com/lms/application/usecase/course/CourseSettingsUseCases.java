@@ -34,6 +34,12 @@ public class CourseSettingsUseCases implements ConfigureCourse {
     }
 
     @Override
+    public void rename(UUID actorId, UUID courseId, String title) {
+        // Trang học và danh mục đọc tên khóa lúc hiển thị, nên không cần phát event
+        change(actorId, courseId, course -> course.rename(title));
+    }
+
+    @Override
     public void categorize(UUID actorId, UUID courseId, UUID categoryId, String subject) {
         change(actorId, courseId, course -> {
             if (categoryId != null && !categories.exists(categoryId)) {

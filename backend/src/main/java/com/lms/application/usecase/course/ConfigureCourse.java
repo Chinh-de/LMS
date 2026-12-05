@@ -6,6 +6,8 @@ import java.util.UUID;
 public interface ConfigureCourse {
 
     /** {@code subject} bằng null nghĩa là giữ môn đang có. */
+    void rename(UUID actorId, UUID courseId, String title);
+
     void categorize(UUID actorId, UUID courseId, UUID categoryId, String subject);
 
     void describe(UUID actorId, UUID courseId, String summary, String description);

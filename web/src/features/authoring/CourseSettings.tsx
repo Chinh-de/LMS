@@ -23,6 +23,15 @@ export function CourseSettings({ course }: { course: CourseTree }) {
   return (
     <div className="space-y-4">
       <ErrorNote error={change.error ?? copy.error} />
+      <Panel title="Tên khóa">
+        <form className="flex flex-wrap items-end gap-3"
+          onSubmit={onSubmit((data) => change.mutate({ path: '/title', method: 'PUT', body: { title: field(data, 'title') } }))}>
+          <div className="min-w-60 flex-1">
+            <TextField key={course.title} label="Tên khóa học" name="title" maxLength={200} defaultValue={course.title} required />
+          </div>
+          <Button type="submit" variant="outline" disabled={change.isPending}>Đổi tên</Button>
+        </form>
+      </Panel>
       <CourseIntroForm course={course} change={change} />
       <Panel title="Phân loại">
         <Field label="Danh mục">
