@@ -95,6 +95,11 @@ export function MyCourses() {
                           Tải chứng chỉ
                         </Button>
                       )}
+                      {item.completed && (
+                        <Button asChild variant="ghost" size="sm">
+                          <Link to={`/certificates?code=${item.enrollmentId}`}>Link kiểm tra chứng chỉ</Link>
+                        </Button>
+                      )}
                     </div>
                   </CardContent>
                 </Card>

@@ -256,6 +256,14 @@
             "header": [],
             "url": "{{api}}/courses?subject=Toán"
           }
+        },
+        {
+          "name": "Kiểm tra mã chứng chỉ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/certificates/{{enrollment}}"
+          }
         }
       ]
     },

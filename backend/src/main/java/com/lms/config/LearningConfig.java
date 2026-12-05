@@ -9,7 +9,6 @@ import com.lms.application.api.identity.UserDirectory;
 import com.lms.application.api.identity.UserPermissions;
 import com.lms.application.api.course.CourseMembershipQuery;
 import com.lms.application.query.learning.CertificateQuery;
-import com.lms.application.query.learning.DownloadCertificate;
 import com.lms.infrastructure.learning.PdfBoxCertificateRenderer;
 import com.lms.application.api.course.CourseSummaryQuery;
 import com.lms.application.api.assessment.QuizResults;
@@ -125,7 +124,7 @@ class LearningConfig {
     }
 
     @Bean
-    DownloadCertificate downloadCertificate(EnrollmentRepository enrollments, CourseSummaryQuery courses,
+    CertificateQuery certificates(EnrollmentRepository enrollments, CourseSummaryQuery courses,
                                             UserDirectory users) {
         return new CertificateQuery(enrollments, courses, users, new PdfBoxCertificateRenderer());
     }
