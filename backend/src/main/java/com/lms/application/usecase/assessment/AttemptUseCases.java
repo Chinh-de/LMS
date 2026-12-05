@@ -50,6 +50,8 @@ public class AttemptUseCases implements TakeQuiz {
     public Summary summary(UUID studentId, UUID courseId, UUID quizId) {
         requireAccess(studentId, courseId, quizId);
         var quiz = quiz(quizId);
+        // Lượt đã hết giờ được nộp trước, để không mời "làm tiếp" một lượt không còn làm được
+        submitOverdue(attempts.findByStudent(studentId, quizId, courseId));
         var taken = attempts.findByStudent(studentId, quizId, courseId);
         var scores = taken.stream().flatMap(a -> a.scorePercent().stream()).toList();
         Integer grade = scores.isEmpty() ? null : quiz.gradePolicy().gradeOf(scores);

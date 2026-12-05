@@ -19,7 +19,7 @@ public interface QuizRepository {
     /** Số lượt cấp thêm cho một học viên, 0 nếu chưa cấp. */
     int extraAttempts(UUID quizId, UUID studentId);
 
-    /** Ghi đè số lượt cấp thêm của học viên. */
+    /** Đặt tổng số lượt cấp thêm của học viên. */
     void grantAttempts(UUID quizId, UUID studentId, int extra);
 
     /** Lượt cấp thêm của mọi học viên cho một bài kiểm tra. */

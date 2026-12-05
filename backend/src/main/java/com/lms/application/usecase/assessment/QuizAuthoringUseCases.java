@@ -80,15 +80,16 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     public void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra) {
         staff.requireInstructor(actorId, courseId);
         requireQuizInCourse(courseId, quizId);
-        if (extra < 1 || extra > MAX_EXTRA_ATTEMPTS) {
-            throw new DomainException("invalid_extra_attempts",
-                    "Số lượt cấp thêm từ 1 đến " + MAX_EXTRA_ATTEMPTS);
-        }
         var student = users.findActiveByEmail(studentEmail)
                 .filter(user -> students.isStudent(user.id(), courseId))
                 // Cùng một lỗi cho "không có tài khoản" và "không học khóa", để không dò được email
                 .orElseThrow(() -> new DomainException("not_a_student", "Người này không học khóa này"));
-        quizzes.grantAttempts(quizId, student.id(), extra);
+        int total = quizzes.extraAttempts(quizId, student.id()) + extra;
+        if (extra < 1 || total > MAX_EXTRA_ATTEMPTS) {
+            throw new DomainException("invalid_extra_attempts",
+                    "Mỗi lần cấp ít nhất 1 lượt, tổng lượt cấp thêm tối đa " + MAX_EXTRA_ATTEMPTS);
+        }
+        quizzes.grantAttempts(quizId, student.id(), total);
     }
 
     @Override

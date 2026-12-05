@@ -1,6 +1,7 @@
 package com.lms.application.usecase.learning;
 
 import com.lms.application.api.assessment.QuizResults;
+import com.lms.application.api.course.CourseAssetUsageQuery;
 import com.lms.application.api.course.CourseOutline;
 import com.lms.application.api.course.CourseOutlineQuery;
 import com.lms.application.api.course.LessonContentQuery;
@@ -29,6 +30,7 @@ public class RefreshCompletionsUseCase implements RefreshCompletions {
     private final CourseOutlineQuery outlines;
     private final LessonContentQuery contents;
     private final QuizResults quizResults;
+    private final CourseAssetUsageQuery usage;
     private final IdempotentConsumer consumer;
     private final UnitOfWork unitOfWork;
     private final EventPublisher publisher;
@@ -36,12 +38,14 @@ public class RefreshCompletionsUseCase implements RefreshCompletions {
 
     public RefreshCompletionsUseCase(EnrollmentRepository enrollments, CourseOutlineQuery outlines,
                                      LessonContentQuery contents, QuizResults quizResults,
+                                     CourseAssetUsageQuery usage,
                                      IdempotentConsumer consumer, UnitOfWork unitOfWork,
                                      EventPublisher publisher, Clock clock) {
         this.enrollments = enrollments;
         this.outlines = outlines;
         this.contents = contents;
         this.quizResults = quizResults;
+        this.usage = usage;
         this.consumer = consumer;
         this.unitOfWork = unitOfWork;
         this.publisher = publisher;
@@ -53,6 +57,19 @@ public class RefreshCompletionsUseCase implements RefreshCompletions {
         unitOfWork.execute(() -> {
             consumer.runOnce(command.eventId(), "learning.refresh-completions",
                     () -> refresh(command.courseId()));
+            return null;
+        });
+    }
+
+    @Override
+    public void execute(QuizCommand command) {
+        unitOfWork.execute(() -> {
+            // Mã bài kiểm tra nằm trong nội dung bài học, nên tra được như mã file
+            consumer.runOnce(command.eventId(), "learning.refresh-quiz-courses",
+                    () -> usage.publishedLessonsUsing(command.quizId()).stream()
+                            .map(CourseAssetUsageQuery.LessonUsage::courseId)
+                            .distinct()
+                            .forEach(this::refresh));
             return null;
         });
     }

@@ -99,10 +99,11 @@ class LearningConfig {
     RefreshCompletions refreshCompletions(EnrollmentRepository enrollments,
                                           CourseOutlineQuery outlines,
                                           LessonContentQuery contents, QuizResults quizResults,
+                                          CourseAssetUsageQuery usage,
                                           IdempotentConsumer consumer,
                                           UnitOfWork unitOfWork,
                                           EventPublisher publisher, Clock clock) {
-        return new RefreshCompletionsUseCase(enrollments, outlines, contents, quizResults, consumer,
+        return new RefreshCompletionsUseCase(enrollments, outlines, contents, quizResults, usage, consumer,
                 unitOfWork, publisher, clock);
     }
 

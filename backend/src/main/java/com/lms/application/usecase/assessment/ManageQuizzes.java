@@ -34,7 +34,7 @@ public interface ManageQuizzes {
 
     List<Item> list(UUID actorId, UUID courseId);
 
-    /** Cấp thêm lượt cho một học viên của khóa, ghi đè lần cấp trước. */
+    /** Cấp thêm lượt cho một học viên của khóa, cộng dồn với các lần cấp trước. */
     void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra);
 
     /** Học viên đã làm bài ít nhất một lượt, với điểm theo cách tính của bài. */
