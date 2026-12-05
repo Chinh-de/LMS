@@ -4,6 +4,7 @@ import { api } from '@/shared/api/http'
 import type { LessonType } from '@/shared/api/types'
 import { Button } from '@/shared/ui/button'
 import { Field, onSubmit, Select, Textarea, TextField } from '@/shared/ui/form'
+import { Markdown } from '@/shared/ui/markdown'
 import { AssetUpload } from './AssetUpload'
 
 export type LessonDraft = { title: string; type: LessonType; data: Record<string, string> }
@@ -24,6 +25,7 @@ export function LessonForm({ courseId, initial, pending, onSave }: Props) {
   const set = (values: Record<string, string>) => setData((previous) => ({ ...previous, ...values }))
   const source = data.source ?? 'UPLOAD'
   const [uploading, setUploading] = useState(false)
+  const [preview, setPreview] = useState(false)
   // Video tải lên và tài liệu chưa có file thì chưa lưu được
   const needsFile = type === 'DOCUMENT' || (type === 'VIDEO' && source === 'UPLOAD')
   const missingFile = needsFile && !data.assetId
@@ -59,9 +61,15 @@ export function LessonForm({ courseId, initial, pending, onSave }: Props) {
         </Field>
       )}
       {type === 'ARTICLE' && (
-        <Field label="Nội dung (Markdown)">
-          {(id) => <Textarea id={id} className="min-h-40" value={data.markdown ?? ''} onChange={(e) => set({ markdown: e.target.value })} required />}
-        </Field>
+        <>
+          <Field label="Nội dung (Markdown)">
+            {(id) => <Textarea id={id} className="min-h-40" value={data.markdown ?? ''} onChange={(e) => set({ markdown: e.target.value })} required />}
+          </Field>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={preview} onClick={() => setPreview(!preview)}>
+            {preview ? 'Ẩn xem trước' : 'Xem trước như học viên thấy'}
+          </Button>
+          {preview && <Markdown className="rounded-md border border-border bg-background p-3">{data.markdown ?? ''}</Markdown>}
+        </>
       )}
       {type === 'VIDEO' && (
         <>

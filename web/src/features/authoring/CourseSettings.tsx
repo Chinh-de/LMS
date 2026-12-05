@@ -23,6 +23,7 @@ export function CourseSettings({ course }: { course: CourseTree }) {
   return (
     <div className="space-y-4">
       <ErrorNote error={change.error ?? copy.error} />
+      {change.isSuccess && <p role="status" className="text-sm">Đã lưu thay đổi.</p>}
       <Panel title="Tên khóa">
         <form className="flex flex-wrap items-end gap-3"
           onSubmit={onSubmit((data) => change.mutate({ path: '/title', method: 'PUT', body: { title: field(data, 'title') } }))}>

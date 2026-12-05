@@ -12,6 +12,9 @@ import { moved, useCourseChange } from './useCourseTree'
 export function ContentEditor({ course }: { course: CourseTree }) {
   const change = useCourseChange(course.id)
   const [adding, setAdding] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const moveSection = (index: number, delta: number) =>
+    change.mutate({ path: '/sections/order', method: 'PUT', body: { ids: moved(sectionIds, index, delta) } })
   const sectionIds = course.sections.map((s) => s.id)
 
   return (
@@ -24,23 +27,33 @@ export function ContentEditor({ course }: { course: CourseTree }) {
           actions={
             <div className="flex flex-wrap gap-1">
               {sectionIndex > 0 && (
-                <Button variant="ghost" size="sm" onClick={() => change.mutate({ path: '/sections/order', method: 'PUT', body: { ids: moved(sectionIds, sectionIndex, -1) } })}>Đưa lên</Button>
+                <Button variant="ghost" size="sm" aria-label={`Đưa ${section.title} lên`} onClick={() => moveSection(sectionIndex, -1)}>Đưa lên</Button>
               )}
-              <Button variant="ghost" size="sm" onClick={() => {
-                const title = window.prompt('Tên chương', section.title)?.trim()
-                if (title) change.mutate({ path: `/sections/${section.id}`, method: 'PUT', body: { title } })
-              }}>Đổi tên</Button>
+              {sectionIndex < sectionIds.length - 1 && (
+                <Button variant="ghost" size="sm" aria-label={`Đưa ${section.title} xuống`} onClick={() => moveSection(sectionIndex, 1)}>Đưa xuống</Button>
+              )}
+              <Button variant="ghost" size="sm" aria-label={`Đổi tên ${section.title}`} onClick={() => setRenaming(section.id)}>Đổi tên</Button>
               <Button variant="ghost" size="sm" onClick={() => window.confirm(`Xóa chương "${section.title}" và các bài trong đó?`) && change.mutate({ path: `/sections/${section.id}`, method: 'DELETE' })}>Xóa chương</Button>
             </div>
           }
         >
+          {renaming === section.id && (
+            <form className="mb-3 flex flex-wrap items-end gap-2"
+              onSubmit={onSubmit((data) => change.mutate(
+                { path: `/sections/${section.id}`, method: 'PUT', body: { title: field(data, 'sectionTitle') } },
+                { onSuccess: () => setRenaming(null) },
+              ))}>
+              <div className="min-w-60 flex-1"><TextField label="Tên chương" name="sectionTitle" maxLength={200} defaultValue={section.title} required /></div>
+              <Button type="submit" variant="outline" size="sm" disabled={change.isPending}>Lưu tên</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)}>Hủy</Button>
+            </form>
+          )}
           <ul className="divide-y divide-border">
             {section.lessons.map((lesson, index) => (
               <LessonRow
                 key={lesson.id}
                 courseId={course.id}
                 lesson={lesson}
-                change={change}
                 isFirst={index === 0}
                 isLast={index === section.lessons.length - 1}
                 onMove={(delta) => change.mutate({ path: `/sections/${section.id}/lessons/order`, method: 'PUT', body: { ids: moved(section.lessons.map((l) => l.id), index, delta) } })}

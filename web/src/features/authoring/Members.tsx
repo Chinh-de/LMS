@@ -41,7 +41,7 @@ export function Members({ courseId }: { courseId: string }) {
                 <span className="min-w-0 flex-1 break-words">
                   {member.displayName} ({member.email}), {ROLE[member.role]}
                 </span>
-                <Button variant="ghost" size="sm" onClick={() => change.mutate({ path: `/${member.userId}`, method: 'DELETE' })}>Gỡ</Button>
+                <Button variant="ghost" size="sm" onClick={() => window.confirm(`Gỡ ${member.displayName} khỏi khóa?`) && change.mutate({ path: `/${member.userId}`, method: 'DELETE' })}>Gỡ</Button>
               </li>
             ))}
           </ul>

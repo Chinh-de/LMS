@@ -4,15 +4,15 @@ import type { CourseTree } from '@/shared/api/types'
 import { fromLocalInput, toLocalInput } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { TextField } from '@/shared/ui/form'
+import { ErrorNote } from '@/shared/ui/states'
 import { AssetUpload } from './AssetUpload'
 import { LessonForm } from './LessonForm'
-import type { useCourseChange } from './useCourseTree'
+import { useCourseChange } from './useCourseTree'
 
 type Lesson = CourseTree['sections'][number]['lessons'][number]
 type Props = {
   courseId: string
   lesson: Lesson
-  change: ReturnType<typeof useCourseChange>
   onMove: (delta: number) => void
   isFirst: boolean
   isLast: boolean
@@ -20,8 +20,11 @@ type Props = {
 
 const TYPE = { VIDEO: 'Video', ARTICLE: 'Bài đọc', DOCUMENT: 'Tài liệu', QUIZ: 'Kiểm tra' }
 
-export function LessonRow({ courseId, lesson, change, onMove, isFirst, isLast }: Props) {
+export function LessonRow({ courseId, lesson, onMove, isFirst, isLast }: Props) {
+  // Mỗi bài một mutation riêng để lỗi và trạng thái "đã lưu" hiện ngay tại bài đó
+  const change = useCourseChange(courseId)
   const [panel, setPanel] = useState<'edit' | 'settings' | null>(null)
+  const [opensAt, setOpensAt] = useState(toLocalInput(lesson.availableFrom))
   const configure = (availableFrom: string | null, attachments: Lesson['attachments']) =>
     change.mutate({ path: `/lessons/${lesson.id}/settings`, method: 'PUT', body: { availableFrom, attachments } })
 
@@ -35,8 +38,10 @@ export function LessonRow({ courseId, lesson, change, onMove, isFirst, isLast }:
         <Button variant="ghost" size="icon" aria-label={`Đưa ${lesson.title} xuống`} disabled={isLast} onClick={() => onMove(1)}><ArrowDownIcon aria-hidden /></Button>
         <Button variant="outline" size="sm" aria-expanded={panel === 'edit'} onClick={() => setPanel(panel === 'edit' ? null : 'edit')}>Sửa</Button>
         <Button variant="outline" size="sm" aria-expanded={panel === 'settings'} onClick={() => setPanel(panel === 'settings' ? null : 'settings')}>Lịch mở và tài liệu</Button>
-        <Button variant="ghost" size="sm" onClick={() => window.confirm(`Xóa bài "${lesson.title}"?`) && change.mutate({ path: `/lessons/${lesson.id}`, method: 'DELETE' })}>Xóa</Button>
+        <Button variant="ghost" size="sm" aria-label={`Xóa ${lesson.title}`} onClick={() => window.confirm(`Xóa bài "${lesson.title}"?`) && change.mutate({ path: `/lessons/${lesson.id}`, method: 'DELETE' })}>Xóa</Button>
       </div>
+      <ErrorNote error={change.error} />
+      {change.isSuccess && panel === 'settings' && <p role="status" className="text-sm">Đã lưu.</p>}
       {panel === 'edit' && (
         <LessonForm
           courseId={courseId}
@@ -47,12 +52,11 @@ export function LessonRow({ courseId, lesson, change, onMove, isFirst, isLast }:
       )}
       {panel === 'settings' && (
         <div className="space-y-3 rounded-md border border-border bg-muted p-4">
-          <TextField
-            label="Chỉ mở từ thời điểm (để trống là mở ngay)"
-            type="datetime-local"
-            defaultValue={toLocalInput(lesson.availableFrom)}
-            onBlur={(e) => configure(fromLocalInput(e.target.value), lesson.attachments)}
-          />
+          <div className="flex flex-wrap items-end gap-2">
+            <TextField label="Chỉ mở từ thời điểm (để trống là mở ngay)" type="datetime-local" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
+            <Button type="button" variant="outline" size="sm" disabled={change.isPending}
+              onClick={() => configure(fromLocalInput(opensAt), lesson.attachments)}>Lưu lịch mở</Button>
+          </div>
           <ul className="space-y-1">
             {lesson.attachments.map((file) => (
               <li key={file.assetId} className="flex items-center gap-2">
