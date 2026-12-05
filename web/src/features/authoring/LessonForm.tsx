@@ -23,6 +23,10 @@ export function LessonForm({ courseId, initial, pending, onSave }: Props) {
   const [data, setData] = useState<Record<string, string>>(initial?.data ?? {})
   const set = (values: Record<string, string>) => setData((previous) => ({ ...previous, ...values }))
   const source = data.source ?? 'UPLOAD'
+  const [uploading, setUploading] = useState(false)
+  // Video tải lên và tài liệu chưa có file thì chưa lưu được
+  const needsFile = type === 'DOCUMENT' || (type === 'VIDEO' && source === 'UPLOAD')
+  const missingFile = needsFile && !data.assetId
   const quizzes = useQuery({
     queryKey: ['quizzes', courseId],
     queryFn: () => api<{ id: string; title: string }[]>(`/courses/${courseId}/quizzes`),
@@ -72,12 +76,12 @@ export function LessonForm({ courseId, initial, pending, onSave }: Props) {
           {source === 'YOUTUBE' ? (
             <TextField label="Đường dẫn hoặc mã video YouTube" value={data.youtubeId ?? ''} onChange={(e) => set({ youtubeId: e.target.value })} required />
           ) : (
-            <AssetUpload courseId={courseId} label="File MP4" accept="video/mp4" assetId={data.assetId ?? ''} onUploaded={(assetId) => set({ assetId })} />
+            <AssetUpload courseId={courseId} label="File MP4" accept="video/mp4" assetId={data.assetId ?? ''} onUploaded={(assetId) => set({ assetId })} onUploadingChange={setUploading} />
           )}
         </>
       )}
       {type === 'DOCUMENT' && (
-        <AssetUpload courseId={courseId} label="File PDF hoặc ảnh" accept="application/pdf,image/png,image/jpeg" assetId={data.assetId ?? ''} onUploaded={(assetId) => set({ assetId })} />
+        <AssetUpload courseId={courseId} label="File PDF hoặc ảnh" accept="application/pdf,image/png,image/jpeg" assetId={data.assetId ?? ''} onUploaded={(assetId) => set({ assetId })} onUploadingChange={setUploading} />
       )}
       {type === 'QUIZ' && (
         <Field label="Bài kiểm tra" hint="Tạo bài kiểm tra ở tab Kiểm tra trước.">
@@ -89,7 +93,10 @@ export function LessonForm({ courseId, initial, pending, onSave }: Props) {
           )}
         </Field>
       )}
-      <Button type="submit" disabled={pending}>Lưu bài</Button>
+      {missingFile && !uploading && <p className="text-sm text-muted-foreground">Chọn file để lưu bài.</p>}
+      <Button type="submit" disabled={pending || uploading || missingFile}>
+        {uploading ? 'Đang tải file lên' : 'Lưu bài'}
+      </Button>
     </form>
   )
 }
