@@ -86,8 +86,8 @@ public class QuizzesReadyCheck extends PublicationCheck {
 ```java
 // Điều kiện rẻ đứng trước; thêm điều kiện mới là nối thêm một mắt xích
 var checks = new HasLessonsCheck()
-                .then(new VideosReadyCheck(lessonTypes, media))
-                .then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
+        .then(new VideosReadyCheck(lessonTypes, media))
+        .then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
 ```
 
 ### 4. Client chỉ gọi đầu chuỗi

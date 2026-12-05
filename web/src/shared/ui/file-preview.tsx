@@ -7,16 +7,18 @@ type Props = {
   url?: string
   contentType?: string
   alt: string
+  /** Ảnh đã lưu không tải được, thường vì link hết hạn. */
+  onBroken?: () => void
 }
 
 /** Xem trước ảnh, video; loại khác hiện tên và dung lượng. */
-export function FilePreview({ file, url, contentType, alt }: Props) {
+export function FilePreview({ file, url, contentType, alt, onBroken }: Props) {
   const localUrl = useObjectUrl(file)
   const source = localUrl ?? url
   const type = file?.type ?? contentType ?? ''
 
   if (source && type.startsWith('image/')) {
-    return <img src={source} alt={alt} className="aspect-video w-full max-w-md rounded-md border border-border object-cover" />
+    return <img src={source} alt={alt} onError={onBroken} className="aspect-video w-full max-w-md rounded-md border border-border object-cover" />
   }
   if (localUrl && type.startsWith('video/')) {
     // Chỉ xem trước file trên máy; video đã lưu cần chuyển mã nên phát ở trang học

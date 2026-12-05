@@ -20,6 +20,9 @@ type Props = {
 
 type Asset = { status: AssetStatus; fileName: string; contentType: string }
 
+/** Ngắn hơn hạn 5 phút của link tải ở backend (IssuePlaybackUseCase.DOWNLOAD_TTL). */
+const LINK_REFRESH_MS = 4 * 60 * 1000
+
 const STATUS = { PENDING_UPLOAD: 'Chờ tải lên', PROCESSING: 'Đang chuyển mã video', READY: 'File đã sẵn sàng', FAILED: 'Xử lý thất bại' }
 
 /** Chọn file là xem trước và tải lên ngay; video hiện trạng thái chuyển mã cho đến khi sẵn sàng. */
@@ -45,8 +48,9 @@ export function AssetUpload({ courseId, label, accept, assetId, onUploaded, onUp
     queryKey: ['asset-url', assetId],
     queryFn: () => assetUrl(assetId),
     enabled: savedImage,
-    // Đường dẫn ký có hạn, nên không giữ quá lâu
-    staleTime: 5 * 60 * 1000,
+    // Link tải chỉ có hạn 5 phút: lấy link mới trước khi hết hạn, và khi ảnh không tải được
+    staleTime: LINK_REFRESH_MS,
+    refetchInterval: LINK_REFRESH_MS,
   })
   const retry = useMutation({
     mutationFn: () => api(`/media/${assetId}/retry`, { method: 'POST' }),
@@ -69,7 +73,7 @@ export function AssetUpload({ courseId, label, accept, assetId, onUploaded, onUp
             onChange={(e) => e.target.files?.[0] && choose(e.target.files[0])} />
         )}
       </Field>
-      <FilePreview file={picked} url={link.data} contentType={asset.data?.contentType} alt={label} />
+      <FilePreview file={picked} url={link.data} contentType={asset.data?.contentType} alt={label} onBroken={() => void link.refetch()} />
       {upload.isPending ? (
         <ProgressBar percent={percent} label="Đang tải lên" />
       ) : (
