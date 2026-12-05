@@ -2,6 +2,7 @@ package com.lms.presentation.rest.identity;
 
 import com.lms.application.usecase.identity.GetProfile;
 import com.lms.application.usecase.identity.Login;
+import com.lms.application.usecase.identity.RefreshSession;
 import com.lms.application.usecase.identity.AccountRole;
 import com.lms.application.api.identity.CurrentUserProvider;
 import com.lms.kernel.Permission;
@@ -52,11 +53,13 @@ class AuthController {
 
     private final CreateAccount accounts;
     private final Login login;
+    private final RefreshSession refresh;
     private final GetProfile getProfile;
     private final CurrentUserProvider currentUser;
 
     AuthController(Login login, GetProfile getProfile, CurrentUserProvider currentUser,
-                   CreateAccount accounts, ManageProfile profiles) {
+                   CreateAccount accounts, ManageProfile profiles, RefreshSession refresh) {
+        this.refresh = refresh;
         this.profiles = profiles;
         this.accounts = accounts;
         this.login = login;
@@ -67,6 +70,13 @@ class AuthController {
     @PostMapping("/login")
     LoginResponse login(@Valid @RequestBody LoginRequest request) {
         var token = login.execute(new Login.Command(request.email(), request.password()));
+        return new LoginResponse(token.value(), token.expiresAt());
+    }
+
+    /** Cần token còn hạn; web gọi định kỳ để phiên không hết giữa lúc làm bài. */
+    @PostMapping("/refresh")
+    LoginResponse refresh() {
+        var token = refresh.execute(currentUser.require().id());
         return new LoginResponse(token.value(), token.expiresAt());
     }
 

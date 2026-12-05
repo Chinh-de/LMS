@@ -324,6 +324,19 @@
             ],
             "url": "{{api}}/notifications"
           }
+        },
+        {
+          "name": "Gia hạn phiên đăng nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/auth/refresh"
+          }
         }
       ]
     },

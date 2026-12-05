@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { ApiError } from '@/shared/api/http'
 import { session } from '@/shared/lib/session'
+import { keepSessionAlive } from '@/shared/lib/sessionRefresh'
 import { routes } from './routes'
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
   const [router] = useState(() => createBrowserRouter(routes))
   // Đăng xuất hoặc hết phiên: xóa dữ liệu đã tải của người trước. Chỉ chạy lúc phiên vừa kết thúc,
   // nên không xóa mất dữ liệu khách đang tải
+  useEffect(() => keepSessionAlive(), [])
   useEffect(() => session.subscribe(() => {
     if (!session.token()) client.clear()
   }), [client])
