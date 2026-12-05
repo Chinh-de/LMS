@@ -53,6 +53,17 @@ test('chưa đến giờ mở thì không có nút làm bài', async () => {
   expect(screen.queryByRole('button', { name: /làm/i })).toBeNull()
 })
 
+test('mở trang trước giờ mở thì tới giờ tự hiện nút làm bài', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  renderPanel({ opensAt: new Date(Date.now() + 60_000).toISOString() })
+  await screen.findByText('Bài kiểm tra chưa mở.')
+
+  await vi.advanceTimersByTimeAsync(61_000)
+
+  expect(await screen.findByRole('button', { name: 'Bắt đầu làm bài' })).toBeTruthy()
+  vi.useRealTimers()
+})
+
 test('đã đóng thì không làm được nữa', async () => {
   renderPanel({ closesAt: new Date(Date.now() - 60_000).toISOString(), attemptsUsed: 1, grade: 50 })
 

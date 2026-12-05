@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/api/http'
 import { assetUrl, uploadFile, type AssetStatus } from '@/shared/api/media'
 import { Button } from '@/shared/ui/button'
@@ -32,9 +32,19 @@ export function AssetUpload({ courseId, label, accept, assetId, onUploaded, onUp
   const [percent, setPercent] = useState(0)
   // Đổi key để chọn lại đúng file vừa lỗi vẫn kích hoạt onChange
   const [inputKey, setInputKey] = useState(0)
+  // Ô tải bị gỡ giữa chừng (đổi loại bài) thì file tải xong sau đó không được gắn vào nội dung mới
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const upload = useMutation({
     mutationFn: async (file: File) => ({ ...(await uploadFile(courseId, file, setPercent)), name: file.name }),
-    onSuccess: (result) => onUploaded(result.assetId, result.name),
+    onSuccess: (result) => {
+      if (mounted.current) onUploaded(result.assetId, result.name)
+    },
     onSettled: () => setInputKey((key) => key + 1),
   })
   const asset = useQuery({

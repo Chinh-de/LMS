@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '@/shared/api/http'
 import { AiText } from '@/shared/ui/ai-text'
 import { Button } from '@/shared/ui/button'
@@ -8,6 +8,9 @@ import { ErrorNote, QueryView } from '@/shared/ui/states'
 import { QuestionInput } from './QuestionInput'
 import type { Attempt } from './types'
 import { useAttempt } from './useAttempt'
+
+/** Đủ thưa để không vẽ lại liên tục, đủ dày để giờ mở hiện nút gần đúng giờ. */
+const CLOCK_TICK_MS = 15_000
 
 const SAVE_TEXT = { idle: '', saving: 'Đang lưu', saved: 'Đã lưu', error: 'Chưa lưu được, đang thử lại' }
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -29,8 +32,13 @@ type Summary = {
 export function QuizPanel({ courseId, quizId, onGraded }: { courseId: string; quizId: string; onGraded: () => void }) {
   const client = useQueryClient()
   const [attempt, setAttempt] = useState<Attempt | null>(null)
-  // Giờ lúc mở trang; server vẫn kiểm tra lại khi bắt đầu
-  const [now] = useState(() => Date.now())
+  // Cập nhật định kỳ để tới giờ mở hay đóng thì nút đổi theo mà không cần tải lại trang;
+  // server vẫn kiểm tra lại khi bắt đầu
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), CLOCK_TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [])
   const summaryKey = ['quiz-summary', courseId, quizId]
   const summary = useQuery({ queryKey: summaryKey, queryFn: () => api<Summary>(`/courses/${courseId}/quizzes/${quizId}/summary`) })
   // Server trả lại lượt đang dở nếu có, nên bấm lại sau khi rớt mạng không mất bài
