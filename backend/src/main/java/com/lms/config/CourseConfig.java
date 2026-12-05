@@ -3,9 +3,11 @@ package com.lms.config;
 import com.lms.application.port.course.AssetUsage;
 import com.lms.application.api.course.QuizCatalog;
 import com.lms.application.api.course.QuizReadiness;
+import com.lms.application.api.media.MediaReadiness;
 import com.lms.application.api.course.QuizUsageQuery;
 import com.lms.application.usecase.course.publication.HasLessonsCheck;
 import com.lms.application.usecase.course.publication.QuizzesReadyCheck;
+import com.lms.application.usecase.course.publication.VideosReadyCheck;
 import com.lms.application.port.course.CategoryStore;
 import com.lms.application.port.course.CourseRepository;
 import com.lms.application.query.course.CourseQueries;
@@ -111,9 +113,11 @@ class CourseConfig {
     @Bean
     ChangeCourseVisibility courseVisibilityUseCases(CourseRepository courses, UnitOfWork unitOfWork,
                                                     OutlineChanges changes, LessonTypes lessonTypes,
-                                                    QuizReadiness quizReadiness) {
+                                                    QuizReadiness quizReadiness, MediaReadiness media) {
         // Điều kiện rẻ đứng trước; thêm điều kiện mới là nối thêm một mắt xích
-        var checks = new HasLessonsCheck().then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
+        var checks = new HasLessonsCheck()
+                .then(new VideosReadyCheck(lessonTypes, media))
+                .then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
         return new CourseVisibilityUseCases(courses, unitOfWork, changes, checks);
     }
 

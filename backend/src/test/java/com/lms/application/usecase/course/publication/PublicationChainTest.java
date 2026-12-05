@@ -51,6 +51,25 @@ class PublicationChainTest {
     }
 
     @Test
+    void aVideoStillProcessingBlocksPublishing() {
+        var processing = UUID.randomUUID();
+        var course = course();
+        var section = UUID.randomUUID();
+        course.addSection(section, "Chương 1");
+        course.addLesson(UUID.randomUUID(), section, "Bài giảng 1",
+                types.create("VIDEO", Map.of("source", "UPLOAD", "assetId", processing.toString())));
+        course.addLesson(UUID.randomUUID(), section, "Video YouTube",
+                types.create("VIDEO", Map.of("source", "YOUTUBE", "youtubeId", "dQw4w9WgXcQ")));
+        var check = new VideosReadyCheck(types, id -> !id.equals(processing));
+
+        assertThatThrownBy(() -> check.check(course))
+                .isInstanceOfSatisfying(DomainException.class, e -> {
+                    assertThat(e.code()).isEqualTo("video_not_ready");
+                    assertThat(e.getMessage()).contains("Bài giảng 1");
+                });
+    }
+
+    @Test
     void aCourseWithReadyQuizzesPasses() {
         assertThatCode(() -> chain().check(courseWithQuiz("Kiểm tra", readyQuiz))).doesNotThrowAnyException();
     }
