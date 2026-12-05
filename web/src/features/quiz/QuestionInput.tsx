@@ -1,20 +1,27 @@
 import { Input } from '@/shared/ui/input'
 import type { Answer, Question } from './types'
 
-type Props = { index: number; question: Question; value?: Answer; onChange: (answer: Answer) => void }
+type Props = {
+  index: number
+  question: Question
+  value?: Answer
+  /** Bỏ trống khi chỉ xem lại bài đã nộp. */
+  onChange?: (answer: Answer) => void
+  readOnly?: boolean
+}
 
-export function QuestionInput({ index, question, value, onChange }: Props) {
+export function QuestionInput({ index, question, value, onChange = () => {}, readOnly = false }: Props) {
   const selected = value?.selected ?? []
   const multiple = question.type === 'MULTIPLE_CHOICE'
 
   return (
-    <fieldset className="rounded-md border border-border p-4">
+    <fieldset className="rounded-md border border-border p-4" aria-readonly={readOnly || undefined}>
       <legend className="px-1 font-bold">Câu {index + 1}</legend>
       <p id={`q-${question.questionId}`} className="mb-3 whitespace-pre-wrap">
         {question.text}
       </p>
       {question.type === 'SHORT_ANSWER' ? (
-        <Input aria-labelledby={`q-${question.questionId}`} maxLength={500} value={value?.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} />
+        <Input aria-labelledby={`q-${question.questionId}`} maxLength={500} readOnly={readOnly} value={value?.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} />
       ) : (
         <div className="space-y-2">
           {multiple && <p className="text-sm text-muted-foreground">Chọn tất cả đáp án đúng.</p>}
@@ -25,6 +32,7 @@ export function QuestionInput({ index, question, value, onChange }: Props) {
                 name={question.questionId}
                 className="size-5 shrink-0 accent-[var(--color-foreground)]"
                 checked={selected.includes(i)}
+                disabled={readOnly}
                 onChange={(e) =>
                   onChange({
                     selected: multiple
