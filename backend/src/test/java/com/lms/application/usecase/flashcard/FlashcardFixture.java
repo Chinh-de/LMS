@@ -67,4 +67,8 @@ public class FlashcardFixture {
     public ManageDecks manageDecks() {
         return new DeckUseCases(store, store, access, unitOfWork, clock);
     }
+
+    public ReviewCard reviewCard() {
+        return new ReviewCardUseCase(store, store, store, access, unitOfWork, clock);
+    }
 }
