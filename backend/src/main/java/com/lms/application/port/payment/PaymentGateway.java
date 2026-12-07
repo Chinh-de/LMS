@@ -15,6 +15,9 @@ public interface PaymentGateway {
     /** Kết quả đã xác thực từ một webhook. {@code eventId} giúp bỏ qua lần gửi lặp. */
     record Notification(String eventId, UUID orderId, boolean success, long amountVnd) {}
 
+    /** Webhook đã ký, để {@code SimulatePayment} đi qua đúng luồng xử lý webhook. */
+    record SignedWebhook(String body, Map<String, String> headers) {}
+
     /** Sai hoặc thiếu chữ ký: presentation đổi sang HTTP 400. */
     class InvalidSignatureException extends DomainException {
         public InvalidSignatureException() {
@@ -29,4 +32,7 @@ public interface PaymentGateway {
 
     /** Kiểm chữ ký rồi đọc nội dung; ném {@link InvalidSignatureException} nếu sai. Không đụng vào CSDL. */
     Notification parse(String body, Map<String, String> headers);
+
+    /** Chỉ cổng `fake` hỗ trợ; cổng khác ném UnsupportedOperationException. */
+    SignedWebhook sign(Notification notification);
 }
