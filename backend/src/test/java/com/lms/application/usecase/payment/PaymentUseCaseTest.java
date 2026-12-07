@@ -133,12 +133,18 @@ class PaymentUseCaseTest {
             return new Session("ref-" + order.id(), "http://web/checkout/" + order.courseId() + "?orderId=" + order.id());
         }
 
+        /** Thân thư: eventId|orderId|success|amount; chữ ký hợp lệ khi header x-signature là "valid". */
         public Notification parse(String body, Map<String, String> headers) {
-            throw new UnsupportedOperationException();
+            if (!"valid".equals(headers.get("x-signature"))) {
+                throw new InvalidSignatureException();
+            }
+            var p = body.split("[|]");
+            return new Notification(p[0], UUID.fromString(p[1]), Boolean.parseBoolean(p[2]), Long.parseLong(p[3]));
         }
 
-        public SignedWebhook sign(Notification notification) {
-            throw new UnsupportedOperationException();
+        public SignedWebhook sign(Notification n) {
+            return new SignedWebhook(n.eventId() + "|" + n.orderId() + "|" + n.success() + "|" + n.amountVnd(),
+                    Map.of("x-signature", "valid"));
         }
     };
 
@@ -148,6 +154,10 @@ class PaymentUseCaseTest {
             prices, clock);
     private final CreateOrderUseCase create = new CreateOrderUseCase((userId, permission) -> mayEnroll, courses,
             prices, orders, discounts, gateway, unitOfWork, publisher, clock);
+    private final ProcessPaymentWebhookUseCase webhook =
+            new ProcessPaymentWebhookUseCase(gateway, orders, unitOfWork, publisher, clock);
+    private final SimulatePaymentUseCase simulate =
+            new SimulatePaymentUseCase(gateway, orders, webhook, courses, clock);
     private final CoursePurchases purchases = new CoursePurchasesQuery(prices, orders);
     private final GetCoursePriceQuery getPrice = new GetCoursePriceQuery(prices);
     private final GetOrderQuery getOrder = new GetOrderQuery(orders, courses, clock);
@@ -313,5 +323,122 @@ class PaymentUseCaseTest {
         priceOf.put(course, 100_000L);
         assertThat(purchases.requiresPayment(course)).isTrue();
         assertThat(purchases.hasPaid(student, course)).isFalse();
+    }
+
+    // Webhook: luật 4 và 6
+
+    private UUID pendingOrder() {
+        priceOf.put(course, 100_000L);
+        return buy(null).order().id();
+    }
+
+    private void send(String eventId, UUID orderId, boolean success, long amount) {
+        var signed = gateway.sign(new PaymentGateway.Notification(eventId, orderId, success, amount));
+        webhook.execute(new ProcessPaymentWebhook.Command("fake", signed.body(), signed.headers()));
+    }
+
+    @Test
+    void rule6_validWebhookMarksPaidAndPublishesPaymentSucceeded() {
+        var id = pendingOrder();
+        send("e1", id, true, 100_000);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.PAID);
+        assertThat(orders.byId.get(id).paidAt()).isEqualTo(clock.now);
+        assertThat(published).singleElement().isInstanceOfSatisfying(PaymentSucceeded.class, event -> {
+            assertThat(event.orderId()).isEqualTo(id);
+            assertThat(event.amountVnd()).isEqualTo(100_000);
+        });
+        assertThat(purchases.hasPaid(student, course)).isTrue();
+    }
+
+    @Test
+    void rule6_badSignatureIsRejectedAndChangesNothing() {
+        var id = pendingOrder();
+        var body = "e1|" + id + "|true|100000";
+        assertThatThrownBy(() -> webhook.execute(new ProcessPaymentWebhook.Command("fake", body, Map.of())))
+                .isInstanceOf(PaymentGateway.InvalidSignatureException.class);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.PENDING);
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void rule6_repeatedWebhookRecordsOnceAndPublishesOnce() {
+        var id = pendingOrder();
+        send("e1", id, true, 100_000);
+        send("e1", id, true, 100_000);
+        send("e2", id, true, 100_000);
+        assertThat(published).hasSize(1);
+    }
+
+    @Test
+    void rule6_wrongAmountDoesNotMarkPaid() {
+        var id = pendingOrder();
+        send("e1", id, true, 99_999);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.PENDING);
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void rule6_unknownOrderIsIgnored() {
+        send("e1", UUID.randomUUID(), true, 100_000);
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void rule4_successWebhookForExpiredOrderStillMarksPaid() {
+        var id = pendingOrder();
+        clock.now = clock.now.plus(Duration.ofMinutes(45));
+        send("e1", id, true, 100_000);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.PAID);
+        assertThat(published).hasSize(1);
+    }
+
+    @Test
+    void rule4_failureWebhookMarksPendingOrderFailedWithoutEvent() {
+        var id = pendingOrder();
+        send("e1", id, false, 100_000);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.FAILED);
+        assertThat(published).isEmpty();
+        send("e2", id, true, 100_000);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.FAILED);
+    }
+
+    @Test
+    void rule4_failureWebhookDoesNotUndoPaidOrder() {
+        var id = pendingOrder();
+        send("e1", id, true, 100_000);
+        send("e2", id, false, 100_000);
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.PAID);
+    }
+
+    // SimulatePayment
+
+    @Test
+    void simulate_goesThroughWebhookAndMarksPaid() {
+        var id = pendingOrder();
+        var view = simulate.execute(new SimulatePayment.Command(student, id, true));
+        assertThat(view.status()).isEqualTo("PAID");
+        assertThat(published).hasSize(1);
+    }
+
+    @Test
+    void simulate_failureMarksFailed() {
+        var id = pendingOrder();
+        assertThat(simulate.execute(new SimulatePayment.Command(student, id, false)).status()).isEqualTo("FAILED");
+    }
+
+    @Test
+    void simulate_onlyOwnerMaySimulate() {
+        var id = pendingOrder();
+        assertThatThrownBy(() -> simulate.execute(new SimulatePayment.Command(UUID.randomUUID(), id, true)))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void simulate_refusedWhenGatewayIsNotFake() {
+        var id = pendingOrder();
+        gatewayName = "stripe";
+        assertThatThrownBy(() -> simulate.execute(new SimulatePayment.Command(student, id, true)))
+                .isInstanceOf(DomainException.class).extracting("code").isEqualTo("fake_gateway_only");
+        assertThat(orders.byId.get(id).status()).isEqualTo(OrderStatus.PENDING);
     }
 }

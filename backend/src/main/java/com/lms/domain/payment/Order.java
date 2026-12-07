@@ -95,6 +95,13 @@ public class Order {
         return true;
     }
 
+    /** Cổng báo thất bại: chỉ đơn còn PENDING mới thành FAILED. */
+    public void markFailed() {
+        if (status == OrderStatus.PENDING) {
+            status = OrderStatus.FAILED;
+        }
+    }
+
     public UUID id() { return id; }
     public UUID userId() { return userId; }
     public UUID courseId() { return courseId; }
