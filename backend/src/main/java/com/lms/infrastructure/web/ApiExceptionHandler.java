@@ -36,6 +36,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case ForbiddenException e -> HttpStatus.FORBIDDEN;
             case ConflictException e -> HttpStatus.CONFLICT;
             case TooManyRequestsException e -> HttpStatus.TOO_MANY_REQUESTS;
+            // Webhook sai chữ ký: lỗi của bên gọi, không phải vi phạm nghiệp vụ
+            case DomainException e when "invalid_signature".equals(e.code()) -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
         return problem(status, exception.code(), exception.getMessage());

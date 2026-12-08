@@ -9,6 +9,7 @@ import com.lms.domain.identity.user.User;
 import com.lms.kernel.DomainException;
 import com.lms.kernel.TooManyRequestsException;
 
+import java.time.Clock;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -22,8 +23,11 @@ public class LoginUseCase implements Login {
     private final TokenIssuer tokens;
     private final String dummyHash;
 
+    private final Clock clock;
+
     public LoginUseCase(UserRepository users, PasswordHasher hasher, TokenIssuer tokens,
-                        LoginAttempts attempts) {
+                        LoginAttempts attempts, Clock clock) {
+        this.clock = clock;
         this.users = users;
         this.attempts = attempts;
         this.hasher = hasher;
@@ -50,7 +54,7 @@ public class LoginUseCase implements Login {
             throw new DomainException("user_locked", "Tài khoản đã bị khóa");
         }
         attempts.reset(key);
-        var token = tokens.issue(user.get());
+        var token = tokens.issue(user.get(), clock.instant());
         return new Result(token.value(), token.expiresAt());
     }
 

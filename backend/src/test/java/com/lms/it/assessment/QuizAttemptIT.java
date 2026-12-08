@@ -1,6 +1,7 @@
 package com.lms.it.assessment;
 
 import com.lms.TestcontainersConfiguration;
+import com.lms.application.usecase.assessment.ManageQuizzes;
 import com.lms.application.usecase.assessment.TakeQuiz;
 import com.lms.support.ApiTestClient;
 import com.lms.support.CourseFixture;
@@ -31,6 +32,7 @@ class QuizAttemptIT {
     @Autowired WebApplicationContext context;
     @Autowired TakeQuiz attemptUseCases;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ManageQuizzes quizzes;
 
     /** Khóa có hai bài: bài kiểm tra (một câu điền "MVC") rồi một bài đọc. */
     private record Setup(ApiTestClient api, ApiTestClient.TestUser teacher, ApiTestClient.TestUser student,
@@ -239,6 +241,95 @@ class QuizAttemptIT {
     }
 
     @Test
+    void theSummaryCountsAnAttemptWhoseTimeRanOutAsSubmitted() throws Exception {
+        var s = setup(1);
+        String attemptId = ApiTestClient.read(s.api().post(s.startPath(), s.student().token(), null), "$.attemptId");
+        jdbc.update("update attempts set deadline = now() - interval '1 minute' where id = ?", UUID.fromString(attemptId));
+
+        s.api().get("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary", s.student().token())
+                .andExpect(jsonPath("$.inProgress").value(false))
+                .andExpect(jsonPath("$.attemptsUsed").value(1))
+                .andExpect(jsonPath("$.grade").value(0));
+    }
+
+    @Test
+    void loweringThePassMarkAlsoCompletesLessonsInACopiedCourse() throws Exception {
+        var s = setup(2);
+        var api = s.api();
+        String copyId = ApiTestClient.read(api.post("/api/v1/courses/" + s.courseId() + "/copy", s.teacher().token(), null)
+                .andExpect(status().isCreated()), "$.id");
+        var copy = "/api/v1/courses/" + copyId;
+        api.post(copy + "/publish", s.teacher().token(), null).andExpect(status().isNoContent());
+        var learner = api.newStudent();
+        String enrollmentId = ApiTestClient.read(api.post(copy + "/enrollments", learner.token(), null), "$.id");
+        String firstLesson = ApiTestClient.read(api.get(copy + "/learning", learner.token()), "$.lessons[0].lessonId");
+        String quizLesson = ApiTestClient.read(api.get(copy + "/learning", learner.token()), "$.lessons[1].lessonId");
+        api.post("/api/v1/enrollments/" + enrollmentId + "/lessons/" + firstLesson + "/completion", learner.token(), null)
+                .andExpect(status().isOk());
+        var started = api.post(copy + "/quizzes/" + s.quizId() + "/attempts", learner.token(), null).andExpect(status().isOk());
+        String attemptId = ApiTestClient.read(started, "$.attemptId");
+        String questionId = ApiTestClient.read(started, "$.questions[0].questionId");
+        api.post("/api/v1/attempts/" + attemptId + "/submission", learner.token(), answers(1, questionId, "sai"))
+                .andExpect(status().isOk());
+
+        api.put("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId(), s.teacher().token(), quizBody(1, 2, 0))
+                .andExpect(status().isNoContent());
+
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> api.get(copy + "/learning", learner.token())
+                .andExpect(jsonPath("$.lessons[?(@.lessonId == '" + quizLesson + "')].completed").value(true)));
+    }
+
+    @Test
+    void aQuizCanOnlyBeStartedWhileItIsOpen() throws Exception {
+        var s = setup(2);
+        var api = s.api();
+        var quiz = "/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId();
+        var window = """
+                {"title":"Giữa kỳ","matrix":[{"topic":"MVC","difficulty":"EASY","count":1}],
+                 "durationMinutes":10,"maxAttempts":2,"passPercent":100,
+                 "scoringMode":"ALL_OR_NOTHING","gradePolicy":"HIGHEST","opensAt":"%s","closesAt":"%s"}""";
+        var now = java.time.Instant.now();
+        api.put(quiz, s.teacher().token(), window.formatted(now.plusSeconds(3600), now.plusSeconds(7200)))
+                .andExpect(status().isNoContent());
+        api.post(s.startPath(), s.student().token(), null).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("quiz_not_open"));
+        api.get(quiz + "/summary", s.student().token()).andExpect(jsonPath("$.opensAt").isNotEmpty());
+
+        // Còn 2 phút là đóng: lượt mới chỉ được làm đến giờ đóng dù bài cho 10 phút
+        var closes = now.plusSeconds(120);
+        api.put(quiz, s.teacher().token(), window.formatted(now.minusSeconds(60), closes)).andExpect(status().isNoContent());
+        String deadline = ApiTestClient.read(api.post(s.startPath(), s.student().token(), null)
+                .andExpect(status().isOk()), "$.deadline");
+        assertThat(java.time.Instant.parse(deadline)).isBeforeOrEqualTo(closes);
+    }
+
+    @Test
+    void grantsSentAtTheSameTimeAreAllCounted() throws Exception {
+        var s = setup(1);
+        var together = new CyclicBarrier(4);
+        var pool = Executors.newFixedThreadPool(4);
+        try {
+            var grants = IntStream.range(0, 4)
+                    .mapToObj(i -> CompletableFuture.runAsync(() -> {
+                        try {
+                            together.await(10, TimeUnit.SECONDS);
+                        } catch (Exception e) {
+                            throw new IllegalStateException(e);
+                        }
+                        quizzes.grantAttempts(s.teacher().id(), UUID.fromString(s.courseId()),
+                                UUID.fromString(s.quizId()), s.student().email(), 1);
+                    }, pool))
+                    .toArray(CompletableFuture[]::new);
+            CompletableFuture.allOf(grants).get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        s.api().get("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary", s.student().token())
+                .andExpect(jsonPath("$.attemptsAllowed").value(5));
+    }
+
+    @Test
     void anInstructorGrantsOneStudentExtraAttempts() throws Exception {
         var s = setup(1);
         var api = s.api();
@@ -260,6 +351,18 @@ class QuizAttemptIT {
         }
 
         api.put(grant, s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+        // Lần cấp sau cộng thêm, không ghi đè lần trước
+        api.put(grant, s.teacher().token(), extra(s.student().email(), 1)).andExpect(status().isNoContent());
+        api.get("/api/v1/courses/" + s.courseId() + "/quizzes/" + s.quizId() + "/summary", s.student().token())
+                .andExpect(jsonPath("$.attemptsAllowed").value(3));
+        api.put(grant, s.teacher().token(), extra(s.student().email(), 19))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("invalid_extra_attempts"));
+        // Số rất lớn không được làm tràn số rồi thành tổng âm
+        api.put(grant, s.teacher().token(), extra(s.student().email(), Integer.MAX_VALUE))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("invalid_extra_attempts"));
+        takeOnce(s);
         takeOnce(s);
         api.post(s.startPath(), s.student().token(), null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("no_attempts_left"));

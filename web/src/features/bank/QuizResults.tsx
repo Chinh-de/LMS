@@ -14,10 +14,10 @@ type StudentResult = {
   passed: boolean
 }
 
-type Props = { courseId: string; quizId: string; maxAttempts: number }
+type Props = { courseId: string; quizId: string }
 
 /** Kết quả theo học viên; người hết lượt mà chưa đạt được cấp thêm một lượt tại chỗ. */
-export function QuizResults({ courseId, quizId, maxAttempts }: Props) {
+export function QuizResults({ courseId, quizId }: Props) {
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
   const key = ['quiz-results', quizId]
@@ -27,10 +27,10 @@ export function QuizResults({ courseId, quizId, maxAttempts }: Props) {
     enabled: open,
   })
   const grant = useMutation({
-    // Số lượt cấp thêm ghi đè lần trước, nên cộng dồn từ số đã cấp
+    // Server cộng dồn với các lần cấp trước
     mutationFn: (result: StudentResult) => api(`/courses/${courseId}/quizzes/${quizId}/extra-attempts`, {
       method: 'PUT',
-      body: { email: result.email, extra: result.attemptsAllowed - maxAttempts + 1 },
+      body: { email: result.email, extra: 1 },
     }),
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   })

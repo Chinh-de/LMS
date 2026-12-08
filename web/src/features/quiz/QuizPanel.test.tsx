@@ -14,7 +14,7 @@ afterEach(() => {
 
 const summary: Record<string, unknown> = {
   title: 'Giữa kỳ', durationMinutes: 15, questionCount: 10, passPercent: 70,
-  attemptsAllowed: 2, attemptsUsed: 0, grade: null, passed: false, inProgress: false,
+  attemptsAllowed: 2, attemptsUsed: 0, grade: null, passed: false, inProgress: false, opensAt: null, closesAt: null,
 }
 
 function renderPanel(values: Record<string, unknown>) {
@@ -44,6 +44,36 @@ test('đã nộp thì thấy điểm và đạt hay chưa', async () => {
   renderPanel({ attemptsUsed: 1, grade: 80, passed: true })
 
   expect(await screen.findByText('Điểm của bạn: 80%, đạt.')).toBeTruthy()
+})
+
+test('chưa đến giờ mở thì không có nút làm bài', async () => {
+  renderPanel({ opensAt: new Date(Date.now() + 3_600_000).toISOString() })
+
+  expect(await screen.findByText('Bài kiểm tra chưa mở.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /làm/i })).toBeNull()
+})
+
+test('mở trang trước giờ mở thì tới giờ tự hiện nút làm bài', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  renderPanel({ opensAt: new Date(Date.now() + 60_000).toISOString() })
+  await screen.findByText('Bài kiểm tra chưa mở.')
+
+  await vi.advanceTimersByTimeAsync(61_000)
+
+  expect(await screen.findByRole('button', { name: 'Bắt đầu làm bài' })).toBeTruthy()
+  vi.useRealTimers()
+})
+
+test('sắp đóng mà không đủ thời gian làm bài thì cảnh báo', async () => {
+  renderPanel({ closesAt: new Date(Date.now() + 5 * 60_000).toISOString() })
+
+  expect(await screen.findByText(/Chỉ còn 5 phút trước giờ đóng/)).toBeTruthy()
+})
+
+test('đã đóng thì không làm được nữa', async () => {
+  renderPanel({ closesAt: new Date(Date.now() - 60_000).toISOString(), attemptsUsed: 1, grade: 50 })
+
+  expect(await screen.findByText('Bài kiểm tra đã đóng.')).toBeTruthy()
 })
 
 test('đang có lượt dở thì mời làm tiếp', async () => {

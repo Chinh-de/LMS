@@ -27,7 +27,8 @@ public interface TakeQuiz {
 
     /** Luật của bài và tình trạng của học viên, xem trước khi bắt đầu. {@code grade} null khi chưa nộp lượt nào. */
     record Summary(String title, int durationMinutes, int questionCount, int passPercent, int attemptsAllowed,
-                   int attemptsUsed, Integer grade, boolean passed, boolean inProgress) {}
+                   int attemptsUsed, Integer grade, boolean passed, boolean inProgress, Instant opensAt,
+                   Instant closesAt) {}
 
     Summary summary(UUID studentId, UUID courseId, UUID quizId);
 

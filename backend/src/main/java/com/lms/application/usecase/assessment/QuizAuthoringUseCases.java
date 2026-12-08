@@ -80,15 +80,16 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
     public void grantAttempts(UUID actorId, UUID courseId, UUID quizId, String studentEmail, int extra) {
         staff.requireInstructor(actorId, courseId);
         requireQuizInCourse(courseId, quizId);
-        if (extra < 1 || extra > MAX_EXTRA_ATTEMPTS) {
-            throw new DomainException("invalid_extra_attempts",
-                    "Số lượt cấp thêm từ 1 đến " + MAX_EXTRA_ATTEMPTS);
-        }
         var student = users.findActiveByEmail(studentEmail)
                 .filter(user -> students.isStudent(user.id(), courseId))
                 // Cùng một lỗi cho "không có tài khoản" và "không học khóa", để không dò được email
                 .orElseThrow(() -> new DomainException("not_a_student", "Người này không học khóa này"));
-        quizzes.grantAttempts(quizId, student.id(), extra);
+        // Kiểm tra từng lần cấp trước, để số rất lớn không làm tràn số khi cộng trong CSDL
+        if (extra < 1 || extra > MAX_EXTRA_ATTEMPTS
+                || !quizzes.addExtraAttempts(quizId, student.id(), extra, MAX_EXTRA_ATTEMPTS)) {
+            throw new DomainException("invalid_extra_attempts",
+                    "Mỗi lần cấp ít nhất 1 lượt, tổng lượt cấp thêm tối đa " + MAX_EXTRA_ATTEMPTS);
+        }
     }
 
     @Override
@@ -158,7 +159,7 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
         var policy = draft.gradePolicy() == null ? null
                 : com.lms.domain.assessment.GradePolicy.valueOf(draft.gradePolicy().name());
         return new Quiz(id, courseId, draft.title(), matrix, draft.durationMinutes(),
-                draft.maxAttempts(), draft.passPercent(), scoring, policy);
+                draft.maxAttempts(), draft.passPercent(), scoring, policy, draft.opensAt(), draft.closesAt());
     }
 
     private static Item item(Quiz q) {
@@ -167,6 +168,6 @@ public class QuizAuthoringUseCases implements ManageQuizzes {
                 .toList();
         return new Item(q.id(), q.courseId(), q.title(), matrix, q.durationMinutes(), q.maxAttempts(),
                 q.passPercent(), ScoringMode.valueOf(q.scoringMode().name()),
-                GradePolicy.valueOf(q.gradePolicy().name()));
+                GradePolicy.valueOf(q.gradePolicy().name()), q.opensAt(), q.closesAt());
     }
 }

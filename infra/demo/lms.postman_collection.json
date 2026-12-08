@@ -34,6 +34,14 @@
       "value": ""
     },
     {
+      "key": "deck",
+      "value": ""
+    },
+    {
+      "key": "card",
+      "value": ""
+    },
+    {
       "key": "admin",
       "value": ""
     },
@@ -260,6 +268,14 @@
             "header": [],
             "url": "{{api}}/courses?subject=Toán"
           }
+        },
+        {
+          "name": "Kiểm tra mã chứng chỉ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/certificates/{{enrollment}}"
+          }
         }
       ]
     },
@@ -319,6 +335,19 @@
               }
             ],
             "url": "{{api}}/notifications"
+          }
+        },
+        {
+          "name": "Gia hạn phiên đăng nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/auth/refresh"
           }
         }
       ]
@@ -720,6 +749,226 @@
               "mode": "raw",
               "raw": "{\"topic\": \"MVC\", \"difficulty\": \"EASY\", \"count\": 3, \"sourceText\": \"\", \"assetIds\": [\"<mã file PDF>\"]}"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bộ thẻ (flashcard)",
+      "item": [
+        {
+          "name": "Tạo bộ thẻ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201))",
+                  "pm.collectionVariables.set('deck', pm.response.json().id)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/decks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Từ vựng bài 1\"}"
+            }
+          }
+        },
+        {
+          "name": "Thêm thẻ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201))",
+                  "pm.collectionVariables.set('card', pm.response.json().id)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/decks/{{deck}}/cards",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"front\": \"apple\", \"back\": \"quả táo\"}"
+            }
+          }
+        },
+        {
+          "name": "Sửa thẻ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/cards/{{card}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"front\": \"apple\", \"back\": \"quả táo (danh từ)\"}"
+            }
+          }
+        },
+        {
+          "name": "Đổi tên bộ thẻ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/decks/{{deck}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Từ vựng bài 1 (ôn tập)\"}"
+            }
+          }
+        },
+        {
+          "name": "Bộ thẻ của khóa (học viên, kèm số thẻ đến hạn)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/decks"
+          }
+        },
+        {
+          "name": "Thẻ trong bộ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/decks/{{deck}}/cards"
+          }
+        },
+        {
+          "name": "Thẻ đến hạn của tôi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/decks/{{deck}}/due"
+          }
+        },
+        {
+          "name": "Ghi kết quả ôn thẻ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/cards/{{card}}/review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"remembered\": true}"
+            }
+          }
+        },
+        {
+          "name": "Học viên không soạn được bộ thẻ (mong đợi 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{course}}/decks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"x\"}"
+            }
+          }
+        },
+        {
+          "name": "Xóa thẻ",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/cards/{{card}}"
+          }
+        },
+        {
+          "name": "Xóa bộ thẻ",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              }
+            ],
+            "url": "{{api}}/decks/{{deck}}"
           }
         }
       ]

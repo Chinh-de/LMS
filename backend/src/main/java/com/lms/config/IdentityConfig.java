@@ -23,6 +23,8 @@ import com.lms.application.query.identity.UserDirectoryQuery;
 import com.lms.application.usecase.identity.GetProfileUseCase;
 import com.lms.application.usecase.identity.GetProfile;
 import com.lms.application.usecase.identity.LoginUseCase;
+import com.lms.application.usecase.identity.RefreshSession;
+import com.lms.application.usecase.identity.RefreshSessionUseCase;
 import com.lms.application.usecase.identity.Login;
 import com.lms.application.usecase.identity.UpdateUserUseCase;
 import com.lms.application.usecase.identity.UpdateUser;
@@ -38,9 +40,14 @@ import org.springframework.context.annotation.Configuration;
 class IdentityConfig {
 
     @Bean
+    RefreshSession refreshSession(UserRepository users, TokenIssuer tokens, Clock clock) {
+        return new RefreshSessionUseCase(users, tokens, clock);
+    }
+
+    @Bean
     Login loginUseCase(UserRepository users, PasswordHasher hasher, TokenIssuer tokens,
-                       LoginAttempts attempts) {
-        return new LoginUseCase(users, hasher, tokens, attempts);
+                       LoginAttempts attempts, Clock clock) {
+        return new LoginUseCase(users, hasher, tokens, attempts, clock);
     }
 
     @Bean

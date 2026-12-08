@@ -2,6 +2,7 @@ package com.lms.application.query.media;
 
 import com.lms.application.port.media.MediaAssetRepository;
 import com.lms.application.api.media.MediaAssetQuery;
+import com.lms.application.api.media.MediaReadiness;
 import com.lms.application.api.media.PublicImageLinks;
 import com.lms.application.port.media.MediaStorage;
 
@@ -12,7 +13,7 @@ import com.lms.domain.media.MediaStatus;
 import java.util.Optional;
 import java.util.UUID;
 
-public class MediaAssetQueries implements MediaAssetQuery, PublicImageLinks {
+public class MediaAssetQueries implements MediaAssetQuery, PublicImageLinks, MediaReadiness {
 
     private static final Duration IMAGE_TTL = Duration.ofHours(4);
 
@@ -30,6 +31,11 @@ public class MediaAssetQueries implements MediaAssetQuery, PublicImageLinks {
         return assets.findById(assetId)
                 .filter(asset -> asset.kind().isImage() && asset.status() == MediaStatus.READY)
                 .map(asset -> storage.presignDownload(asset.storageKey(), IMAGE_TTL, null));
+    }
+
+    @Override
+    public boolean isReady(UUID assetId) {
+        return assets.findById(assetId).filter(asset -> asset.status() == MediaStatus.READY).isPresent();
     }
 
     @Override

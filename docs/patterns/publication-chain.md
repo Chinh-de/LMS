@@ -1,7 +1,7 @@
 # Chain of Responsibility: điều kiện trước khi công khai khóa
 
 ## Vấn đề
-Trước khi học viên thấy khóa, khóa phải qua nhiều điều kiện: có bài học, mọi bài kiểm tra sinh được đề. Câu hỏi
+Trước khi học viên thấy khóa, khóa phải qua nhiều điều kiện: có bài học, video tải lên đã chuyển mã xong, mọi bài kiểm tra sinh được đề. Câu hỏi
 có thể bị xóa sau khi tạo bài kiểm tra, nên nếu không kiểm tra lúc công khai thì học viên mới gặp lỗi khi bấm
 làm bài. Mỗi điều kiện là một bước riêng, chạy theo thứ tự, và dừng ở bước đầu tiên không đạt để giảng viên
 biết cần sửa gì.
@@ -10,7 +10,7 @@ biết cần sửa gì.
 | Vai trò GoF | Trong dự án |
 | --- | --- |
 | Handler | `PublicationCheck` (giữ mắt xích kế tiếp, quyết định dừng hay chuyển tiếp) |
-| ConcreteHandler | `HasLessonsCheck`, `QuizzesReadyCheck` |
+| ConcreteHandler | `HasLessonsCheck`, `VideosReadyCheck`, `QuizzesReadyCheck` |
 | Client | `CourseVisibilityUseCases.publish` |
 | Nơi dựng chuỗi | `CourseConfig` |
 
@@ -85,7 +85,9 @@ public class QuizzesReadyCheck extends PublicationCheck {
 
 ```java
 // Điều kiện rẻ đứng trước; thêm điều kiện mới là nối thêm một mắt xích
-var checks = new HasLessonsCheck().then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
+var checks = new HasLessonsCheck()
+        .then(new VideosReadyCheck(lessonTypes, media))
+        .then(new QuizzesReadyCheck(lessonTypes, quizReadiness));
 ```
 
 ### 4. Client chỉ gọi đầu chuỗi

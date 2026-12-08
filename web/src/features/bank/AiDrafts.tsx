@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/shared/api/http'
 import { field } from '@/shared/lib/format'
@@ -30,6 +30,14 @@ export function AiDrafts({ courseId, lessons, documents, adding, onAdd }: Props)
   const [assetIds, setAssetIds] = useState<string[]>([])
   const [extra, setExtra] = useState('')
   const [drafts, setDrafts] = useState<QuestionDraft[]>([])
+  // Bài tài liệu nhận cả ảnh; chỉ giữ file thật sự là PDF vì server chỉ đọc được PDF
+  const kinds = useQueries({
+    queries: documents.map((d) => ({
+      queryKey: ['asset', d.assetId],
+      queryFn: () => api<{ contentType: string }>(`/media/${d.assetId}`),
+    })),
+  })
+  const pdfs = documents.filter((_, i) => kinds[i]?.data?.contentType === 'application/pdf')
   const generate = useMutation({
     mutationFn: (body: unknown) => api<QuestionDraft[]>(`/courses/${courseId}/question-drafts`, { method: 'POST', body }),
     onSuccess: setDrafts,
@@ -64,7 +72,7 @@ export function AiDrafts({ courseId, lessons, documents, adding, onAdd }: Props)
         </Field>
         <TextField label="Số câu nháp" name="aiCount" type="number" min={1} max={10} defaultValue={3} required />
         <SourcePicker legend="Bài đọc làm nguồn" items={lessons.map((l) => ({ id: l.id, label: l.title }))} selected={lessonIds} onChange={setLessonIds} />
-        <SourcePicker legend={`Tài liệu PDF làm nguồn (tối đa ${MAX_DOCUMENTS})`} items={documents.map((d) => ({ id: d.assetId, label: d.title }))}
+        <SourcePicker legend={`Tài liệu PDF làm nguồn (tối đa ${MAX_DOCUMENTS})`} items={pdfs.map((d) => ({ id: d.assetId, label: d.title }))}
           selected={assetIds} onChange={setAssetIds} max={MAX_DOCUMENTS} />
         <div className="sm:col-span-3">
           <Field label="Đoạn văn thêm (tùy chọn)">

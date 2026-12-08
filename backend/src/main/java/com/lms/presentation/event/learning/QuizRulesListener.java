@@ -5,7 +5,7 @@ import com.lms.application.usecase.learning.RefreshCompletions;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
-/** Bài kiểm tra đổi luật thì tính lại bài đã đạt của khóa sở hữu nó. */
+/** Bài kiểm tra đổi luật thì tính lại bài đã đạt ở mọi khóa đang dùng nó. */
 @Component
 class QuizRulesListener {
 
@@ -17,6 +17,6 @@ class QuizRulesListener {
 
     @ApplicationModuleListener(id = "learning.on-quiz-rules-changed")
     void on(QuizRulesChanged event) {
-        refreshCompletions.execute(new RefreshCompletions.Command(event.eventId(), event.courseId()));
+        refreshCompletions.execute(new RefreshCompletions.QuizCommand(event.eventId(), event.quizId()));
     }
 }

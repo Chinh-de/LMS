@@ -12,6 +12,8 @@ const quiz: QuizDraft = {
   passPercent: 70,
   scoringMode: 'PARTIAL',
   gradePolicy: 'LATEST',
+  opensAt: null,
+  closesAt: null,
 }
 
 test('sửa bài kiểm tra điền sẵn mọi trường và gửi lại đủ', () => {
