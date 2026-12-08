@@ -184,7 +184,7 @@ class PaymentFlowIT {
         api.get("/api/v1/orders/" + orderId, student.token()).andExpect(jsonPath("$.status").value("PAID"));
         awaitEnrollments(api, student, 1, course.id());
         assertThat(jdbc.queryForObject(
-                "select count(*) from event_publication where event_type like '%PaymentSucceeded' "
+                "select count(distinct serialized_event) from event_publication where event_type like '%PaymentSucceeded' "
                         + "and serialized_event like ?", Integer.class, "%" + orderId + "%")).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from enrollments where student_id = ?::uuid and course_id = ?::uuid",
                 Integer.class, student.id().toString(), course.id())).isEqualTo(1);

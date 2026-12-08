@@ -41,7 +41,7 @@ Event: xem `events.md`.
 | `CourseStudents` | SPI | assessment | learning | assessment |
 | `QuizAccessPolicy` | SPI | assessment | learning | assessment |
 | `CoursePurchases` | query | payment | payment (đang stub) | learning |
-| `DiscountPolicy` | SPI | payment | promotion (đang stub) | payment |
+| `DiscountPolicy` | SPI | payment | promotion | payment |
 
 Module mới còn dùng: `CourseParticipants` (review, flashcard), `CourseSummaryQuery` (payment, review),
 `CourseMembershipQuery` (payment, flashcard), `UserDirectory` (review), `UserPermissions` (payment, promotion, review),

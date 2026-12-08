@@ -60,6 +60,10 @@
     {
       "key": "userId",
       "value": ""
+    },
+    {
+      "key": "coupon",
+      "value": ""
     }
   ],
   "item": [
@@ -1153,6 +1157,65 @@
               "mode": "raw",
               "raw": "{\"granted\": false}"
             }
+          }
+        },
+        {
+          "name": "Tạo mã giảm giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201))",
+                  "pm.collectionVariables.set('coupon', pm.response.json().id)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/coupons",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"GIAM20\", \"type\": \"PERCENT\", \"value\": 20, \"startsAt\": \"2026-12-01T00:00:00Z\", \"endsAt\": \"2027-01-01T00:00:00Z\", \"maxUses\": 100, \"courseId\": null}"
+            }
+          }
+        },
+        {
+          "name": "Danh sách mã giảm giá",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/coupons?page=0&size=20"
+          }
+        },
+        {
+          "name": "Tắt mã giảm giá",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "url": "{{api}}/coupons/{{coupon}}/disable"
           }
         }
       ]
