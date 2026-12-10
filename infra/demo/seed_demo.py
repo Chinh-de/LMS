@@ -80,8 +80,27 @@ assignment = call('POST', base + '/assignments', teacher, {
     'title': 'Tiểu luận: chọn kiến trúc', 'instructions': 'Viết 200 từ.', 'maxScore': 10, 'dueAt': due})['id']
 call('POST', f'{base}/lessons/{article}/questions-and-answers', student, {'body': 'Port khác adapter thế nào?'})
 
+# Khóa trả phí riêng và một mã giảm giá cho kịch bản mua khóa (cổng giả lập của profile dev). Không đặt giá lên
+# khóa mẫu ở trên để các bước đăng ký miễn phí chạy lại được.
+paid = call('POST', API + '/courses', teacher, {'title': 'Thiết kế hệ thống nâng cao (trả phí)'})['id']
+paid_base = f'{API}/courses/{paid}'
+paid_section = call('POST', paid_base + '/sections', teacher, {'title': 'Chương 1'})['id']
+call('POST', f'{paid_base}/sections/{paid_section}/lessons', teacher,
+     {'title': 'Bài mở đầu', 'type': 'ARTICLE', 'data': {'markdown': '# Nội dung trả phí'}})
+call('POST', paid_base + '/publish', teacher)
+call('PUT', paid_base + '/price', teacher, {'amountVnd': 199000})
+now = datetime.datetime.now(datetime.timezone.utc)
+stamp = '%Y-%m-%dT%H:%M:%SZ'
+# Mã khác nhau mỗi lần chạy để chạy lại seed không đụng coupon_code_taken
+coupon_code = 'DEMO' + now.strftime('%d%H%M%S')
+call('POST', API + '/coupons', login('admin@lms.test'), {
+    'code': coupon_code, 'type': 'AMOUNT', 'value': 50000,
+    'startsAt': (now - datetime.timedelta(days=1)).strftime(stamp),
+    'endsAt': (now + datetime.timedelta(days=90)).strftime(stamp)})
+
 ids = {'course': course, 'article': article, 'video': video, 'videoAsset': asset, 'quiz': quiz,
-       'quizLesson': quiz_lesson, 'enrollment': enrollment, 'assignment': assignment}
+       'quizLesson': quiz_lesson, 'enrollment': enrollment, 'assignment': assignment,
+       'paidCourse': paid, 'couponCode': coupon_code}
 print(json.dumps(ids, indent=2))
 
 variables = ''.join(f'@{name} = {value}\n' for name, value in ids.items())
