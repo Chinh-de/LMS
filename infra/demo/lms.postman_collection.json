@@ -2,7 +2,7 @@
   "info": {
     "name": "LMS",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy tuần tự thư mục Đăng nhập trước để lưu token. Điền password (SEED_PASSWORD trong backend/.env), course, lesson, enrollment, quiz, videoAsset sau khi chạy infra/demo/seed_demo.py (yêu cầu Đặt lại mật khẩu cần thêm userId)."
+    "description": "Chạy tuần tự thư mục Đăng nhập trước để lưu token. Điền password (SEED_PASSWORD trong backend/.env), course, lesson, enrollment, quiz, videoAsset sau khi chạy infra/demo/seed_demo.py (yêu cầu Đặt lại mật khẩu cần thêm userId). Thư mục Thanh toán (mua khóa) cần paidCourse và couponCode do seed_demo.py in ra."
   },
   "variable": [
     {
@@ -63,6 +63,18 @@
     },
     {
       "key": "coupon",
+      "value": ""
+    },
+    {
+      "key": "paidCourse",
+      "value": ""
+    },
+    {
+      "key": "couponCode",
+      "value": ""
+    },
+    {
+      "key": "order",
       "value": ""
     }
   ],
@@ -1216,6 +1228,300 @@
               }
             ],
             "url": "{{api}}/coupons/{{coupon}}/disable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Thanh toán (mua khóa)",
+      "description": "Chạy sau thư mục Đăng nhập. Điền paidCourse và couponCode từ kết quả infra/demo/seed_demo.py. Cổng giả lập chỉ có ở profile dev.",
+      "item": [
+        {
+          "name": "Giá khóa (khách xem được)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))",
+                  "pm.test('có giá', () => pm.expect(pm.response.json().amountVnd).to.be.a('number'))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{api}}/courses/{{paidCourse}}/price"
+          }
+        },
+        {
+          "name": "Giảng viên đặt giá 199.000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))",
+                  "pm.test('giá đã lưu', () => pm.expect(pm.response.json().amountVnd).to.eql(199000))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/courses/{{paidCourse}}/price",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountVnd\": 199000}"
+            }
+          }
+        },
+        {
+          "name": "Đăng ký thẳng khóa trả phí (mong đợi 403 payment_required)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403))",
+                  "pm.test('payment_required', () => pm.expect(pm.response.json().code).to.eql('payment_required'))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/courses/{{paidCourse}}/enrollments"
+          }
+        },
+        {
+          "name": "Tạo đơn có mã giảm giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201))",
+                  "const order = pm.response.json().order",
+                  "pm.collectionVariables.set('order', order.id)",
+                  "pm.test('PENDING', () => pm.expect(order.status).to.eql('PENDING'))",
+                  "pm.test('tiền = giá trừ giảm', () => pm.expect(order.amountVnd).to.eql(order.priceVnd - order.discountVnd))",
+                  "if (pm.collectionVariables.get('couponCode')) pm.test('có giảm giá', () => pm.expect(order.discountVnd).to.be.above(0))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\": \"{{paidCourse}}\", \"couponCode\": \"{{couponCode}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Thanh toán thất bại (cổng giả lập)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))",
+                  "pm.test('FAILED', () => pm.expect(pm.response.json().status).to.eql('FAILED'))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/payments/fake/{{order}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"success\": false}"
+            }
+          }
+        },
+        {
+          "name": "Tạo lại đơn sau khi thất bại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201))",
+                  "pm.collectionVariables.set('order', pm.response.json().order.id)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\": \"{{paidCourse}}\", \"couponCode\": \"{{couponCode}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Thanh toán thành công (cổng giả lập)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))",
+                  "pm.test('PAID', () => pm.expect(pm.response.json().status).to.eql('PAID'))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{api}}/payments/fake/{{order}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"success\": true}"
+            }
+          }
+        },
+        {
+          "name": "Lịch sử đơn của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/orders/mine"
+          }
+        },
+        {
+          "name": "Xem một đơn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))",
+                  "pm.test('PAID', () => pm.expect(pm.response.json().status).to.eql('PAID'))"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/orders/{{order}}"
+          }
+        },
+        {
+          "name": "Khóa vừa mua đã có trong danh sách đăng ký",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200))",
+                  "pm.test('có khóa trả phí', () => pm.expect(pm.response.json().items.some(e => e.courseId === pm.collectionVariables.get('paidCourse'))).to.be.true)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student}}"
+              }
+            ],
+            "url": "{{api}}/enrollments"
           }
         }
       ]

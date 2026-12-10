@@ -93,3 +93,48 @@ Authorization: Bearer {{teacher.response.body.accessToken}}
 ### 18. Xuất Excel (đổi format=pdf để lấy PDF)
 GET {{api}}/courses/{{course}}/report/export?format=xlsx
 Authorization: Bearer {{teacher.response.body.accessToken}}
+
+### 19. Mua khóa trả phí: khách thấy giá (199.000 đ)
+GET {{api}}/courses/{{paidCourse}}/price
+
+### 20. Học viên không đăng ký thẳng được khóa trả phí (mong đợi 403 payment_required)
+POST {{api}}/courses/{{paidCourse}}/enrollments
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 21. Tạo đơn có mã giảm giá (giá 199.000, giảm 50.000, phải trả 149.000)
+# @name order
+POST {{api}}/orders
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"courseId": "{{paidCourse}}", "couponCode": "{{couponCode}}"}
+
+### 22. Thanh toán thất bại bằng cổng giả lập: đơn FAILED, mã chưa bị tính lượt dùng
+POST {{api}}/payments/fake/{{order.response.body.order.id}}
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"success": false}
+
+### 23. Đặt lại đơn cùng mã, lần này thanh toán thành công
+# @name order2
+POST {{api}}/orders
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"courseId": "{{paidCourse}}", "couponCode": "{{couponCode}}"}
+
+### 24. Thanh toán thành công: đơn PAID, học viên được ghi danh
+POST {{api}}/payments/fake/{{order2.response.body.order.id}}
+Authorization: Bearer {{student.response.body.accessToken}}
+Content-Type: application/json
+
+{"success": true}
+
+### 25. Lịch sử đơn của học viên
+GET {{api}}/orders/mine
+Authorization: Bearer {{student.response.body.accessToken}}
+
+### 26. Khóa vừa mua đã nằm trong danh sách đăng ký
+GET {{api}}/enrollments
+Authorization: Bearer {{student.response.body.accessToken}}
